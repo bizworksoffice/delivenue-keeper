@@ -23,7 +23,10 @@
     var settings = raw ? (JSON.parse(raw).settings || {}) : {};
     var theme = settings.theme || 'system';
     var color = settings.colorTheme || 'orange';
-    var colors = { orange: ['#fff4ec', '#1a120e'], mint: ['#f2fbf6', '#0e1714'], sky: ['#f3f8fd', '#0d1520'], navy: ['#f7f4ea', '#0e1526'], mono: ['#f6f6f4', '#121212'], pink: ['#fff5f8', '#1a1014'] };
+    var full = document.documentElement.getAttribute('data-app') === 'full';
+    var colors = { orange: ['#fff4ec', '#1a120e'], mint: ['#f2fbf6', '#0e1714'], sky: ['#f3f8fd', '#0d1520'], navy: ['#f7f4ea', '#0e1526'] };
+    if (full) { colors.mono = ['#f6f6f4', '#121212']; colors.pink = ['#fff5f8', '#1a1014']; }
+    if (!colors[color]) color = 'orange';
     document.documentElement.setAttribute('data-color', color);
     var dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
@@ -101,7 +104,7 @@
   --line: #5a3342; --field: #221218; --nav: rgba(26, 16, 20, 0.96); --theme-color: #1a1014; --none-bg: #2e1a22;
   --accent: #ff8fb8; --accent-ink: #2a1020; --pop: #ff8fb8; --odo: #ff8fb8;
 }
-.app-mark.bike-logo { width: 72px; height: 40px; object-fit: contain; background: transparent; border-radius: 0; }
+.app-mark.bike-logo { width: 96px; height: 48px; object-fit: contain; background: transparent; border-radius: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
@@ -151,7 +154,8 @@ button { touch-action: manipulation; }
 }
 .theme-swatch.on, .icon-choice.on, .vehicle-pick.on { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
 .swatch-dot { width: 28px; height: 28px; border-radius: 50%; display: block; margin: 0 auto 4px; border: 1px solid rgba(0,0,0,.15); }
-.icon-choice .mark { width: 48px; height: 48px; margin: 0 auto 4px; }
+.icon-choice .mark, .icon-choice .logo-preview { width: 48px; height: 48px; margin: 0 auto 4px; object-fit: contain; }
+.icon-choice .logo-preview { width: 100%; height: 44px; }
 .vehicle-pick { display: flex; align-items: center; gap: 8px; text-align: left; }
 .vehicle-pick span { line-height: 1.25; }
 h1, h2, h3, .btn, .tabbar button { font-weight: 800; }
@@ -457,12 +461,12 @@ const APP_ICONS = [['delivenue', '黒', '../icons/delivenue-192.png'], ['deliven
 const PLUS_ICONS = [
   ['avenis-standard', '標準', '../icons/avenis-standard-192.png', '../icons/avenis-standard-512.png', '../icons/avenis-standard-180.png', '../icons/avenis-standard-32.png'],
   ['avenis-large', '大きめ', '../icons/avenis-large-192.png', '../icons/avenis-large-512.png', '../icons/avenis-large-180.png', '../icons/avenis-large-32.png'],
-  ['avenis-band', '帯', '../icons/avenis-band-192.png', '../icons/avenis-band-512.png', '../icons/avenis-band-180.png', '../icons/avenis-band-32.png']
+  ['avenis-band', '下帯', '../icons/avenis-band-192.png', '../icons/avenis-band-512.png', '../icons/avenis-band-180.png', '../icons/avenis-band-32.png']
 ];
 const COLOR_THEMES = [['orange', 'オレンジ', '#e25b12'], ['mint', 'ミント', '#0e7a58'], ['sky', 'スカイブルー', '#0b6cb8'], ['navy', 'ネイビー×イエロー', '#1b2a4a']];
 const PLUS_THEMES = COLOR_THEMES.concat([['pink', 'ピンク', '#be185d'], ['mono', 'モノ', '#1a1a1a']]);
 const BIKE_LOGOS = [
-  ['sport', 'スポーツ125', '../icons/logo-sport.png'],
+  ['sport', 'アヴェニス', '../icons/logo-sport.png'],
   ['step', 'ステップスルー', '../icons/logo-step.png'],
   ['bicycle', '自転車', '../icons/logo-bicycle.png'],
   ['kei', '軽自動車', '../icons/logo-kei.png']
@@ -470,8 +474,10 @@ const BIKE_LOGOS = [
 const KNOWN_ICONS = APP_ICONS.map((item) => item[0]).concat(PLUS_ICONS.map((item) => item[0]));
 const KNOWN_THEMES = PLUS_THEMES.map((item) => item[0]);
 function plusEnabled() {
-  // Plus is on in the full build. A later account can unlock it on the public build
-  // without writing the plan into avenis-techou-v1, which both pages share.
+  // Paid icon choices and the two extra themes turn on here.
+  // Billing is not live, so only /full/ enables them. When an account exists,
+  // return true for Plus/Pro as well. Do not store the plan in avenis-techou-v1:
+  // the free page and /full/ share that key.
   return APP_FULL;
 }
 const ICONS = {
@@ -756,7 +762,7 @@ function normalize(data) {
   if (!VEHICLES.some((v) => v.id === data.settings.lastVehicle) || data.settings.vehicles.indexOf(data.settings.lastVehicle) < 0) data.settings.lastVehicle = data.settings.vehicles[0];
   if (!KNOWN_THEMES.includes(data.settings.colorTheme)) data.settings.colorTheme = 'orange';
   if (!KNOWN_ICONS.includes(data.settings.appIcon)) data.settings.appIcon = 'delivenue';
-  if (!BIKE_LOGOS.some((item) => item[0] === data.settings.logoBike)) data.settings.logoBike = 'sport';
+  if (data.settings.logoBike !== 'auto' && !BIKE_LOGOS.some((item) => item[0] === data.settings.logoBike)) data.settings.logoBike = 'auto';
   if (!data.settings.categoryPct || typeof data.settings.categoryPct !== 'object') data.settings.categoryPct = {};
   const everyMin = Math.round(Number(data.settings.notifyEveryMin));
   data.settings.notifyEveryMin = Number.isFinite(everyMin) && everyMin >= 15 && everyMin <= 240 ? everyMin : 60;
@@ -1064,8 +1070,20 @@ function activeIcon() {
   const list = iconChoices();
   return list.find((item) => item[0] === state.settings.appIcon) || list[0];
 }
+function logoIdForVehicle(id) {
+  if (id === 'bicycle' || id === 'ebike') return 'bicycle';
+  if (id === 'kei' || id === 'minicar') return 'kei';
+  if (id === 'walk') return '';
+  return 'sport';
+}
 function activeBikeLogo() {
-  return BIKE_LOGOS.find((item) => item[0] === state.settings.logoBike) || BIKE_LOGOS[0];
+  const chosen = state.settings.logoBike || 'auto';
+  const id = chosen === 'auto' ? logoIdForVehicle(activeVehicleId()) : chosen;
+  return BIKE_LOGOS.find((item) => item[0] === id) || null;
+}
+function logoSrc(file) {
+  if (!file) return '';
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? file : file.replace('.png', '-ink.png');
 }
 function applyTheme() {
   const color = activeColorId();
@@ -1118,9 +1136,13 @@ function header() {
   const id = activeVehicleId();
   const pattern = activeIcon();
   const settingsOn = ui.tab === 'settings' ? ' aria-current="page"' : '';
-  const bikeFile = activeBikeLogo()[2];
-  const bikeSrc = plusEnabled() && document.documentElement.getAttribute('data-theme') !== 'dark' ? bikeFile.replace('.png', '-ink.png') : bikeFile;
-  const bike = plusEnabled() ? '<img class="app-mark bike-logo" alt="" src="' + bikeSrc + '">' : vehicleBadge(id);
+  let bike = vehicleBadge(id);
+  if (plusEnabled()) {
+    const logo = activeBikeLogo();
+    if (logo) {
+      bike = '<img class="app-mark bike-logo" alt="" src="' + logoSrc(logo[2]) + '">';
+    }
+  }
   return '<header class="head"><div class="brand"><img class="app-mark" alt="" src="' + pattern[2] + '">' + bike + '<div class="brand-text"><p class="kicker">' + esc(vehicleById(id).name) + '</p><h1>Delivenue Keeper</h1></div></div><div class="head-actions"><button type="button" class="btn small" data-action="theme" aria-label="表示の明るさを切り替え">' + themeLabel() + '</button><button type="button" class="btn small" data-action="tab" data-tab="settings"' + settingsOn + '>設定</button></div></header>';
 }
 function nav() {
@@ -2838,6 +2860,19 @@ function itemEditor(item) {
   const del = item.builtin ? '' : '<button type="button" class="btn danger small" data-action="remove-item">この項目を外す</button>';
   return '<article class="item-edit stack" data-id="' + esc(item.id) + '" data-builtin="' + (item.builtin ? '1' : '0') + '"><label class="field">項目名<input name="name" value="' + esc(item.name) + '"></label><div class="grid-3"><label class="field">距離（km）<input name="intervalKm" inputmode="numeric" value="' + esc(km) + '" placeholder="なし"></label><label class="field">か月<input name="intervalMonths" inputmode="numeric" value="' + esc(months) + '" placeholder="なし"></label><label class="field">表示<select name="action"><option value="replace"' + (item.action === 'replace' ? ' selected' : '') + '>交換</option><option value="inspect"' + (item.action === 'inspect' ? ' selected' : '') + '>点検</option><option value="clean"' + (item.action === 'clean' ? ' selected' : '') + '>清掃</option></select></label></div><div class="grid-2"><label class="field">部品メモ<input name="parts" value="' + esc(item.parts || '') + '"></label><label class="field">品番<input name="partNumber" value="' + esc(item.partNumber || '') + '"></label></div><label class="field">メモ<input name="note" value="' + esc(item.note || '') + '"></label><label class="checkline"><input type="checkbox" name="enabled"' + (item.enabled ? ' checked' : '') + '> ホームに表示する</label>' + del + '</article>';
 }
+function bikeLogoSection() {
+  if (!plusEnabled()) return '';
+  const current = state.settings.logoBike || 'auto';
+  const choices = [['auto', '登録した手段']].concat(BIKE_LOGOS.map(([id, label]) => [id, label]));
+  const buttons = choices.map(([id, label]) => {
+    const resolved = id === 'auto' ? logoIdForVehicle(activeVehicleId()) : id;
+    const file = (BIKE_LOGOS.find((item) => item[0] === resolved) || [])[2] || '';
+    const on = current === id;
+    const img = file ? '<img class="logo-preview" alt="" src="' + logoSrc(file) + '">' : vehicleBadge(activeVehicleId());
+    return '<button type="button" class="icon-choice' + (on ? ' on' : '') + '" data-action="pick-logo" data-logo="' + id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + img + esc(label) + '</button>';
+  }).join('');
+  return '<section class="card stack" id="bike-logo"><h2>ヘッダーの車体</h2><div class="icon-grid">' + buttons + '</div><p class="muted small">初期値は、登録した配達手段です。スクーターはアヴェニス125の形、自転車と軽自動車はそれぞれの形になります。歩きのときは、これまでの小さな印のままです。</p></section>';
+}
 function appearanceHtml() {
   const color = activeColorId();
   const mode = state.settings.theme || 'system';
@@ -2845,7 +2880,7 @@ function appearanceHtml() {
   const modes = [['light', 'ライト'], ['dark', 'ダーク'], ['system', '自動']].map(([id, label]) => '<button type="button" data-action="set-theme" data-theme="' + id + '" aria-pressed="' + (mode === id ? 'true' : 'false') + '">' + label + '</button>').join('');
   const chosenIcon = activeIcon()[0];
   const icons = iconChoices().map(([id, label, file]) => '<button type="button" class="icon-choice' + (id === chosenIcon ? ' on' : '') + '" data-action="pick-icon" data-icon="' + id + '" aria-pressed="' + (id === chosenIcon ? 'true' : 'false') + '"><img class="mark" alt="" src="' + file + '">' + esc(label) + '</button>').join('');
-  const bikes = plusEnabled() ? '<section class="card stack" id="bike-logo"><h2>ヘッダーの車体</h2><div class="icon-grid">' + BIKE_LOGOS.map(([id, label, file]) => '<button type="button" class="icon-choice' + (id === activeBikeLogo()[0] ? ' on' : '') + '" data-action="pick-logo" data-logo="' + id + '" aria-pressed="' + (id === activeBikeLogo()[0] ? 'true' : 'false') + '"><img class="mark" alt="" src="' + file + '">' + esc(label) + '</button>').join('') + '</div><p class="muted small">登録した車体に近い形を選べます。初期値はスポーツ125のシルエットです。メーカーのロゴは入れていません。</p></section>' : '';
+  const bikes = bikeLogoSection();
   const iosNote = plusEnabled() ? '<p class="muted small">ホーム画面のアイコンは、追加したときの絵のままです。変えるには、ホーム画面からこのアプリを一度削除し、Safariでこのページを開いて、共有から「ホーム画面に追加」をやり直してください。アプリ内のロゴと、次に追加するアイコンは、今選んだ絵になります。</p>' : '<p class="muted small">絵は2種類です。見出しは画像ファイルを使っているので、あとから ./logos-delivenue/ のロゴへ差し替えられます。iPhoneのホーム画面の絵は、一度削除してから追加し直すと変わります。</p>';
   const vehicles = offeredVehicles().map((v) => {
     const on = chosenVehicles().indexOf(v.id) >= 0;
@@ -3727,16 +3762,22 @@ async function onClick(e) {
     save(); render(); return;
   }
   if (action === 'set-color') {
-    state.settings.colorTheme = btn.dataset.color || 'orange';
+    const id = btn.dataset.color || 'orange';
+    if (!themeChoices().some((item) => item[0] === id)) return;
+    state.settings.colorTheme = id;
     save(); render(); return;
   }
   if (action === 'pick-icon') {
-    state.settings.appIcon = btn.dataset.icon || 'delivenue';
+    const id = btn.dataset.icon || 'delivenue';
+    if (!iconChoices().some((item) => item[0] === id)) return;
+    state.settings.appIcon = id;
     save(); render(); return;
   }
   if (action === 'pick-logo') {
     if (!plusEnabled()) return;
-    state.settings.logoBike = btn.dataset.logo || 'sport';
+    const id = btn.dataset.logo || 'auto';
+    if (id !== 'auto' && !BIKE_LOGOS.some((item) => item[0] === id)) return;
+    state.settings.logoBike = id;
     save(); render(); return;
   }
   if (action === 'pick-vehicle') {

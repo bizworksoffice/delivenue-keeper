@@ -39,7 +39,7 @@ const manifest = {
 fs.writeFileSync(path.join(outDir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2) + '\n');
 
 let sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-sw = sw.replace("const CACHE = 'avenis-techou-v19';", "const CACHE = 'avenis-techou-full-v19';");
+sw = sw.replace(/const CACHE = 'avenis-techou-v(\d+)';/, "const CACHE = 'avenis-techou-full-v$1';");
 sw = sw.replace("const TILE_CACHE = 'delivenue-tiles-v1';", "const TILE_CACHE = 'delivenue-full-tiles-v1';");
 sw = sw.replace(
   `      await Promise.all(keys.filter((key) => {
@@ -58,11 +58,14 @@ sw = sw.replace(/const ASSETS = \[([\s\S]*?)\];/, (block, body) => {
   const lines = body.split('\n').map((line) => {
     const trimmed = line.trim();
     if (trimmed === "'./'," || trimmed.startsWith("'./index.html'")) return line;
-    return line.replace("'./", "'../");
+    return line.replaceAll("'./", "'../");
   });
   return 'const ASSETS = [' + lines.join('\n') + '];';
 });
-if (!sw.includes("const CACHE = 'avenis-techou-full-v19';")) throw new Error('full cache name missing');
+if (!/const CACHE = 'avenis-techou-full-v\d+';/.test(sw)) throw new Error('full cache name missing');
 if (sw.includes("/full/') >= 0")) throw new Error('full SW still ignores its own path');
+if (sw.includes("'./icons/") || sw.includes("'./privacy") || sw.includes("'./sns_") || sw.includes("'./manifest") || sw.includes("'./favicon") || sw.includes("'./apple-touch") || sw.includes("'./icon-")) {
+  throw new Error('full SW asset path was not rewritten');
+}
 fs.writeFileSync(path.join(outDir, 'sw.js'), sw);
 console.log('wrote full/index.html, full/sw.js, full/manifest.webmanifest');

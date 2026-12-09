@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="250" viewBox="0 0 480 250">
+  <circle cx="118" cy="186" r="36" fill="none" stroke="#fff" stroke-width="14"/>
+  <circle cx="118" cy="186" r="6" fill="#fff"/>
+  <circle cx="360" cy="186" r="36" fill="none" stroke="#fff" stroke-width="14"/>
+  <circle cx="360" cy="186" r="6" fill="#fff"/>
+  <path fill="#fff" fill-rule="evenodd" d="
+    M 36 168 L 40 92 Q 46 48 92 48 L 300 48 L 392 78 L 430 104 L 438 168
+    Q 438 176 420 176 L 400 176 L 392 168 L 148 168 L 140 176 L 56 176 Q 36 176 36 168 Z
+    M 78 72 H 248 Q 262 72 262 86 V 112 H 70 V 86 Q 70 72 78 72 Z
+    M 286 78 L 360 100 L 360 118 L 276 118 Z"/>
+</svg>
