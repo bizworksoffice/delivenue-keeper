@@ -298,7 +298,15 @@ h3 { font-size: 17px; margin: 0; }
 .wx-row article { background: var(--bg); border-radius: 12px; padding: 8px; text-align: center; }
 .wx-row strong { display: block; font-size: 18px; }
 .cal-day .bank { display: block; font-size: 10px; line-height: 1.2; }
-#map-box { height: 420px; border-radius: 16px; background: var(--bg-2); }
+#map-box { height: 320px; border-radius: 16px; background: var(--bg-2); }
+@media (max-width: 520px) { #map-box { height: 260px; } }
+.map-note { background: var(--soon-bg); color: var(--text); border-radius: 12px; padding: 10px 12px; }
+.demand-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 0; margin: 0; list-style: none; }
+.demand-legend li { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; }
+.demand-legend i { width: 12px; height: 12px; border-radius: 99px; display: inline-block; }
+.store-pin-wrap { background: transparent !important; border: 0 !important; }
+.store-pin { background: var(--card); color: var(--text); border: 3px solid #8a8175; border-radius: 12px; min-width: 72px; padding: 3px 6px; font-size: 11px; font-weight: 800; line-height: 1.25; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+.store-pin b, .store-pin span { display: block; }
 .app-mark { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; }
 .src { font-size: 13px; }
 .src a { color: var(--accent); }
@@ -435,10 +443,10 @@ const PLATFORMS = [['uber', 'Uber Eats'], ['demae', '出前館'], ['rocket', '�
 const VEHICLES = [
   { id: 'scooter', name: 'スクーター/バイク', motor: true, scooter: true },
   { id: 'bicycle', name: '自転車', motor: false },
-  { id: 'ebike', name: '電動アシスト自転車', motor: false },
+  { id: 'ebike', name: '電動アシスト自転車', motor: false, hidden: true },
   { id: 'kei', name: '軽自動車/軽バン', motor: true },
   { id: 'walk', name: '徒歩', motor: false },
-  { id: 'minicar', name: 'ミニカー', motor: true }
+  { id: 'minicar', name: 'ミニカー', motor: true, hidden: true }
 ];
 const APP_ICONS = [['delivenue', '黒', './icons/delivenue-192.png'], ['delivenue-light', '白', './icons/delivenue-light-192.png']];
 const COLOR_THEMES = [['orange', 'オレンジ', '#e25b12'], ['mint', 'ミント', '#0e7a58'], ['sky', 'スカイブルー', '#0b6cb8'], ['navy', 'ネイビー×イエロー', '#1b2a4a']];
@@ -498,7 +506,8 @@ let busy = false;
 const ui = {
   tab: 'home', edit: null, returnTab: 'home', period: 'month', anchor: '',
   deliveryPane: 'form', distMode: 'odo', expenseKind: 'fuel', booksPane: 'summary',
-  bookMonth: '', maintItem: 'all', summaryYear: 0, guidePane: 'x', statsVehicle: 'all', pendingVehicle: ''
+  bookMonth: '', maintItem: 'all', summaryYear: 0, guidePane: 'x', statsVehicle: 'all', pendingVehicle: '',
+  mapPlatform: 'all', mapTime: 'all', mapArea: 'bounds', questAchieved: false
 };
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -671,6 +680,15 @@ function fixAsset(a) {
   a.businessPct = Math.min(100, Math.max(0, Number(a.businessPct)));
   if (!Number.isFinite(a.businessPct)) a.businessPct = 100;
 }
+function fixQuest(q) {
+  q.id = q.id || uid();
+  q.periodStart = q.periodStart || '';
+  q.periodEnd = q.periodEnd || q.periodStart || '';
+  q.area = q.area || '';
+  q.achieved = q.achieved === true || q.achieved === 'yes' || q.achieved === 'y' || q.achieved === 1;
+  q.tiers = Array.isArray(q.tiers) ? q.tiers.map((t) => ({ count: Math.max(0, Math.round(Number(t && t.count) || 0)), bonusYen: Math.max(0, Math.round(Number(t && t.bonusYen) || 0)) })) : [];
+  q.createdAt = q.createdAt || new Date().toISOString();
+}
 function fixExpense(e) {
   e.id = e.id || uid(); e.date = e.date || todayISO(); e.kind = e.kind === 'other' ? 'other' : 'fuel';
   e.label = e.label || ''; e.costYen = Number(e.costYen) || 0;
@@ -688,6 +706,7 @@ function normalize(data) {
   data.items = Array.isArray(data.items) && data.items.length ? data.items : presetItems();
   data.transactions = Array.isArray(data.transactions) ? data.transactions : [];
   data.assets = Array.isArray(data.assets) ? data.assets : [];
+  data.quests = Array.isArray(data.quests) ? data.quests : [];
   data.settings = Object.assign({ theme: 'system', colorTheme: 'orange', appIcon: 'orange', vehicles: ['scooter'], lastVehicle: 'scooter', soonKm: 500, soonDays: 30, lastExportAt: null, welcomeDismissed: false, backupSnoozeUntil: null, amazonTag: '', rakutenId: '', yahooSid: '', yahooPid: '', fuelAccount: '車両費', partsAccount: '修繕費', blueDeduction: 650000, categoryPct: {}, recentAreas: [], customApps: [], payout: {}, weatherPlace: null, weatherCache: null }, data.settings || {});
   if (!data.settings.payout || typeof data.settings.payout !== 'object') data.settings.payout = {};
   if (!Array.isArray(data.settings.recentAreas)) data.settings.recentAreas = [];
@@ -703,7 +722,7 @@ function normalize(data) {
   data.assets.forEach(fixAsset);
   data.vehicle = Object.assign({ name: 'アヴェニス125', maker: 'スズキ', model: 'アヴェニス125', modelCode: '8BJ-EA12J', displacement: '125cc', cooling: '空冷', odometerKm: 56000 }, data.vehicle || {});
   data.vehicle.odometerKm = Number(data.vehicle.odometerKm) || 0;
-  data.logs.forEach(fixLog); data.shifts.forEach(fixShift); data.expenses.forEach(fixExpense); data.sessions.forEach(fixSession);
+  data.logs.forEach(fixLog); data.shifts.forEach(fixShift); data.expenses.forEach(fixExpense); data.sessions.forEach(fixSession); data.quests.forEach(fixQuest);
   data.items.forEach((item, i) => { item.order = i; item.enabled = item.enabled !== false; });
   return data;
 }
@@ -850,7 +869,7 @@ async function copyText(text, mark) {
   }
 }
 function jsonText() {
-  return JSON.stringify({ app: 'avenis-techou', version: 1, exportedAt: new Date().toISOString(), vehicle: state.vehicle, settings: state.settings, items: state.items, logs: state.logs, shifts: state.shifts, expenses: state.expenses, transactions: state.transactions || [], assets: state.assets || [], sessions: state.sessions || [] }, null, 2);
+  return JSON.stringify({ app: 'avenis-techou', version: 1, exportedAt: new Date().toISOString(), vehicle: state.vehicle, settings: state.settings, items: state.items, logs: state.logs, shifts: state.shifts, expenses: state.expenses, transactions: state.transactions || [], assets: state.assets || [], sessions: state.sessions || [], quests: state.quests || [] }, null, 2);
 }
 function csvByKind(kind) {
   if (kind === 'maint') {
@@ -892,7 +911,7 @@ async function importData(data) {
   if (err) { toast(err); return; }
   const ok = await confirmSheet('ファイルの内容で置き換えます。整備' + data.logs.length + '件、配達' + (data.shifts || []).length + '件、経費' + (data.expenses || []).length + '件。いまの記録は消えます。', '置き換える', true);
   if (!ok) return;
-  state = normalize({ vehicle: data.vehicle, settings: data.settings || {}, items: data.items, logs: data.logs, shifts: data.shifts || [], expenses: data.expenses || [], transactions: data.transactions || [], assets: data.assets || [], sessions: data.sessions || [] });
+  state = normalize({ vehicle: data.vehicle, settings: data.settings || {}, items: data.items, logs: data.logs, shifts: data.shifts || [], expenses: data.expenses || [], transactions: data.transactions || [], assets: data.assets || [], sessions: data.sessions || [], quests: data.quests || [] });
   save(); toast('読み込みました'); render({ top: true });
 }
 function platformLabel(shift) {
@@ -927,13 +946,24 @@ function needsBackup() {
 function themeLabel() { return state.settings.theme === 'dark' ? 'ダーク' : state.settings.theme === 'light' ? 'ライト' : '自動'; }
 function vehicleById(id) { return VEHICLES.find((v) => v.id === id) || VEHICLES[0]; }
 function chosenVehicles() { return state.settings.vehicles.length ? state.settings.vehicles : ['scooter']; }
-function hasMotor() { return chosenVehicles().some((id) => vehicleById(id).motor); }
-function hasScooter() { return chosenVehicles().some((id) => vehicleById(id).scooter); }
+function offeredVehicles() { return VEHICLES.filter((v) => !v.hidden); }
+function selectableVehicles() {
+  const list = chosenVehicles().filter((id) => !vehicleById(id).hidden);
+  return list.length ? list : ['scooter'];
+}
+function vehicleOptions(selectedId) {
+  const ids = selectableVehicles().slice();
+  if (selectedId && ids.indexOf(selectedId) < 0) ids.push(selectedId);
+  return ids;
+}
+function hasMotor() { return selectableVehicles().some((id) => vehicleById(id).motor); }
+function hasScooter() { return selectableVehicles().some((id) => vehicleById(id).scooter); }
 function activeVehicleId() {
   const session = openSession();
   if (session && chosenVehicles().indexOf(session.vehicle) >= 0) return session.vehicle;
-  if (chosenVehicles().indexOf(state.settings.lastVehicle) >= 0) return state.settings.lastVehicle;
-  return chosenVehicles()[0];
+  const visible = selectableVehicles();
+  if (visible.indexOf(state.settings.lastVehicle) >= 0) return state.settings.lastVehicle;
+  return visible[0];
 }
 function glyph(kind) {
   const scooter = '<circle cx="16" cy="46" r="7"/><circle cx="48" cy="46" r="7"/><path d="M16 46h14l8-16h8"/><path d="M38 30h6"/><path d="M46 18c5 2 8 6 8 12"/>';
@@ -965,12 +995,13 @@ function vehicleBadge(id, large) {
   return '<span class="pop-badge' + (large ? ' lg' : '') + '" title="' + esc(v.name) + '">' + vehicleSvg(id) + '</span>';
 }
 function vehiclePickHtml(selected, action) {
-  return '<div class="vehicle-picks">' + chosenVehicles().map((id) => {
+  return '<div class="vehicle-picks">' + selectableVehicles().map((id) => {
     const on = id === selected;
     return '<button type="button" class="vehicle-pick' + (on ? ' on' : '') + '" data-action="' + action + '" data-vehicle="' + id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + vehicleBadge(id) + '<span>' + esc(vehicleById(id).name) + '</span></button>';
   }).join('') + '</div>';
 }
 function allowTab(tab) {
+  if (tab === 'guide') return false;
   if ((tab === 'maint' || tab === 'fault') && !hasScooter()) return false;
   return true;
 }
@@ -1024,7 +1055,7 @@ function header() {
 }
 function nav() {
   const dueN = hasScooter() ? state.items.filter((item) => item.enabled && dueFor(item).status === 'over').length : 0;
-  let tabs = [['home', 'ホーム', 'home'], ['maint', '整備', 'maint'], ['delivery', '配達', 'delivery'], ['map', '地図', 'map'], ['stats', '分析', 'stats'], ['books', '経費', 'books'], ['fault', '故障', 'fault'], ['guide', '車種', 'guide']];
+  let tabs = [['home', 'ホーム', 'home'], ['maint', '整備', 'maint'], ['delivery', '配達', 'delivery'], ['map', '地図', 'map'], ['stats', '分析', 'stats'], ['books', '経費', 'books'], ['fault', '故障', 'fault']];
   if (!hasScooter()) tabs = tabs.filter((t) => t[0] !== 'maint' && t[0] !== 'fault');
   return '<nav class="tabbar" style="grid-template-columns:repeat(' + tabs.length + ',1fr)">' + tabs.map(([id, label, ic]) => '<button type="button" data-action="tab" data-tab="' + id + '"' + (ui.tab === id ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + '</span>' + (id === 'home' && dueN ? '<span class="nav-badge">' + dueN + '</span>' : '') + '</button>').join('') + '</nav>';
 }
@@ -1849,11 +1880,11 @@ function prLinks(keyword, caption) {
 }
 function homeView() {
   const v = state.vehicle;
-  const welcomePicks = VEHICLES.map((v) => {
+  const welcomePicks = offeredVehicles().map((v) => {
     const on = chosenVehicles().indexOf(v.id) >= 0;
     return '<button type="button" class="vehicle-pick' + (on ? ' on' : '') + '" data-action="welcome-vehicle" data-vehicle="' + v.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + vehicleBadge(v.id) + '<span>' + esc(v.name) + '</span></button>';
   }).join('');
-  const welcome = state.settings.welcomeDismissed ? '' : '<section class="banner stack" id="welcome"><p>使う配達手段を選んでください。いくつでも選べます。スクーター、軽自動車、ミニカーでは燃料を記録できます。整備の間隔と故障コードは、スクーター/バイクを選んだときだけ出ます。記録はこのスマホの中だけです。</p><div class="vehicle-picks" id="welcome-vehicles">' + welcomePicks + '</div><button type="button" class="btn primary block" data-action="save-vehicles">この手段ではじめる</button></section>';
+  const welcome = state.settings.welcomeDismissed ? '' : '<section class="banner stack" id="welcome"><p>使う配達手段を選んでください。いくつでも選べます。スクーターと軽自動車では燃料を記録できます。整備の間隔と故障コードは、スクーター/バイクを選んだときだけ出ます。記録はこのスマホの中だけです。</p><div class="vehicle-picks" id="welcome-vehicles">' + welcomePicks + '</div><button type="button" class="btn primary block" data-action="save-vehicles">この手段ではじめる</button></section>';
   const backup = needsBackup() ? '<section class="banner stack"><p>記録が増えています。消える前に、JSONを保存してください。</p><div class="quick"><button type="button" class="btn" data-action="tab" data-tab="settings">書き出しへ</button><button type="button" class="btn ghost" data-action="snooze-backup">あとで</button></div></section>' : '';
   const monthStart = todayISO().slice(0, 7) + '-01';
   const monthEnd = toISO(new Date(parseISODate(monthStart).getFullYear(), parseISODate(monthStart).getMonth() + 1, 0));
@@ -1876,8 +1907,8 @@ function homeView() {
     }).join('');
     return '<section class="stack anchor" id="due-' + k + '"><h2>' + titles[k] + '</h2>' + intro + cards + '</section>';
   }).join('');
-  const scooterHome = hasScooter() ? '<section class="card"><p class="kicker">' + esc(v.displacement) + ' · ' + esc(v.cooling) + ' · ' + esc(fmtDateLong(todayISO())) + '</p><p class="muted small">いまの走行距離</p><p class="odo-num"><span id="odo-value">' + fmt(v.odometerKm) + '</span><span class="unit">km</span></p><button type="button" class="btn block" data-action="open-odo">距離を更新</button></section><div class="quick no-print"><button type="button" class="btn primary" data-action="tab" data-tab="maint">整備を記録</button><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + monthCard + '<div class="chips">' + pills + '</div><div id="due-list" class="stack">' + sections + '</div>' : '<div class="quick no-print"><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + (hasMotor() ? '<p class="muted small">燃料は配達の画面から記録できます。整備の間隔と故障コードは、スクーター/バイクを選ぶと出ます。</p>' : '<p class="muted small">自転車、電動アシスト、徒歩では、整備と燃料の欄は出しません。</p>') + monthCard;
-  return timerCard() + weatherCard() + welcome + backup + scooterHome + '<button type="button" class="btn block" data-action="tab" data-tab="guide">配達でよく選ばれるスクーター</button><p class="muted small">データはこの端末のブラウザだけに保存されます。サーバーには送りません。</p>';
+  const scooterHome = hasScooter() ? '<section class="card"><p class="kicker">' + esc(v.displacement) + ' · ' + esc(v.cooling) + ' · ' + esc(fmtDateLong(todayISO())) + '</p><p class="muted small">いまの走行距離</p><p class="odo-num"><span id="odo-value">' + fmt(v.odometerKm) + '</span><span class="unit">km</span></p><button type="button" class="btn block" data-action="open-odo">距離を更新</button></section><div class="quick no-print"><button type="button" class="btn primary" data-action="tab" data-tab="maint">整備を記録</button><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + monthCard + '<div class="chips">' + pills + '</div><div id="due-list" class="stack">' + sections + '</div>' : '<div class="quick no-print"><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + (hasMotor() ? '<p class="muted small">燃料は配達の画面から記録できます。整備の間隔と故障コードは、スクーター/バイクを選ぶと出ます。</p>' : '<p class="muted small">自転車と徒歩では、整備と燃料の欄は出しません。</p>') + monthCard;
+  return timerCard() + weatherCard() + welcome + backup + scooterHome + '<p class="muted small">データはこの端末のブラウザだけに保存されます。サーバーには送りません。</p>';
 }
 function maintOptions(selectedId, snapshot) {
   const items = state.items.filter((i) => i.enabled || i.id === selectedId);
@@ -2141,7 +2172,7 @@ function shiftForm() {
   const rec = editing('shift');
   const mode = ui.distMode;
   const platform = rec ? rec.platform : 'uber';
-  return '<form id="shift-form" class="stack" novalidate><h2>' + (rec ? '配達を修正' : '配達を記録') + '</h2><p id="form-error" class="form-error" hidden></p><p class="muted small">朝5時前は、日付を前日にしてあります。深夜に帰ったときは、出発した日に直してください。1日に何件でも記録できます。</p><label class="field">日付<input type="date" name="date" value="' + esc(rec ? rec.date : businessDate()) + '"></label><label class="field">媒体<select name="platform">' + PLATFORMS.map((p) => '<option value="' + p[0] + '"' + (p[0] === platform ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select></label><label class="field" id="platform-other"' + (platform === 'other' ? '' : ' hidden') + '>媒体名<input name="platformName" value="' + esc(rec ? rec.platformName : '') + '"></label><label class="field">配達手段<select name="vehicle">' + chosenVehicles().map((id) => '<option value="' + id + '"' + (id === (rec && rec.vehicle ? rec.vehicle : activeVehicleId()) ? ' selected' : '') + '>' + esc(vehicleById(id).name) + '</option>').join('') + '</select></label><label class="field">店名（任意）<input name="storeName" value="' + esc(rec && rec.storeName ? rec.storeName : '') + '"></label><div class="grid-2"><label class="field">待ち（分）<input name="waitMin" inputmode="numeric" value="' + esc(rec && rec.waitMin != null ? rec.waitMin : '') + '"></label><label class="field">店の緯度<input name="storeLat" inputmode="decimal" value="' + esc(rec && rec.storeLat != null ? rec.storeLat : '') + '"></label></div><label class="field">店の経度<input name="storeLon" inputmode="decimal" value="' + esc(rec && rec.storeLon != null ? rec.storeLon : '') + '"></label><button type="button" class="btn block" data-action="store-here">いまの位置を店にする</button><label class="field">エリア（任意）<input id="shift-area" name="area" value="' + esc(rec && rec.area ? rec.area : '') + '" placeholder="横須賀中央"></label><div class="chips">' + areaChips() + '</div><div class="grid-2"><label class="field">売上（チップを除く）<input name="earnings" inputmode="numeric" value="' + esc(rec ? rec.earningsYen : '') + '"></label><label class="field">チップ<input name="tips" inputmode="numeric" value="' + esc(rec ? rec.tipsYen : '') + '"></label></div><div class="grid-2"><label class="field">配達件数<input name="deliveries" inputmode="numeric" value="' + esc(rec ? rec.deliveries : '') + '"></label><label class="field">稼働時間<input name="hours" inputmode="decimal" placeholder="6.5" value="' + esc(rec && rec.hours ? rec.hours : '') + '"></label></div><div class="seg"><button type="button" data-action="dist-mode" data-mode="odo" aria-pressed="' + (mode === 'odo' ? 'true' : 'false') + '">メーターから</button><button type="button" data-action="dist-mode" data-mode="manual" aria-pressed="' + (mode === 'manual' ? 'true' : 'false') + '">距離を直接</button></div><div id="dist-odo" class="grid-2"' + (mode === 'odo' ? '' : ' hidden') + '><label class="field">出発km<input name="odoStart" inputmode="numeric" value="' + esc(rec && rec.odoStart != null ? rec.odoStart : state.vehicle.odometerKm) + '"></label><label class="field">帰着km<input name="odoEnd" inputmode="numeric" value="' + esc(rec && rec.odoEnd != null ? rec.odoEnd : '') + '"></label></div><div id="dist-manual"' + (mode === 'manual' ? '' : ' hidden') + '><label class="field">走行距離（km）<input name="distance" inputmode="decimal" value="' + esc(rec && mode === 'manual' ? rec.distanceKm : '') + '"></label></div><p id="shift-preview" class="muted"></p><p class="muted small">帰着がいまの距離より大きいときだけ、整備用の距離を自動で上げます。</p><label class="field">メモ<textarea name="notes">' + esc(rec ? rec.notes : '') + '</textarea></label><button type="submit" class="btn primary block">保存する</button>' + (rec ? '<button type="button" class="btn danger block" data-action="delete-shift" data-id="' + esc(rec.id) + '">削除する</button>' : '') + '</form>';
+  return '<form id="shift-form" class="stack" novalidate><h2>' + (rec ? '配達を修正' : '配達を記録') + '</h2><p id="form-error" class="form-error" hidden></p><p class="muted small">朝5時前は、日付を前日にしてあります。深夜に帰ったときは、出発した日に直してください。1日に何件でも記録できます。</p><label class="field">日付<input type="date" name="date" value="' + esc(rec ? rec.date : businessDate()) + '"></label><label class="field">媒体<select name="platform">' + PLATFORMS.map((p) => '<option value="' + p[0] + '"' + (p[0] === platform ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select></label><label class="field" id="platform-other"' + (platform === 'other' ? '' : ' hidden') + '>媒体名<input name="platformName" value="' + esc(rec ? rec.platformName : '') + '"></label><label class="field">配達手段<select name="vehicle">' + vehicleOptions(rec && rec.vehicle).map((id) => '<option value="' + id + '"' + (id === (rec && rec.vehicle ? rec.vehicle : activeVehicleId()) ? ' selected' : '') + '>' + esc(vehicleById(id).name) + '</option>').join('') + '</select></label><label class="field">店名（任意）<input name="storeName" value="' + esc(rec && rec.storeName ? rec.storeName : '') + '"></label><div class="grid-2"><label class="field">待ち（分）<input name="waitMin" inputmode="numeric" value="' + esc(rec && rec.waitMin != null ? rec.waitMin : '') + '"></label><label class="field">店の緯度<input name="storeLat" inputmode="decimal" value="' + esc(rec && rec.storeLat != null ? rec.storeLat : '') + '"></label></div><label class="field">店の経度<input name="storeLon" inputmode="decimal" value="' + esc(rec && rec.storeLon != null ? rec.storeLon : '') + '"></label><button type="button" class="btn block" data-action="store-here">いまの位置を店にする</button><label class="field">エリア（任意）<input id="shift-area" name="area" value="' + esc(rec && rec.area ? rec.area : '') + '" placeholder="横須賀中央"></label><div class="chips">' + areaChips() + '</div><div class="grid-2"><label class="field">売上（チップを除く）<input name="earnings" inputmode="numeric" value="' + esc(rec ? rec.earningsYen : '') + '"></label><label class="field">チップ<input name="tips" inputmode="numeric" value="' + esc(rec ? rec.tipsYen : '') + '"></label></div><div class="grid-2"><label class="field">配達件数<input name="deliveries" inputmode="numeric" value="' + esc(rec ? rec.deliveries : '') + '"></label><label class="field">稼働時間<input name="hours" inputmode="decimal" placeholder="6.5" value="' + esc(rec && rec.hours ? rec.hours : '') + '"></label></div><div class="seg"><button type="button" data-action="dist-mode" data-mode="odo" aria-pressed="' + (mode === 'odo' ? 'true' : 'false') + '">メーターから</button><button type="button" data-action="dist-mode" data-mode="manual" aria-pressed="' + (mode === 'manual' ? 'true' : 'false') + '">距離を直接</button></div><div id="dist-odo" class="grid-2"' + (mode === 'odo' ? '' : ' hidden') + '><label class="field">出発km<input name="odoStart" inputmode="numeric" value="' + esc(rec && rec.odoStart != null ? rec.odoStart : state.vehicle.odometerKm) + '"></label><label class="field">帰着km<input name="odoEnd" inputmode="numeric" value="' + esc(rec && rec.odoEnd != null ? rec.odoEnd : '') + '"></label></div><div id="dist-manual"' + (mode === 'manual' ? '' : ' hidden') + '><label class="field">走行距離（km）<input name="distance" inputmode="decimal" value="' + esc(rec && mode === 'manual' ? rec.distanceKm : '') + '"></label></div><p id="shift-preview" class="muted"></p><p class="muted small">帰着がいまの距離より大きいときだけ、整備用の距離を自動で上げます。</p><label class="field">メモ<textarea name="notes">' + esc(rec ? rec.notes : '') + '</textarea></label><button type="submit" class="btn primary block">保存する</button>' + (rec ? '<button type="button" class="btn danger block" data-action="delete-shift" data-id="' + esc(rec.id) + '">削除する</button>' : '') + '</form>';
 }
 function expenseForm() {
   const rec = editing('expense');
@@ -2487,11 +2518,11 @@ function appearanceHtml() {
   const swatches = COLOR_THEMES.map(([id, label, hex]) => '<button type="button" class="theme-swatch' + (id === color ? ' on' : '') + '" data-action="set-color" data-color="' + id + '" aria-pressed="' + (id === color ? 'true' : 'false') + '"><span class="swatch-dot" style="background:' + hex + '"></span>' + esc(label) + '</button>').join('');
   const modes = [['light', 'ライト'], ['dark', 'ダーク'], ['system', '自動']].map(([id, label]) => '<button type="button" data-action="set-theme" data-theme="' + id + '" aria-pressed="' + (mode === id ? 'true' : 'false') + '">' + label + '</button>').join('');
   const icons = APP_ICONS.map(([id, label, file]) => '<button type="button" class="icon-choice' + (id === state.settings.appIcon ? ' on' : '') + '" data-action="pick-icon" data-icon="' + id + '" aria-pressed="' + (id === state.settings.appIcon ? 'true' : 'false') + '"><img class="mark" alt="" src="' + file + '">' + esc(label) + '</button>').join('');
-  const vehicles = VEHICLES.map((v) => {
+  const vehicles = offeredVehicles().map((v) => {
     const on = chosenVehicles().indexOf(v.id) >= 0;
     return '<button type="button" class="vehicle-pick' + (on ? ' on' : '') + '" data-action="toggle-vehicle" data-vehicle="' + v.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + vehicleBadge(v.id) + '<span>' + esc(v.name) + '</span></button>';
   }).join('');
-  return '<section class="card stack" id="theme-settings"><h2>テーマ</h2><div class="theme-grid" id="theme-picker">' + swatches + '</div><div class="seg" id="mode-picker">' + modes + '</div><p class="muted small">色と明るさは、選んだ瞬間にこの画面へ出ます。ボタンの文字が読める濃さにしています。</p></section><section class="card stack" id="icon-settings"><h2>アイコン</h2><div class="icon-grid" id="icon-picker">' + icons + '</div><p class="muted small">絵は2種類です。見出しは画像ファイルを使っているので、あとから ./logos-delivenue/ のロゴへ差し替えられます。iPhoneのホーム画面の絵は、一度削除してから追加し直すと変わります。</p></section><section class="card stack" id="vehicle-settings"><h2>配達手段</h2><p class="muted small">いくつでも選べます。稼働を始めるとき、最後に使った手段が最初に選ばれます。燃料はスクーター、軽自動車、ミニカーだけ。整備の間隔と故障コードはスクーター/バイクだけです。</p><div class="vehicle-picks" id="vehicle-picker">' + vehicles + '</div></section>';
+  return '<section class="card stack" id="theme-settings"><h2>テーマ</h2><div class="theme-grid" id="theme-picker">' + swatches + '</div><div class="seg" id="mode-picker">' + modes + '</div><p class="muted small">色と明るさは、選んだ瞬間にこの画面へ出ます。ボタンの文字が読める濃さにしています。</p></section><section class="card stack" id="icon-settings"><h2>アイコン</h2><div class="icon-grid" id="icon-picker">' + icons + '</div><p class="muted small">絵は2種類です。見出しは画像ファイルを使っているので、あとから ./logos-delivenue/ のロゴへ差し替えられます。iPhoneのホーム画面の絵は、一度削除してから追加し直すと変わります。</p></section><section class="card stack" id="vehicle-settings"><h2>配達手段</h2><p class="muted small">いくつでも選べます。稼働を始めるとき、最後に使った手段が最初に選ばれます。燃料はスクーターと軽自動車だけ。整備の間隔と故障コードはスクーター/バイクだけです。</p><div class="vehicle-picks" id="vehicle-picker">' + vehicles + '</div></section>';
 }
 function settingsView() {
   const v = state.vehicle;
@@ -2681,22 +2712,264 @@ function syncTrackWatch() {
     }).catch(() => {});
   }, () => {}, { enableHighAccuracy: true, maximumAge: 15000 });
 }
-function storeGroups() {
+const MAP_TIMES = [['all', 'すべての時間'], ['morning', '朝 5–11'], ['noon', '昼 11–17'], ['evening', '夜 17–22'], ['night', '深夜 22–5']];
+const DEMAND_COLOR = { zero: '#8a8175', low: '#1f8a4c', mid: '#d4a017', high: '#d64545' };
+function shiftHour(s) {
+  const raw = String(s.occurredAt || '').trim();
+  if (!raw) return null;
+  const d = new Date(raw);
+  if (!Number.isNaN(d.getTime()) && raw.length > 10) return d.getHours();
+  const m = raw.match(/(\d{1,2}):(\d{2})/);
+  if (m) return Number(m[1]) % 24;
+  return null;
+}
+function shiftMinutes(s) {
+  const raw = String(s.occurredAt || '').trim();
+  const d = new Date(raw);
+  if (!Number.isNaN(d.getTime()) && raw.length > 10) return d.getHours() * 60 + d.getMinutes();
+  const m = raw.match(/(\d{1,2}):(\d{2})/);
+  if (m) return (Number(m[1]) % 24) * 60 + Number(m[2]);
+  const h = shiftHour(s);
+  return h == null ? null : h * 60;
+}
+function hourInBucket(h, bucket) {
+  if (!bucket || bucket === 'all') return true;
+  if (h == null) return false;
+  if (bucket === 'morning') return h >= 5 && h < 11;
+  if (bucket === 'noon') return h >= 11 && h < 17;
+  if (bucket === 'evening') return h >= 17 && h < 22;
+  return h >= 22 || h < 5;
+}
+function shiftPassesMapFilter(s, platform) {
+  const pf = platform == null ? (ui.mapPlatform || 'all') : platform;
+  if (pf !== 'all' && s.platform !== pf) return false;
+  return hourInBucket(shiftHour(s), ui.mapTime || 'all');
+}
+function orderCount(s) {
+  const n = Number(s.deliveries);
+  return n > 0 ? n : 1;
+}
+function effortOf(shifts) {
+  let count = 0, gross = 0, loggedHours = 0;
+  const byDay = new Map();
+  shifts.forEach((s) => {
+    count += orderCount(s);
+    gross += shiftGross(s);
+    const h = Number(s.hours) || 0;
+    if (h > 0) loggedHours += h;
+    else {
+      const mins = shiftMinutes(s);
+      if (mins == null) return;
+      const day = s.date || '';
+      const arr = byDay.get(day) || [];
+      arr.push(mins);
+      byDay.set(day, arr);
+    }
+  });
+  let hours = loggedHours;
+  byDay.forEach((mins) => {
+    if (!mins.length) return;
+    hours += Math.max(1, (Math.max.apply(null, mins) - Math.min.apply(null, mins)) / 60);
+  });
+  return { count: count, gross: gross, hours: hours };
+}
+function storeKey(s) {
+  const name = (s.storeName || '').trim();
+  if (!name && s.storeLat == null) return '';
+  return name || (Number(s.storeLat).toFixed(4) + ',' + Number(s.storeLon).toFixed(4));
+}
+function groupStores(shifts) {
   const map = new Map();
-  state.shifts.forEach((s) => {
-    const name = (s.storeName || '').trim();
-    if (!name && s.storeLat == null) return;
-    const key = name || ((s.storeLat != null) ? s.storeLat.toFixed(4) + ',' + s.storeLon.toFixed(4) : '');
+  shifts.forEach((s) => {
+    const key = storeKey(s);
     if (!key) return;
-    const row = map.get(key) || { key: key, name: name || '店名なし', lat: null, lon: null, gross: 0, count: 0, hours: 0, wait: 0, waitN: 0 };
-    row.gross += shiftGross(s);
-    row.count += Number(s.deliveries) || 1;
-    row.hours += Number(s.hours) || 0;
-    if (s.waitMin != null) { row.wait += Number(s.waitMin) || 0; row.waitN += 1; }
-    if (s.storeLat != null && s.storeLon != null) { row.lat = s.storeLat; row.lon = s.storeLon; }
+    const name = (s.storeName || '').trim();
+    const row = map.get(key) || { key: key, name: name || '店名なし', lat: null, lon: null, shifts: [] };
+    row.shifts.push(s);
+    if (s.storeLat != null && s.storeLon != null) { row.lat = Number(s.storeLat); row.lon = Number(s.storeLon); }
     map.set(key, row);
   });
   return [...map.values()];
+}
+function windowRange(which) {
+  const end = todayISO();
+  const recentFrom = addDays(end, -27);
+  if (which === 'recent') return [recentFrom, end];
+  const prevEnd = addDays(recentFrom, -1);
+  return [addDays(prevEnd, -27), prevEnd];
+}
+function trendOf(recent, prev) {
+  const useRate = recent.hours > 0 && prev.hours > 0;
+  const rv = useRate ? recent.count / recent.hours : recent.count;
+  const pv = useRate ? prev.count / prev.hours : prev.count;
+  if (pv === 0 && rv === 0) return 'flat';
+  if (pv === 0 && rv > 0) return 'up';
+  if (rv === 0 && pv > 0) return 'down';
+  const ratio = (rv - pv) / Math.abs(pv);
+  if (ratio >= 0.15) return 'up';
+  if (ratio <= -0.15) return 'down';
+  return 'flat';
+}
+function quantile(sorted, p) {
+  if (!sorted.length) return 0;
+  const idx = (sorted.length - 1) * p;
+  const lo = Math.floor(idx), hi = Math.ceil(idx);
+  if (lo === hi) return sorted[lo];
+  return sorted[lo] * (hi - idx) + sorted[hi] * (idx - lo);
+}
+function demandCuts(rates) {
+  const sorted = rates.filter((r) => r > 0).sort((a, b) => a - b);
+  if (sorted.length < 3) return { low: null, high: null, n: sorted.length };
+  const low = quantile(sorted, 1 / 3);
+  const high = quantile(sorted, 2 / 3);
+  if (!(high > low)) return { low: null, high: null, n: sorted.length };
+  return { low: low, high: high, n: sorted.length };
+}
+function demandLevel(rate, cuts) {
+  if (!(rate > 0)) return 'zero';
+  if (!cuts || cuts.low == null) return 'mid';
+  if (rate <= cuts.low) return 'low';
+  if (rate >= cuts.high) return 'high';
+  return 'mid';
+}
+function trendLabel(trend) {
+  if (trend === 'up') return '↑増加';
+  if (trend === 'down') return '↓減少';
+  return '→横ばい';
+}
+function knownAreas() {
+  const set = [];
+  const add = (a) => { const name = String(a || '').trim(); if (name && set.indexOf(name) < 0) set.push(name); };
+  state.shifts.forEach((s) => add(s.area));
+  (state.quests || []).forEach((q) => add(q.area));
+  (state.settings.recentAreas || []).forEach(add);
+  return set;
+}
+function mapFilteredShifts(platform) {
+  const area = ui.mapArea || 'bounds';
+  return state.shifts.filter((s) => {
+    if (!shiftPassesMapFilter(s, platform)) return false;
+    if (area !== 'bounds' && (s.area || '').trim() !== area) return false;
+    return true;
+  });
+}
+function decorateStores(rows) {
+  const recentR = windowRange('recent');
+  const prevR = windowRange('prev');
+  rows.forEach((row) => {
+    const effort = effortOf(row.shifts);
+    row.count = effort.count;
+    row.gross = effort.gross;
+    row.hours = effort.hours;
+    row.rate = row.hours > 0 ? row.count / row.hours : 0;
+    row.unit = row.count ? row.gross / row.count : null;
+    const uberShifts = state.shifts.filter((s) => storeKey(s) === row.key && s.platform === 'uber' && hourInBucket(shiftHour(s), ui.mapTime || 'all') && ((ui.mapArea || 'bounds') === 'bounds' || (s.area || '').trim() === ui.mapArea));
+    row.uberCount = uberShifts.length ? effortOf(uberShifts).count : 0;
+    const recent = effortOf(row.shifts.filter((s) => s.date >= recentR[0] && s.date <= recentR[1]));
+    const prev = effortOf(row.shifts.filter((s) => s.date >= prevR[0] && s.date <= prevR[1]));
+    row.trend = trendOf(recent, prev);
+  });
+  const cuts = demandCuts(rows.map((row) => row.rate));
+  rows.forEach((row) => { row.level = demandLevel(row.rate, cuts); row.cuts = cuts; });
+  return rows;
+}
+function storeRows() { return decorateStores(groupStores(mapFilteredShifts())); }
+function shiftsInSummary(shifts) {
+  const area = ui.mapArea || 'bounds';
+  if (area !== 'bounds') return shifts.filter((s) => (s.area || '').trim() === area);
+  if (!mapObj) return [];
+  const b = mapObj.getBounds();
+  return shifts.filter((s) => s.storeLat != null && s.storeLon != null && b.contains([Number(s.storeLat), Number(s.storeLon)]));
+}
+function questAmount(q) {
+  if (!q.achieved || !(q.tiers || []).length) return 0;
+  return Math.max.apply(null, q.tiers.map((t) => Number(t.bonusYen) || 0));
+}
+function summaryQuestNames(areaShifts) {
+  if ((ui.mapArea || 'bounds') !== 'bounds') return [ui.mapArea];
+  const names = [];
+  areaShifts.forEach((s) => {
+    const a = (s.area || '').trim();
+    if (a && names.indexOf(a) < 0) names.push(a);
+  });
+  return names;
+}
+function areaSummaryHtml() {
+  const areaShifts = shiftsInSummary(mapFilteredShifts());
+  const effort = effortOf(areaShifts);
+  const perHour = effort.hours > 0 ? Math.round(effort.gross / effort.hours) : null;
+  const unit = effort.count > 0 ? Math.round(effort.gross / effort.count) : null;
+  const names = summaryQuestNames(areaShifts);
+  const quests = (state.quests || []).filter((q) => names.indexOf((q.area || '').trim()) >= 0);
+  const questYen = quests.reduce((sum, q) => sum + questAmount(q), 0);
+  const scope = (ui.mapArea || 'bounds') === 'bounds' ? (mapObj ? 'いまの地図の範囲' : '地図の範囲（読み込み後）') : ui.mapArea;
+  const noTime = (ui.mapTime || 'all') !== 'all' ? state.shifts.filter((s) => (ui.mapPlatform === 'all' || s.platform === ui.mapPlatform) && shiftHour(s) == null).length : 0;
+  const questCards = quests.length ? quests.map((q) => {
+    const tiers = (q.tiers || []).map((t) => fmt(t.count) + '件で' + yen(t.bonusYen)).join('、');
+    return '<article class="day-card"><strong>' + esc(q.area) + '</strong><p>' + esc(q.periodStart) + '〜' + esc(q.periodEnd) + '</p><p>' + esc(tiers) + '</p><p>' + (q.achieved ? '達成 · ' + yen(questAmount(q)) : '未達成') + '</p><button type="button" class="btn small danger" data-action="delete-quest" data-id="' + esc(q.id) + '">このクエストを消す</button></article>';
+  }).join('') : '<p class="muted small">この範囲のクエストはまだありません。下のフォームから、期間とエリアと段階を残せます。</p>';
+  const timeNote = noTime ? '<p class="muted small">時刻のない記録が ' + noTime + '件あります。時間帯を選ぶと、それらは入りません。</p>' : '';
+  return '<h2>この範囲</h2><p class="muted small">' + esc(scope) + ' · 自分の配達記録</p><div class="metrics"><div><span>平均時給</span><strong>' + (perHour == null ? '—' : yen(perHour)) + '</strong><small>' + hoursText(effort.hours) + '</small></div><div><span>平均単価</span><strong>' + (unit == null ? '—' : yen(unit)) + '</strong><small>' + fmt(effort.count) + '件</small></div><div><span>クエスト</span><strong>' + yen(questYen) + '</strong><small>達成した最高段階</small></div></div>' + timeNote + questCards;
+}
+function demandLegendHtml(cuts) {
+  const edge = cuts && cuts.low != null ? '<p class="muted small">低い方は ' + (Math.round(cuts.low * 10) / 10) + '件/時まで、高い方は ' + (Math.round(cuts.high * 10) / 10) + '件/時から。自分の店を三分位で分けています。</p>' : '<p class="muted small">件/時がある店が3店未満のときは、0以外を中としています。店が増えると三分位で分かれます。</p>';
+  return '<ul class="demand-legend"><li><i style="background:' + DEMAND_COLOR.zero + '"></i>0件/時</li><li><i style="background:' + DEMAND_COLOR.low + '"></i>低</li><li><i style="background:' + DEMAND_COLOR.mid + '"></i>中</li><li><i style="background:' + DEMAND_COLOR.high + '"></i>高</li><li>↑増加 →横ばい ↓減少（直近4週とその前の4週）</li></ul>' + edge + '<p class="muted small">件/時は、稼働時間がある記録は件数÷時間です。時間の欄が空で時刻だけある記録は、その日の最初と最後の幅（1時間未満は1時間）で割ります。</p>';
+}
+function questTierRow() {
+  return '<div class="quest-tier grid-2"><label class="field">件数<input name="tierCount" inputmode="numeric" placeholder="20"></label><label class="field">報酬（円）<input name="tierBonus" inputmode="numeric" placeholder="3000"></label></div>';
+}
+function mapFilterHtml() {
+  const platforms = [['all', 'すべて']].concat(PLATFORMS);
+  const pChips = platforms.map(([id, label]) => '<button type="button" class="chip" data-action="map-platform" data-platform="' + id + '" aria-pressed="' + ((ui.mapPlatform || 'all') === id ? 'true' : 'false') + '">' + esc(label) + '</button>').join('');
+  const tChips = MAP_TIMES.map(([id, label]) => '<button type="button" class="chip" data-action="map-time" data-time="' + id + '" aria-pressed="' + ((ui.mapTime || 'all') === id ? 'true' : 'false') + '">' + esc(label) + '</button>').join('');
+  const areas = knownAreas().map((name) => '<option value="' + esc(name) + '"' + (ui.mapArea === name ? ' selected' : '') + '>' + esc(name) + '</option>').join('');
+  const achievedYes = ui.questAchieved === true;
+  const areaValue = (ui.mapArea && ui.mapArea !== 'bounds') ? ui.mapArea : '';
+  return '<p class="map-note">この色と数字は、自分の配達記録だけから計算しています。Uberの店ごとの需要データは公開されていないので、ここには出していません。</p><h2>絞り込み</h2><div class="chips" id="map-platform">' + pChips + '</div><div class="chips" id="map-time">' + tChips + '</div><label class="field">集計する範囲<select id="map-area"><option value="bounds"' + ((ui.mapArea || 'bounds') === 'bounds' ? ' selected' : '') + '>いまの地図の範囲</option>' + areas + '</select></label><div id="demand-legend"></div><div id="area-summary" class="card stack"></div><details class="card stack"><summary>クエストを記録</summary><form id="quest-form" class="stack" novalidate><p class="muted small">期間、エリア、件数ごとの報酬、達成したかどうかを残します。達成にしたとき、いちばん高い段階の金額を範囲の合計に足します。</p><div class="grid-2"><label class="field">期間のはじめ<input type="date" name="periodStart" value="' + esc(addDays(todayISO(), -6)) + '"></label><label class="field">期間のおわり<input type="date" name="periodEnd" value="' + esc(todayISO()) + '"></label></div><label class="field">エリア<input name="area" placeholder="横須賀中央" value="' + esc(areaValue) + '"></label><div id="quest-tiers">' + questTierRow() + '</div><button type="button" class="btn block" data-action="add-quest-tier">段階を足す</button><div class="seg"><button type="button" data-action="quest-achieved" data-achieved="yes" aria-pressed="' + (achievedYes ? 'true' : 'false') + '">達成</button><button type="button" data-action="quest-achieved" data-achieved="no" aria-pressed="' + (achievedYes ? 'false' : 'true') + '">未達成</button></div><button type="submit" class="btn primary block">クエストを保存</button></form></details>';
+}
+function paintMapStats() {
+  const rows = storeRows();
+  const legend = document.getElementById('demand-legend');
+  const summary = document.getElementById('area-summary');
+  const cuts = rows.length ? rows[0].cuts : demandCuts([]);
+  if (legend) legend.innerHTML = demandLegendHtml(cuts);
+  if (summary) summary.innerHTML = areaSummaryHtml();
+  return rows;
+}
+function showStoreDetail(row) {
+  const panel = document.getElementById('store-focus');
+  if (!panel) return;
+  const rateText = row.rate > 0 ? (Math.round(row.rate * 10) / 10) + '件/時' : '0件/時';
+  const levelName = row.level === 'high' ? '高' : row.level === 'mid' ? '中' : row.level === 'low' ? '低' : '0件/時';
+  panel.innerHTML = '<article class="card stack"><h2>' + esc(row.name) + '</h2><p>平均単価 ' + (row.unit == null ? '—' : yen(Math.round(row.unit))) + '</p><p>自分のUber件数 ' + fmt(row.uberCount) + '件</p><p>需要 ' + levelName + ' · ' + rateText + ' · ' + trendLabel(row.trend) + '</p><p class="muted small">直近4週と、その前の4週を、自分の記録で比べています。</p><button type="button" class="btn block" data-action="place-store" data-store="' + esc(row.name) + '">地図をタップして位置を直す</button></article>';
+  panel.scrollIntoView({ block: 'nearest' });
+}
+function saveQuest(form) {
+  const periodStart = form.periodStart.value;
+  const periodEnd = form.periodEnd.value;
+  const area = form.area.value.trim();
+  if (!dateOk(periodStart) || !dateOk(periodEnd)) { toast('期間の日付を確認してください'); return; }
+  if (periodEnd < periodStart) { toast('期間の終わりは、はじめ以降にしてください'); return; }
+  if (!area) { toast('エリアを入れてください'); return; }
+  if (!Array.isArray(state.settings.recentAreas)) state.settings.recentAreas = [];
+  if (state.settings.recentAreas.indexOf(area) < 0) state.settings.recentAreas.unshift(area);
+  const counts = [...form.querySelectorAll('[name=tierCount]')];
+  const bonuses = [...form.querySelectorAll('[name=tierBonus]')];
+  const tiers = [];
+  for (let i = 0; i < counts.length; i += 1) {
+    const count = parseYen(counts[i].value);
+    const bonus = parseYen(bonuses[i].value);
+    if (count == null || bonus == null) { toast('段階の件数と報酬は0以上の整数で入れてください'); return; }
+    if (count === 0 && bonus === 0) continue;
+    tiers.push({ count: count, bonusYen: bonus });
+  }
+  if (!tiers.length) { toast('段階を1つ以上入れてください'); return; }
+  tiers.sort((a, b) => a.count - b.count);
+  state.quests.push({ id: uid(), periodStart: periodStart, periodEnd: periodEnd, area: area, tiers: tiers, achieved: ui.questAchieved === true, createdAt: new Date().toISOString() });
+  if (!save()) return;
+  ui.questAchieved = false;
+  toast('クエストを保存しました');
+  render();
 }
 function loadLeaflet() {
   if (window.L) return Promise.resolve(window.L);
@@ -2721,9 +2994,14 @@ function bootMap() {
   if (!box) return;
   loadLeaflet().then((L) => {
     if (!document.getElementById('map-box')) return;
-    if (mapObj) { mapObj.remove(); mapObj = null; }
+    if (mapObj) {
+      mapObj.off();
+      mapObj.stop();
+      mapObj.remove();
+      mapObj = null;
+    }
     const place = weatherPlace();
-    mapObj = L.map(box).setView([place.lat, place.lon], 14);
+    mapObj = L.map(box, { zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }).setView([place.lat, place.lon], 14, { animate: false });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapObj);
     const layer = ui.mapLayer || 'stores';
     if (layer === 'stores') drawStores(L);
@@ -2752,23 +3030,35 @@ function yenColor(value) {
   return '#9f1d1d';
 }
 function drawStores(L) {
-  const rows = storeGroups();
+  const rows = paintMapStats();
+  mapObj.on('moveend', () => {
+    if (!mapObj || !mapObj.getContainer() || !mapObj.getContainer().isConnected) return;
+    const summary = document.getElementById('area-summary');
+    if (summary && (ui.mapLayer || 'stores') === 'stores' && (ui.mapArea || 'bounds') === 'bounds') summary.innerHTML = areaSummaryHtml();
+  });
   rows.forEach((row) => {
     if (row.lat == null) return;
-    const perHour = row.hours > 0 ? row.gross / row.hours : (row.wait > 0 ? row.gross / (row.wait / 60) : null);
-    const marker = L.circleMarker([row.lat, row.lon], { radius: 10, color: yenColor(perHour), fillColor: yenColor(perHour), fillOpacity: 0.85 });
-    marker.on('click', () => {
-      const panel = document.getElementById('map-panel');
-      if (!panel) return;
-      panel.innerHTML = '<article class="card stack"><h2>' + esc(row.name) + '</h2><p>件数 ' + fmt(row.count) + ' · 一件 ' + (row.count ? yen(Math.round(row.gross / row.count)) : '—') + '</p><p>時給の目安 ' + (perHour == null ? '—' : yen(Math.round(perHour))) + ' · 待ち ' + (row.waitN ? Math.round(row.wait / row.waitN) + '分' : '—') + '</p><button type="button" class="btn block" data-action="place-store" data-store="' + esc(row.name) + '">地図をタップして位置を直す</button></article>';
+    const color = DEMAND_COLOR[row.level] || DEMAND_COLOR.zero;
+    const unit = row.unit == null ? '—' : yen(Math.round(row.unit));
+    const icon = L.divIcon({
+      className: 'store-pin-wrap',
+      html: '<div class="store-pin" style="border-color:' + color + '"><b>' + esc(unit) + '</b><span>Uber ' + fmt(row.uberCount) + '件</span><span>' + trendLabel(row.trend) + '</span></div>',
+      iconSize: [108, 58],
+      iconAnchor: [54, 58]
     });
+    const marker = L.marker([row.lat, row.lon], { icon: icon, keyboard: true, title: row.name });
+    marker.on('click', () => showStoreDetail(row));
     marker.addTo(mapObj);
   });
   const missing = rows.filter((row) => row.lat == null);
   const panel = document.getElementById('map-panel');
-  if (panel && !panel.innerHTML) {
-    panel.innerHTML = '<p class="muted small">色は時給の目安です。緑は2,000円以上、橙は1,200円以上、赤はそれ未満。待ち時間しかないときは、待ち時間で割っています。</p>' + (missing.length ? missing.map((row) => '<button type="button" class="btn block" data-action="place-store" data-store="' + esc(row.name) + '">' + esc(row.name) + 'の位置を付ける</button>').join('') : '');
+  if (panel) {
+    const list = rows.filter((row) => row.lat != null).map((row) => '<button type="button" class="btn block" data-action="focus-store" data-store="' + esc(row.key) + '">' + esc(row.name) + ' · ' + (row.unit == null ? '—' : yen(Math.round(row.unit))) + ' · Uber ' + fmt(row.uberCount) + '件 · ' + trendLabel(row.trend) + '</button>').join('');
+    panel.innerHTML = '<div id="store-focus"></div>' + (list || '<p class="muted small">この条件の店はまだありません。配達の店名と位置を残すと、ここに出ます。</p>') + (missing.length ? missing.map((row) => '<button type="button" class="btn block" data-action="place-store" data-store="' + esc(row.name) + '">' + esc(row.name) + 'の位置を付ける</button>').join('') : '');
   }
+  const located = rows.filter((row) => row.lat != null);
+  mapObj.invalidateSize();
+  if (located.length && mapObj) mapObj.fitBounds(L.latLngBounds(located.map((row) => [row.lat, row.lon])).pad(0.4), { maxZoom: 15, animate: false });
 }
 function drawShops(L) {
   const cache = state.settings.shopCache;
@@ -2801,7 +3091,8 @@ function drawTracks(L) {
 function mapView() {
   const layer = ui.mapLayer || 'stores';
   const seg = [['stores', '自分の店'], ['shops', 'バイク店'], ['tracks', '軌跡']].map(([id, label]) => '<button type="button" data-action="map-layer" data-layer="' + id + '" aria-pressed="' + (layer === id ? 'true' : 'false') + '">' + label + '</button>').join('');
-  return '<section class="stack" id="map-screen"><h2>地図</h2><div class="seg">' + seg + '</div><div id="map-box"></div><p class="muted small">地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>。開いたときだけ読み、タイルはおよそ160枚まで端末に残します。</p><div id="map-panel" class="stack"></div></section>';
+  const filters = layer === 'stores' ? mapFilterHtml() : '';
+  return '<section class="stack" id="map-screen"><h2>地図</h2><div class="seg">' + seg + '</div>' + filters + '<div id="map-box"></div><p class="muted small">地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>。開いたときだけ読み、タイルはおよそ160枚まで端末に残します。</p><div id="map-panel" class="stack"></div></section>';
 }
 async function loadShops() {
   const place = weatherPlace();
@@ -3102,9 +3393,11 @@ async function onClick(e) {
   }
   if (action === 'toggle-vehicle') {
     const id = btn.dataset.vehicle;
+    if (vehicleById(id).hidden) return;
     let list = chosenVehicles().slice();
     if (list.indexOf(id) >= 0) {
-      if (list.length === 1) { toast('手段は1つ以上にしてください'); return; }
+      const visibleLeft = list.filter((item) => item !== id && !vehicleById(item).hidden);
+      if (!visibleLeft.length) { toast('手段は1つ以上にしてください'); return; }
       list = list.filter((item) => item !== id);
     } else list.push(id);
     state.settings.vehicles = list;
@@ -3121,7 +3414,8 @@ async function onClick(e) {
   if (action === 'save-vehicles') {
     const picked = [...document.querySelectorAll('#welcome-vehicles .vehicle-pick[aria-pressed="true"]')].map((el) => el.dataset.vehicle);
     if (!picked.length) { toast('手段を1つ選んでください'); return; }
-    state.settings.vehicles = picked;
+    const hiddenKept = chosenVehicles().filter((id) => vehicleById(id).hidden && picked.indexOf(id) < 0);
+    state.settings.vehicles = picked.concat(hiddenKept);
     if (picked.indexOf(state.settings.lastVehicle) < 0) state.settings.lastVehicle = picked[0];
     state.settings.welcomeDismissed = true;
     save(); render(); return;
@@ -3416,6 +3710,38 @@ async function onClick(e) {
     return;
   }
   if (action === 'map-layer') { ui.mapLayer = btn.dataset.layer; render(); return; }
+  if (action === 'map-platform') { ui.mapPlatform = btn.dataset.platform || 'all'; render(); return; }
+  if (action === 'map-time') { ui.mapTime = btn.dataset.time || 'all'; render(); return; }
+  if (action === 'add-quest-tier') {
+    const box = document.getElementById('quest-tiers');
+    if (box) box.insertAdjacentHTML('beforeend', questTierRow());
+    return;
+  }
+  if (action === 'quest-achieved') {
+    ui.questAchieved = btn.dataset.achieved === 'yes';
+    document.querySelectorAll('[data-action="quest-achieved"]').forEach((el) => {
+      const on = el.dataset.achieved === 'yes' ? ui.questAchieved : !ui.questAchieved;
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    return;
+  }
+  if (action === 'delete-quest') {
+    const id = btn.dataset.id;
+    const ok = await confirmSheet('このクエストの入力を消します。配達の記録は残ります。', '消す', true);
+    if (!ok) return;
+    state.quests = (state.quests || []).filter((q) => q.id !== id);
+    save();
+    render();
+    return;
+  }
+  if (action === 'focus-store') {
+    const row = storeRows().find((item) => item.key === btn.dataset.store);
+    if (row) {
+      showStoreDetail(row);
+      if (row.lat != null && mapObj) mapObj.panTo([row.lat, row.lon]);
+    }
+    return;
+  }
   if (action === 'place-store') { ui.placingStore = btn.dataset.store || ''; toast('地図をタップして店の位置を保存します'); return; }
   if (action === 'load-shops') { loadShops().catch(() => toast('バイク店を取れませんでした')); return; }
   if (action === 'delete-track') { trackDrop(btn.dataset.id).then(() => render()); return; }
@@ -3498,7 +3824,7 @@ function saveAssetForm(form) {
 async function onSubmit(e) {
   const form = e.target;
   if (!(form instanceof HTMLFormElement)) return;
-  if (!['maint-form', 'shift-form', 'expense-form', 'fault-form', 'settings-form', 'book-form', 'asset-form', 'ocr-form'].includes(form.id)) return;
+  if (!['maint-form', 'shift-form', 'expense-form', 'fault-form', 'settings-form', 'book-form', 'asset-form', 'ocr-form', 'quest-form'].includes(form.id)) return;
   e.preventDefault();
   if (busy) return;
   busy = true;
@@ -3508,6 +3834,7 @@ async function onSubmit(e) {
     else if (form.id === 'asset-form') saveAssetForm(form);
     else if (form.id === 'maint-form') await saveMaint(form);
     else if (form.id === 'shift-form') await saveShift(form);
+    else if (form.id === 'quest-form') saveQuest(form);
     else if (form.id === 'expense-form') await saveExpense(form);
     else if (form.id === 'fault-form') await saveFault(form);
     else {
@@ -3595,6 +3922,7 @@ function onChange(e) {
     ui.uberDraft.map[e.target.dataset.field] = Number(e.target.value);
     render();
   }
+  if (e.target.id === 'map-area') { ui.mapArea = e.target.value || 'bounds'; render(); return; }
   if (e.target.id === 'import-file') {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
