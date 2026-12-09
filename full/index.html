@@ -99,7 +99,9 @@
 :root[data-color="pink"][data-theme="dark"] {
   --bg: #1a1014; --bg-2: #120a0e; --card: #2e1a22; --text: #fff5f8; --muted: #f0cdd8;
   --line: #5a3342; --field: #221218; --nav: rgba(26, 16, 20, 0.96); --theme-color: #1a1014; --none-bg: #2e1a22;
+  --accent: #ff8fb8; --accent-ink: #2a1020; --pop: #ff8fb8; --odo: #ff8fb8;
 }
+.app-mark.bike-logo { width: 72px; height: 40px; object-fit: contain; background: transparent; border-radius: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
@@ -452,7 +454,26 @@ const VEHICLES = [
   { id: 'minicar', name: 'ミニカー', motor: true, hidden: true }
 ];
 const APP_ICONS = [['delivenue', '黒', '../icons/delivenue-192.png'], ['delivenue-light', '白', '../icons/delivenue-light-192.png']];
+const PLUS_ICONS = [
+  ['avenis-standard', '標準', '../icons/avenis-standard-192.png', '../icons/avenis-standard-512.png', '../icons/avenis-standard-180.png', '../icons/avenis-standard-32.png'],
+  ['avenis-large', '大きめ', '../icons/avenis-large-192.png', '../icons/avenis-large-512.png', '../icons/avenis-large-180.png', '../icons/avenis-large-32.png'],
+  ['avenis-band', '帯', '../icons/avenis-band-192.png', '../icons/avenis-band-512.png', '../icons/avenis-band-180.png', '../icons/avenis-band-32.png']
+];
 const COLOR_THEMES = [['orange', 'オレンジ', '#e25b12'], ['mint', 'ミント', '#0e7a58'], ['sky', 'スカイブルー', '#0b6cb8'], ['navy', 'ネイビー×イエロー', '#1b2a4a']];
+const PLUS_THEMES = COLOR_THEMES.concat([['pink', 'ピンク', '#be185d'], ['mono', 'モノ', '#1a1a1a']]);
+const BIKE_LOGOS = [
+  ['sport', 'スポーツ125', '../icons/logo-sport.png'],
+  ['step', 'ステップスルー', '../icons/logo-step.png'],
+  ['bicycle', '自転車', '../icons/logo-bicycle.png'],
+  ['kei', '軽自動車', '../icons/logo-kei.png']
+];
+const KNOWN_ICONS = APP_ICONS.map((item) => item[0]).concat(PLUS_ICONS.map((item) => item[0]));
+const KNOWN_THEMES = PLUS_THEMES.map((item) => item[0]);
+function plusEnabled() {
+  // Plus is on in the full build. A later account can unlock it on the public build
+  // without writing the plan into avenis-techou-v1, which both pages share.
+  return APP_FULL;
+}
 const ICONS = {
   home: '<path d="M12 4 3 11h2v8h5v-5h4v5h5v-8h2z"/>',
   maint: '<path d="M14.7 6.3a1 1 0 0 0-1.4 0L12 7.6 9.7 5.3a4 4 0 1 0-1.4 6.2L4 15.8V20h4.2l4.3-4.3a4 4 0 0 0 6.2-1.4L16.4 12l1.3-1.3a1 1 0 0 0 0-1.4z"/>',
@@ -733,8 +754,9 @@ function normalize(data) {
   data.settings.vehicles = data.settings.vehicles.filter((id) => VEHICLES.some((v) => v.id === id));
   if (!data.settings.vehicles.length) data.settings.vehicles = ['scooter'];
   if (!VEHICLES.some((v) => v.id === data.settings.lastVehicle) || data.settings.vehicles.indexOf(data.settings.lastVehicle) < 0) data.settings.lastVehicle = data.settings.vehicles[0];
-  if (!COLOR_THEMES.some((t) => t[0] === data.settings.colorTheme)) data.settings.colorTheme = 'orange';
-  if (!APP_ICONS.some((t) => t[0] === data.settings.appIcon)) data.settings.appIcon = 'delivenue';
+  if (!KNOWN_THEMES.includes(data.settings.colorTheme)) data.settings.colorTheme = 'orange';
+  if (!KNOWN_ICONS.includes(data.settings.appIcon)) data.settings.appIcon = 'delivenue';
+  if (!BIKE_LOGOS.some((item) => item[0] === data.settings.logoBike)) data.settings.logoBike = 'sport';
   if (!data.settings.categoryPct || typeof data.settings.categoryPct !== 'object') data.settings.categoryPct = {};
   const everyMin = Math.round(Number(data.settings.notifyEveryMin));
   data.settings.notifyEveryMin = Number.isFinite(everyMin) && everyMin >= 15 && everyMin <= 240 ? everyMin : 60;
@@ -1032,8 +1054,21 @@ function vehiclePass(id) {
   return (id || 'scooter') === f;
 }
 let manifestUrl = '';
+function themeChoices() { return plusEnabled() ? PLUS_THEMES : COLOR_THEMES; }
+function iconChoices() { return plusEnabled() ? PLUS_ICONS : APP_ICONS; }
+function activeColorId() {
+  const id = state.settings.colorTheme || 'orange';
+  return themeChoices().some((item) => item[0] === id) ? id : 'orange';
+}
+function activeIcon() {
+  const list = iconChoices();
+  return list.find((item) => item[0] === state.settings.appIcon) || list[0];
+}
+function activeBikeLogo() {
+  return BIKE_LOGOS.find((item) => item[0] === state.settings.logoBike) || BIKE_LOGOS[0];
+}
 function applyTheme() {
-  const color = state.settings.colorTheme || 'orange';
+  const color = activeColorId();
   document.documentElement.setAttribute('data-color', color);
   const mode = state.settings.theme || 'system';
   const dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -1045,13 +1080,24 @@ function applyTheme() {
   applyBrand();
 }
 function applyBrand() {
-  const light = state.settings.appIcon === 'delivenue-light';
-  const any192 = light ? '../icons/delivenue-light-192.png' : '../icons/delivenue-192.png';
-  const any512 = light ? '../icons/delivenue-light-512.png' : '../icons/delivenue-512.png';
+  let any192, any512, favicon, appleIcon;
+  if (!plusEnabled()) {
+    const light = state.settings.appIcon === 'delivenue-light';
+    any192 = light ? '../icons/delivenue-light-192.png' : '../icons/delivenue-192.png';
+    any512 = light ? '../icons/delivenue-light-512.png' : '../icons/delivenue-512.png';
+    favicon = light ? '../icons/delivenue-light-32.png' : '../favicon-32.png';
+    appleIcon = light ? '../icons/delivenue-light-180.png' : '../apple-touch-icon.png';
+  } else {
+    const icon = activeIcon();
+    any192 = icon[2];
+    any512 = icon[3];
+    appleIcon = icon[4];
+    favicon = icon[5];
+  }
   const fav = document.querySelector('link[rel="icon"]');
-  if (fav) fav.href = light ? '../icons/delivenue-light-32.png' : '../favicon-32.png';
+  if (fav) fav.href = favicon;
   const apple = document.querySelector('link[rel="apple-touch-icon"]');
-  if (apple) apple.href = light ? '../icons/delivenue-light-180.png' : '../apple-touch-icon.png';
+  if (apple) apple.href = appleIcon;
   const manifest = {
     name: 'Delivenue Keeper', short_name: 'Keeper', lang: 'ja',
     start_url: './index.html', scope: './', display: 'standalone',
@@ -1059,7 +1105,7 @@ function applyBrand() {
     icons: [
       { src: any192, sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: any512, sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '../icons/delivenue-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      { src: any512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
     ]
   };
   const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
@@ -1070,9 +1116,12 @@ function applyBrand() {
 }
 function header() {
   const id = activeVehicleId();
-  const pattern = (APP_ICONS.find((item) => item[0] === state.settings.appIcon) || APP_ICONS[0]);
+  const pattern = activeIcon();
   const settingsOn = ui.tab === 'settings' ? ' aria-current="page"' : '';
-  return '<header class="head"><div class="brand"><img class="app-mark" alt="" src="' + pattern[2] + '">' + vehicleBadge(id) + '<div class="brand-text"><p class="kicker">' + esc(vehicleById(id).name) + '</p><h1>Delivenue Keeper</h1></div></div><div class="head-actions"><button type="button" class="btn small" data-action="theme" aria-label="表示の明るさを切り替え">' + themeLabel() + '</button><button type="button" class="btn small" data-action="tab" data-tab="settings"' + settingsOn + '>設定</button></div></header>';
+  const bikeFile = activeBikeLogo()[2];
+  const bikeSrc = plusEnabled() && document.documentElement.getAttribute('data-theme') !== 'dark' ? bikeFile.replace('.png', '-ink.png') : bikeFile;
+  const bike = plusEnabled() ? '<img class="app-mark bike-logo" alt="" src="' + bikeSrc + '">' : vehicleBadge(id);
+  return '<header class="head"><div class="brand"><img class="app-mark" alt="" src="' + pattern[2] + '">' + bike + '<div class="brand-text"><p class="kicker">' + esc(vehicleById(id).name) + '</p><h1>Delivenue Keeper</h1></div></div><div class="head-actions"><button type="button" class="btn small" data-action="theme" aria-label="表示の明るさを切り替え">' + themeLabel() + '</button><button type="button" class="btn small" data-action="tab" data-tab="settings"' + settingsOn + '>設定</button></div></header>';
 }
 function nav() {
   const dueN = hasScooter() ? state.items.filter((item) => item.enabled && dueFor(item).status === 'over').length : 0;
@@ -2790,16 +2839,19 @@ function itemEditor(item) {
   return '<article class="item-edit stack" data-id="' + esc(item.id) + '" data-builtin="' + (item.builtin ? '1' : '0') + '"><label class="field">項目名<input name="name" value="' + esc(item.name) + '"></label><div class="grid-3"><label class="field">距離（km）<input name="intervalKm" inputmode="numeric" value="' + esc(km) + '" placeholder="なし"></label><label class="field">か月<input name="intervalMonths" inputmode="numeric" value="' + esc(months) + '" placeholder="なし"></label><label class="field">表示<select name="action"><option value="replace"' + (item.action === 'replace' ? ' selected' : '') + '>交換</option><option value="inspect"' + (item.action === 'inspect' ? ' selected' : '') + '>点検</option><option value="clean"' + (item.action === 'clean' ? ' selected' : '') + '>清掃</option></select></label></div><div class="grid-2"><label class="field">部品メモ<input name="parts" value="' + esc(item.parts || '') + '"></label><label class="field">品番<input name="partNumber" value="' + esc(item.partNumber || '') + '"></label></div><label class="field">メモ<input name="note" value="' + esc(item.note || '') + '"></label><label class="checkline"><input type="checkbox" name="enabled"' + (item.enabled ? ' checked' : '') + '> ホームに表示する</label>' + del + '</article>';
 }
 function appearanceHtml() {
-  const color = state.settings.colorTheme || 'orange';
+  const color = activeColorId();
   const mode = state.settings.theme || 'system';
-  const swatches = COLOR_THEMES.map(([id, label, hex]) => '<button type="button" class="theme-swatch' + (id === color ? ' on' : '') + '" data-action="set-color" data-color="' + id + '" aria-pressed="' + (id === color ? 'true' : 'false') + '"><span class="swatch-dot" style="background:' + hex + '"></span>' + esc(label) + '</button>').join('');
+  const swatches = themeChoices().map(([id, label, hex]) => '<button type="button" class="theme-swatch' + (id === color ? ' on' : '') + '" data-action="set-color" data-color="' + id + '" aria-pressed="' + (id === color ? 'true' : 'false') + '"><span class="swatch-dot" style="background:' + hex + '"></span>' + esc(label) + '</button>').join('');
   const modes = [['light', 'ライト'], ['dark', 'ダーク'], ['system', '自動']].map(([id, label]) => '<button type="button" data-action="set-theme" data-theme="' + id + '" aria-pressed="' + (mode === id ? 'true' : 'false') + '">' + label + '</button>').join('');
-  const icons = APP_ICONS.map(([id, label, file]) => '<button type="button" class="icon-choice' + (id === state.settings.appIcon ? ' on' : '') + '" data-action="pick-icon" data-icon="' + id + '" aria-pressed="' + (id === state.settings.appIcon ? 'true' : 'false') + '"><img class="mark" alt="" src="' + file + '">' + esc(label) + '</button>').join('');
+  const chosenIcon = activeIcon()[0];
+  const icons = iconChoices().map(([id, label, file]) => '<button type="button" class="icon-choice' + (id === chosenIcon ? ' on' : '') + '" data-action="pick-icon" data-icon="' + id + '" aria-pressed="' + (id === chosenIcon ? 'true' : 'false') + '"><img class="mark" alt="" src="' + file + '">' + esc(label) + '</button>').join('');
+  const bikes = plusEnabled() ? '<section class="card stack" id="bike-logo"><h2>ヘッダーの車体</h2><div class="icon-grid">' + BIKE_LOGOS.map(([id, label, file]) => '<button type="button" class="icon-choice' + (id === activeBikeLogo()[0] ? ' on' : '') + '" data-action="pick-logo" data-logo="' + id + '" aria-pressed="' + (id === activeBikeLogo()[0] ? 'true' : 'false') + '"><img class="mark" alt="" src="' + file + '">' + esc(label) + '</button>').join('') + '</div><p class="muted small">登録した車体に近い形を選べます。初期値はスポーツ125のシルエットです。メーカーのロゴは入れていません。</p></section>' : '';
+  const iosNote = plusEnabled() ? '<p class="muted small">ホーム画面のアイコンは、追加したときの絵のままです。変えるには、ホーム画面からこのアプリを一度削除し、Safariでこのページを開いて、共有から「ホーム画面に追加」をやり直してください。アプリ内のロゴと、次に追加するアイコンは、今選んだ絵になります。</p>' : '<p class="muted small">絵は2種類です。見出しは画像ファイルを使っているので、あとから ./logos-delivenue/ のロゴへ差し替えられます。iPhoneのホーム画面の絵は、一度削除してから追加し直すと変わります。</p>';
   const vehicles = offeredVehicles().map((v) => {
     const on = chosenVehicles().indexOf(v.id) >= 0;
     return '<button type="button" class="vehicle-pick' + (on ? ' on' : '') + '" data-action="toggle-vehicle" data-vehicle="' + v.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + vehicleBadge(v.id) + '<span>' + esc(v.name) + '</span></button>';
   }).join('');
-  return '<section class="card stack" id="theme-settings"><h2>テーマ</h2><div class="theme-grid" id="theme-picker">' + swatches + '</div><div class="seg" id="mode-picker">' + modes + '</div><p class="muted small">色と明るさは、選んだ瞬間にこの画面へ出ます。ボタンの文字が読める濃さにしています。</p></section><section class="card stack" id="icon-settings"><h2>アイコン</h2><div class="icon-grid" id="icon-picker">' + icons + '</div><p class="muted small">絵は2種類です。見出しは画像ファイルを使っているので、あとから ./logos-delivenue/ のロゴへ差し替えられます。iPhoneのホーム画面の絵は、一度削除してから追加し直すと変わります。</p></section><section class="card stack" id="vehicle-settings"><h2>配達手段</h2><p class="muted small">いくつでも選べます。稼働を始めるとき、最後に使った手段が最初に選ばれます。' + (APP_FULL ? '燃料はスクーターと軽自動車だけ。整備の間隔と故障コードはスクーター/バイクだけです。' : '燃料はスクーターと軽自動車だけ。整備の間隔はスクーター/バイクだけです。') + '</p><div class="vehicle-picks" id="vehicle-picker">' + vehicles + '</div></section>';
+  return '<section class="card stack" id="theme-settings"><h2>テーマ</h2><div class="theme-grid" id="theme-picker">' + swatches + '</div><div class="seg" id="mode-picker">' + modes + '</div><p class="muted small">色と明るさは、選んだ瞬間にこの画面へ出ます。ボタンの文字が読める濃さにしています。</p></section><section class="card stack" id="icon-settings"><h2>アイコン</h2><div class="icon-grid" id="icon-picker">' + icons + '</div>' + iosNote + '</section>' + bikes + '<section class="card stack" id="vehicle-settings"><h2>配達手段</h2><p class="muted small">いくつでも選べます。稼働を始めるとき、最後に使った手段が最初に選ばれます。' + (APP_FULL ? '燃料はスクーターと軽自動車だけ。整備の間隔と故障コードはスクーター/バイクだけです。' : '燃料はスクーターと軽自動車だけ。整備の間隔はスクーター/バイクだけです。') + '</p><div class="vehicle-picks" id="vehicle-picker">' + vehicles + '</div></section>';
 }
 function bikeIdentityFields(v) {
   if (!APP_FULL) return '';
@@ -3679,7 +3731,12 @@ async function onClick(e) {
     save(); render(); return;
   }
   if (action === 'pick-icon') {
-    state.settings.appIcon = btn.dataset.icon || 'orange';
+    state.settings.appIcon = btn.dataset.icon || 'delivenue';
+    save(); render(); return;
+  }
+  if (action === 'pick-logo') {
+    if (!plusEnabled()) return;
+    state.settings.logoBike = btn.dataset.logo || 'sport';
     save(); render(); return;
   }
   if (action === 'pick-vehicle') {
