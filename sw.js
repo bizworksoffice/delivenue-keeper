@@ -1,10 +1,11 @@
 /* Delivenue Keeperのオフライン用。アプリのファイルと、レシート読み取りで使うCDNだけを保存する。 */
-const CACHE = 'avenis-techou-v15';
+const CACHE = 'avenis-techou-v16';
 const TILE_CACHE = 'delivenue-tiles-v1';
 const TILE_CAP = 160;
 const ASSETS = [
   './',
   './index.html',
+  './privacy.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
@@ -78,6 +79,34 @@ async function networkFirst(req, upstream) {
     throw err;
   }
 }
+
+let timerArm = null;
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type === 'timer-clear') {
+    if (timerArm) clearTimeout(timerArm);
+    timerArm = null;
+    return;
+  }
+  if (data.type !== 'timer-arm') return;
+  if (timerArm) clearTimeout(timerArm);
+  const at = Number(data.at);
+  if (!Number.isFinite(at)) return;
+  const wait = Math.min(Math.max(0, at - Date.now()), 2147483647);
+  timerArm = setTimeout(() => {
+    timerArm = null;
+    self.registration.showNotification(data.title || '稼働時間', {
+      body: data.body || '',
+      tag: data.tag || 'keeper-timer',
+      renotify: true,
+      lang: 'ja',
+      icon: './icon-192.png'
+    }).catch(() => {});
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      list.forEach((client) => client.postMessage({ type: 'timer-fired', tag: data.tag || '' }));
+    });
+  }, wait);
+});
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;

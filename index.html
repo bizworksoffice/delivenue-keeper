@@ -307,6 +307,8 @@ h3 { font-size: 17px; margin: 0; }
 .store-pin-wrap { background: transparent !important; border: 0 !important; }
 .store-pin { background: var(--card); color: var(--text); border: 3px solid #8a8175; border-radius: 12px; min-width: 72px; padding: 3px 6px; font-size: 11px; font-weight: 800; line-height: 1.25; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
 .store-pin b, .store-pin span { display: block; }
+.ocr-bar { height: 10px; background: var(--bg-2); border-radius: 99px; overflow: hidden; }
+.ocr-bar > i { display: block; height: 100%; width: 0; background: var(--accent); }
 .app-mark { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; }
 .src { font-size: 13px; }
 .src a { color: var(--accent); }
@@ -507,7 +509,7 @@ const ui = {
   tab: 'home', edit: null, returnTab: 'home', period: 'month', anchor: '',
   deliveryPane: 'form', distMode: 'odo', expenseKind: 'fuel', booksPane: 'summary',
   bookMonth: '', maintItem: 'all', summaryYear: 0, guidePane: 'x', statsVehicle: 'all', pendingVehicle: '',
-  mapPlatform: 'all', mapTime: 'all', mapArea: 'bounds', questAchieved: false
+  mapPlatform: 'all', mapTime: 'all', mapArea: 'bounds', questAchieved: false, shiftDraft: null
 };
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -663,6 +665,7 @@ function fixSession(s) {
   s.deliverySpans = Array.isArray(s.deliverySpans) ? s.deliverySpans : [];
   s.area = s.area || '';
   s.vehicle = s.vehicle || 'scooter';
+  if (!Array.isArray(s.alertsFired)) s.alertsFired = [];
 }
 function fixTx(t) {
   t.id = t.id || uid(); t.date = t.date || todayISO(); t.description = t.description || '';
@@ -707,7 +710,7 @@ function normalize(data) {
   data.transactions = Array.isArray(data.transactions) ? data.transactions : [];
   data.assets = Array.isArray(data.assets) ? data.assets : [];
   data.quests = Array.isArray(data.quests) ? data.quests : [];
-  data.settings = Object.assign({ theme: 'system', colorTheme: 'orange', appIcon: 'orange', vehicles: ['scooter'], lastVehicle: 'scooter', soonKm: 500, soonDays: 30, lastExportAt: null, welcomeDismissed: false, backupSnoozeUntil: null, amazonTag: '', rakutenId: '', yahooSid: '', yahooPid: '', fuelAccount: '車両費', partsAccount: '修繕費', blueDeduction: 650000, categoryPct: {}, recentAreas: [], customApps: [], payout: {}, weatherPlace: null, weatherCache: null }, data.settings || {});
+  data.settings = Object.assign({ theme: 'system', colorTheme: 'orange', appIcon: 'orange', vehicles: ['scooter'], lastVehicle: 'scooter', soonKm: 500, soonDays: 30, lastExportAt: null, welcomeDismissed: false, backupSnoozeUntil: null, amazonTag: '', rakutenId: '', yahooSid: '', yahooPid: '', fuelAccount: '車両費', partsAccount: '修繕費', blueDeduction: 650000, categoryPct: {}, recentAreas: [], customApps: [], payout: {}, weatherPlace: null, weatherCache: null, notifyEveryMin: 60 }, data.settings || {});
   if (!data.settings.payout || typeof data.settings.payout !== 'object') data.settings.payout = {};
   if (!Array.isArray(data.settings.recentAreas)) data.settings.recentAreas = [];
   if (!Array.isArray(data.settings.customApps)) data.settings.customApps = [];
@@ -718,6 +721,8 @@ function normalize(data) {
   if (!COLOR_THEMES.some((t) => t[0] === data.settings.colorTheme)) data.settings.colorTheme = 'orange';
   if (!APP_ICONS.some((t) => t[0] === data.settings.appIcon)) data.settings.appIcon = 'delivenue';
   if (!data.settings.categoryPct || typeof data.settings.categoryPct !== 'object') data.settings.categoryPct = {};
+  const everyMin = Math.round(Number(data.settings.notifyEveryMin));
+  data.settings.notifyEveryMin = Number.isFinite(everyMin) && everyMin >= 15 && everyMin <= 240 ? everyMin : 60;
   data.transactions.forEach(fixTx);
   data.assets.forEach(fixAsset);
   data.vehicle = Object.assign({ name: 'アヴェニス125', maker: 'スズキ', model: 'アヴェニス125', modelCode: '8BJ-EA12J', displacement: '125cc', cooling: '空冷', odometerKm: 56000 }, data.vehicle || {});
@@ -1178,11 +1183,18 @@ function appChoices(selected) {
   const list = PLATFORMS.filter((p) => p[0] !== 'other').concat(custom).concat([['other', 'その他（新しい名前）']]);
   return list.map(([id, label]) => '<option value="' + esc(id) + '"' + (id === selected ? ' selected' : '') + '>' + esc(label) + '</option>').join('');
 }
+function earnPickHtml() {
+  return '<button type="button" class="btn block" data-action="earn-pick">売上画面を読み取る</button><p class="muted small">Uber Eats や出前館の売上画面です。初回だけ、読み取り用のデータおよそ9MBをこの端末に保存します。2回目からは使い回します。画像はこの端末の中だけで読み、送りません。保存は、内容を確認してから押してください。</p><input id="earn-file" type="file" accept="image/*" hidden>';
+}
+function timerExtra() {
+  const every = state.settings.notifyEveryMin || 60;
+  return '<p id="timer-cap" class="map-note" hidden></p><label class="field">通知の間隔（分）<input id="notify-every" inputmode="numeric" value="' + esc(every) + '"></label><p class="muted small">標準は60分です。11時間で休憩の予告、12時間で6時間の休憩をお知らせします。iPhoneでは、共有からホーム画面に追加したアプリで許可したときだけ通知が届きます。Safariのタブや、ロック画面のライブアクティビティにはできません。画面を閉じると通知が遅れることがあるので、開いたときに過ぎた分をお知らせします。</p>';
+}
 function timerCard() {
   const s = openSession();
-  const ocr = '<button type="button" class="btn block timer-side" data-action="ocr-pick">レシートを撮る</button><p class="muted small">初回だけ、読み取り用のデータをダウンロードします。読み取りはこの端末の中で行い、写真は外に送りません。</p><input id="ocr-file" type="file" accept="image/*" hidden>';
+  const ocr = '<button type="button" class="btn block timer-side" data-action="ocr-pick">レシートを撮る</button><p class="muted small">初回だけ、読み取り用のデータをダウンロードします。読み取りはこの端末の中で行い、写真は外に送りません。</p><input id="ocr-file" type="file" accept="image/*" hidden>' + earnPickHtml();
   const selected = chosenVehicles().indexOf(ui.pendingVehicle) >= 0 ? ui.pendingVehicle : activeVehicleId();
-  if (!s) return '<section class="card stack" id="timer-card"><div class="timer-vehicle">' + vehicleBadge(selected, true) + '<div><p class="muted">配達手段</p><p><strong>' + esc(vehicleById(selected).name) + '</strong></p></div></div>' + vehiclePickHtml(selected, 'pick-vehicle') + '<button type="button" class="btn primary timer-go" data-action="work-start">稼働開始</button>' + ocr + '</section>';
+  if (!s) return '<section class="card stack" id="timer-card"><div class="timer-vehicle">' + vehicleBadge(selected, true) + '<div><p class="muted">配達手段</p><p><strong>' + esc(vehicleById(selected).name) + '</strong></p></div></div>' + vehiclePickHtml(selected, 'pick-vehicle') + '<button type="button" class="btn primary timer-go" data-action="work-start">稼働開始</button>' + timerExtra() + ocr + '</section>';
   const onBreak = !!s.breakStartedAt;
   const delivering = !!s.deliveryStartedAt && !onBreak;
   const label = onBreak ? '休憩中' : delivering ? '配達中' : '待機中';
@@ -1190,7 +1202,106 @@ function timerCard() {
     ? '<button type="button" class="btn primary timer-go" data-action="work-break">再開</button>'
     : '<button type="button" class="btn primary timer-go" data-action="work-break">休憩</button>';
   const toggle = onBreak ? '' : '<button type="button" class="btn block timer-side" data-action="work-toggle" aria-pressed="' + (delivering ? 'true' : 'false') + '">' + (delivering ? '配達中' : '待機中') + '</button>';
-  return '<section class="card stack" id="timer-card"><div class="timer-vehicle">' + vehicleBadge(s.vehicle || selected, true) + '<div><p class="muted">' + label + '</p><p><strong>' + esc(vehicleById(s.vehicle || selected).name) + '</strong></p></div></div><p class="timer-readout" id="timer-readout">' + formatDuration(sessionOnlineMs(s, Date.now())) + '</p><div class="timer-bar two">' + primary + '<button type="button" class="btn danger timer-end" data-action="work-end">終了</button></div>' + toggle + '<button type="button" class="btn block timer-side" data-action="quick-drop">配達1件</button><label class="field">エリア（任意）<input id="session-area" value="' + esc(s.area) + '" placeholder="横須賀中央"></label><div class="chips">' + areaChips() + '</div>' + ocr + '</section>';
+  return '<section class="card stack" id="timer-card"><div class="timer-vehicle">' + vehicleBadge(s.vehicle || selected, true) + '<div><p class="muted">' + label + '</p><p><strong>' + esc(vehicleById(s.vehicle || selected).name) + '</strong></p></div></div><p class="timer-readout" id="timer-readout">' + formatDuration(sessionOnlineMs(s, Date.now())) + '</p><div class="timer-bar two">' + primary + '<button type="button" class="btn danger timer-end" data-action="work-end">終了</button></div>' + toggle + '<button type="button" class="btn block timer-side" data-action="quick-drop">配達1件</button><label class="field">エリア（任意）<input id="session-area" value="' + esc(s.area) + '" placeholder="横須賀中央"></label><div class="chips">' + areaChips() + '</div>' + timerExtra() + ocr + '</section>';
+}
+function notifyEveryMs() {
+  const n = Number(state.settings.notifyEveryMin) || 60;
+  return Math.min(240, Math.max(15, n)) * 60000;
+}
+function paintTimerCap() {
+  const cap = document.getElementById('timer-cap');
+  const session = openSession();
+  if (!cap) return;
+  if (!session) { cap.hidden = true; return; }
+  const ms = sessionOnlineMs(session, Date.now());
+  if (ms >= 12 * 3600000) { cap.hidden = false; cap.textContent = '稼働が12時間になりました。6時間の休憩を取ってください。'; }
+  else if (ms >= 11 * 3600000) { cap.hidden = false; cap.textContent = 'まもなく12時間です。このまま続けるなら、6時間の休憩が必要です。'; }
+  else cap.hidden = true;
+}
+function nextTimerAlert(session, now) {
+  if (!session || session.endedAt || session.breakStartedAt) return null;
+  const ms = sessionOnlineMs(session, now);
+  const every = notifyEveryMs();
+  let wait = every - (ms % every);
+  if (wait < 1000) wait = every;
+  const to11 = 11 * 3600000 - ms;
+  const to12 = 12 * 3600000 - ms;
+  let kind = 'hour';
+  if (to11 > 1000 && to11 < wait) { wait = to11; kind = 'cap11'; }
+  if (to12 > 1000 && to12 < wait) { wait = to12; kind = 'cap12'; }
+  const atMs = ms + wait;
+  if (kind === 'cap12') return { at: now + wait, tag: 'keeper-cap12', title: '12時間になりました', body: '稼働が12時間です。6時間の休憩を取ってください。' };
+  if (kind === 'cap11') return { at: now + wait, tag: 'keeper-cap11', title: 'まもなく12時間', body: '稼働が11時間になります。このまま続けるなら、6時間の休憩が必要です。' };
+  return { at: now + wait, tag: 'keeper-hour-' + Math.round(atMs / every), title: '稼働時間', body: 'およそ ' + formatDuration(atMs) + ' 動いています。休憩をはさむ目安にしてください。' };
+}
+function timerWorker() {
+  return navigator.serviceWorker && navigator.serviceWorker.controller ? navigator.serviceWorker.controller : null;
+}
+function armTimer() {
+  const worker = timerWorker();
+  const session = openSession();
+  const next = session ? nextTimerAlert(session, Date.now()) : null;
+  if (!worker) return;
+  if (!next) worker.postMessage({ type: 'timer-clear' });
+  else worker.postMessage({ type: 'timer-arm', at: next.at, title: next.title, body: next.body, tag: next.tag });
+}
+function showLocalNotification(title, body, tag) {
+  const opts = { body: body, tag: tag, renotify: true, lang: 'ja', icon: './icon-192.png' };
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.ready.then((reg) => {
+      if (typeof Notification === 'function' && Notification.permission === 'granted' && reg.showNotification) reg.showNotification(title, opts).catch(() => {});
+    }).catch(() => {});
+    return;
+  }
+  try { if (typeof Notification === 'function' && Notification.permission === 'granted') new Notification(title, opts); } catch (err) {}
+}
+function checkTimerAlerts() {
+  const session = openSession();
+  if (!session) { armTimer(); return; }
+  if (!Array.isArray(session.alertsFired)) session.alertsFired = [];
+  const now = Date.now();
+  const ms = sessionOnlineMs(session, now);
+  const every = notifyEveryMs();
+  const steps = Math.floor(ms / every);
+  let changed = false;
+  const due = [];
+  for (let i = 1; i < steps; i += 1) {
+    const tag = 'hour-' + i;
+    if (session.alertsFired.indexOf(tag) < 0) { session.alertsFired.push(tag); changed = true; }
+  }
+  if (steps >= 1 && session.alertsFired.indexOf('hour-' + steps) < 0) {
+    due.push({ tag: 'hour-' + steps, title: '稼働時間', body: formatDuration(ms) + ' 動いています。休憩をはさむ目安にしてください。' });
+  }
+  if (ms >= 11 * 3600000 && session.alertsFired.indexOf('cap11') < 0) {
+    due.push({ tag: 'cap11', title: 'まもなく12時間', body: '稼働が11時間になりました。このまま続けるなら、6時間の休憩が必要です。' });
+  }
+  if (ms >= 12 * 3600000 && session.alertsFired.indexOf('cap12') < 0) {
+    due.push({ tag: 'cap12', title: '12時間になりました', body: '稼働が12時間です。6時間の休憩を取ってください。' });
+  }
+  due.forEach((item) => {
+    session.alertsFired.push(item.tag);
+    changed = true;
+    showLocalNotification(item.title, item.body, 'keeper-' + item.tag);
+  });
+  if (changed) save();
+  armTimer();
+}
+async function askNotifyPermission() {
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (typeof Notification !== 'function') {
+    toast(ios ? 'iPhoneでは、共有からホーム画面に追加したアプリで通知できます。Safariのタブでは出ません。' : 'このブラウザは通知に対応していません。時間は画面に残します。');
+    return;
+  }
+  if (ios && !standalone) toast('iPhoneの通知は、ホーム画面に追加したアプリで届きます。Safariのタブでは出ないことがあります。');
+  if (Notification.permission === 'default') {
+    try {
+      await Promise.race([
+        Notification.requestPermission(),
+        new Promise((resolve) => setTimeout(resolve, 4000))
+      ]);
+    } catch (err) {}
+  }
 }
 function shiftGross(s) { return (Number(s.earningsYen) || 0) + (Number(s.tipsYen) || 0); }
 function shiftHasTime(s) { return !!s.occurredAt && Number.isFinite(Date.parse(s.occurredAt)); }
@@ -1791,14 +1902,24 @@ function loadTesseract() {
     document.head.appendChild(s);
   });
 }
-async function runOcr(file) {
-  let dataUrl = '';
-  try { dataUrl = await compressImage(file); }
-  catch (err) { toast('写真を読めませんでした'); return; }
-  const empty = { amount: '', date: todayISO(), store: '', liters: '', account: '雑費', raw: '' };
-  ui.ocrDraft = Object.assign({ dataUrl }, empty);
-  openModal(ocrFormHtml(empty, dataUrl, '読み取っています。初回はデータをダウンロードします。'));
-  try {
+let ocrWorkerPromise = null;
+function ocrLogger(m) {
+  const el = document.getElementById('ocr-status');
+  const bar = document.getElementById('ocr-bar');
+  if (bar && m && typeof m.progress === 'number' && Number.isFinite(m.progress)) bar.style.width = Math.round(Math.max(0, Math.min(1, m.progress)) * 100) + '%';
+  if (!el || !m || !m.status) return;
+  const labels = {
+    'loading tesseract core': '読み取り本体を読み込んでいます',
+    'initializing tesseract': '読み取りを準備しています',
+    'loading language traineddata': '言語データを読み込んでいます',
+    'initializing api': '言語を準備しています',
+    'recognizing text': '文字を読んでいます'
+  };
+  el.textContent = (labels[m.status] || '読み取っています') + '。初回はおよそ9MBをこの端末に保存します。';
+}
+function getOcrWorker() {
+  if (ocrWorkerPromise) return ocrWorkerPromise;
+  ocrWorkerPromise = (async () => {
     if ('serviceWorker' in navigator) {
       await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller) {
@@ -1810,18 +1931,121 @@ async function runOcr(file) {
     }
     const Tesseract = await loadTesseract();
     const root = new URL('./', location.href);
-    const worker = await Tesseract.createWorker('jpn+eng', 1, {
+    return Tesseract.createWorker('jpn+eng', 1, {
       workerPath: new URL('ocr-proxy/worker.min.js', root).href,
       workerBlobURL: false,
       corePath: new URL('ocr-proxy/core', root).href,
       langPath: new URL('ocr-proxy/tessdata', root).href,
-      logger: (m) => {
-        const el = document.getElementById('ocr-status');
-        if (el && m && m.status) el.textContent = '読み取っています（' + m.status + '）。初回はデータをダウンロードします。';
-      }
+      logger: ocrLogger
     });
+  })().catch((err) => { ocrWorkerPromise = null; throw err; });
+  return ocrWorkerPromise;
+}
+function parseEarningsText(raw) {
+  const text = normalizeDigits(String(raw || ''));
+  const flat = text.replace(/[ \t\n]+/g, '');
+  let platform = 'uber';
+  if (/出前館/.test(text)) platform = 'demae';
+  else if (/ロケットナウ|Rocket/i.test(text)) platform = 'rocket';
+  else if (/Wolt/i.test(text)) platform = 'wolt';
+  else if (/ウーバー|Uber/i.test(text)) platform = 'uber';
+  let date = '';
+  const dateMatch = text.match(/(20\d{2})\s*[./年-]\s*(\d{1,2})\s*[./月-]\s*(\d{1,2})/);
+  if (dateMatch) {
+    const iso = dateMatch[1] + '-' + String(dateMatch[2]).padStart(2, '0') + '-' + String(dateMatch[3]).padStart(2, '0');
+    if (dateOk(iso)) date = iso;
+  }
+  if (!date) {
+    const md = text.match(/(?:^|[^\d])(\d{1,2})\s*[./月]\s*(\d{1,2})\s*日/);
+    if (md) {
+      const iso = todayISO().slice(0, 4) + '-' + String(md[1]).padStart(2, '0') + '-' + String(md[2]).padStart(2, '0');
+      if (dateOk(iso)) date = iso;
+    }
+  }
+  function yenNear(label) {
+    const re = new RegExp('(?:' + label + ')[^\\d]{0,16}([0-9][0-9,]{0,8})\\s*円?');
+    const hit = flat.match(re);
+    if (!hit) return null;
+    const n = Number(hit[1].replace(/,/g, ''));
+    return Number.isFinite(n) && n < 1000000 ? n : null;
+  }
+  const tips = yenNear('チップ|Tip|tips');
+  let earnings = yenNear('売上|収益|報酬|合計|配送料|本日');
+  if (earnings != null && tips != null && earnings === tips) earnings = null;
+  if (earnings == null) {
+    const nums = [...text.matchAll(/(?:¥|￥)\s*([0-9][0-9,]{2,})/g)].map((m) => Number(m[1].replace(/,/g, ''))).filter((n) => n > 0 && n < 1000000 && n !== tips);
+    if (nums.length) earnings = Math.max.apply(null, nums);
+  }
+  let deliveries = null;
+  const labeled = text.match(/(?:配達|件数|完了|トリップ|注文)[^\d]{0,10}(\d{1,3})\s*件/);
+  const plain = text.match(/(\d{1,3})\s*件/);
+  if (labeled) deliveries = Number(labeled[1]);
+  else if (plain) deliveries = Number(plain[1]);
+  let hours = null;
+  const withMin = text.match(/(?:オンライン|稼働|勤務)[^\d]{0,16}(\d{1,2})\s*時間\s*(\d{1,2})\s*分/);
+  const clock = text.match(/(?:オンライン|稼働|勤務)[^\d]{0,16}(\d{1,2})\s*[:：]\s*(\d{2})/);
+  const hoursOnly = text.match(/(?:オンライン|稼働|勤務)[^\d]{0,16}(\d{1,2})\s*時間/);
+  const anyHm = text.match(/(\d{1,2})\s*時間\s*(\d{1,2})\s*分/);
+  if (withMin) hours = Math.round((Number(withMin[1]) + Number(withMin[2]) / 60) * 10) / 10;
+  else if (clock) hours = Math.round((Number(clock[1]) + Number(clock[2]) / 60) * 10) / 10;
+  else if (hoursOnly) hours = Number(hoursOnly[1]);
+  else if (anyHm) hours = Math.round((Number(anyHm[1]) + Number(anyHm[2]) / 60) * 10) / 10;
+  if (hours != null && (hours < 0 || hours > 24)) hours = null;
+  const ok = earnings != null || deliveries != null || hours != null;
+  return { date: date || businessDate(), platform: platform, earningsYen: earnings, tipsYen: tips == null ? '' : tips, deliveries: deliveries, hours: hours, ok: ok, raw: text.slice(0, 800) };
+}
+function earnProgressHtml() {
+  return '<div class="sheet" role="dialog" aria-modal="true"><h2>売上画面を読み取っています</h2><p class="muted small">初回は日本語と英語の読み取りデータおよそ9MBを、この端末に保存します。2回目からは使い回します。画像は送りません。</p><div class="ocr-bar" aria-hidden="true"><i id="ocr-bar"></i></div><p id="ocr-status" class="muted small">準備しています</p></div>';
+}
+function applyEarningsDraft(parsed, failed) {
+  ui.shiftDraft = {
+    date: parsed.date || businessDate(),
+    platform: parsed.platform || 'uber',
+    platformName: '',
+    earningsYen: parsed.earningsYen == null ? '' : parsed.earningsYen,
+    tipsYen: parsed.tipsYen === '' || parsed.tipsYen == null ? '' : parsed.tipsYen,
+    deliveries: parsed.deliveries == null ? '' : parsed.deliveries,
+    hours: parsed.hours == null ? '' : parsed.hours,
+    notes: failed || !parsed.ok ? '読み取れませんでした。画像を見ながら入れてください。' + (parsed.raw ? '\n' + parsed.raw : '') : '売上画面から読み取り',
+    area: '',
+    vehicle: activeVehicleId(),
+    storeName: ''
+  };
+  ui.edit = null;
+  ui.deliveryPane = 'form';
+  if (parsed.hours != null) ui.distMode = 'manual';
+  closeModal(false);
+  setTab('delivery');
+  scrollToShiftForm();
+  toast(failed || !parsed.ok ? '一部を読み取れませんでした。確認してから保存してください' : '読み取りました。内容を確認して保存してください');
+}
+async function runEarnOcr(file) {
+  openModal(earnProgressHtml());
+  try {
+    const worker = await getOcrWorker();
     const result = await worker.recognize(file);
-    await worker.terminate();
+    const parsed = parseEarningsText(result && result.data && result.data.text);
+    applyEarningsDraft(parsed, false);
+  } catch (err) {
+    console.error('earn-ocr', err && (err.stack || err.message || String(err)));
+    applyEarningsDraft({ date: businessDate(), platform: 'uber', earningsYen: null, tipsYen: '', deliveries: null, hours: null, ok: false, raw: '' }, true);
+  }
+}
+async function runOcr(file) {
+  let dataUrl = '';
+  try { dataUrl = await compressImage(file); }
+  catch (err) { toast('写真を読めませんでした'); return; }
+  const empty = { amount: '', date: todayISO(), store: '', liters: '', account: '雑費', raw: '' };
+  ui.ocrDraft = Object.assign({ dataUrl }, empty);
+  openModal(ocrFormHtml(empty, dataUrl, '読み取っています。初回はおよそ9MBをこの端末に保存します。'));
+  const sheet = document.querySelector('#modal .sheet');
+  if (sheet && !sheet.querySelector('.ocr-bar')) {
+    const status = document.getElementById('ocr-status');
+    if (status) status.insertAdjacentHTML('afterend', '<div class="ocr-bar" aria-hidden="true"><i id="ocr-bar"></i></div>');
+  }
+  try {
+    const worker = await getOcrWorker();
+    const result = await worker.recognize(file);
     const parsed = parseReceiptText(result && result.data && result.data.text);
     ui.ocrDraft = Object.assign({ dataUrl }, parsed);
     const missed = !parsed.amount && !parsed.store;
@@ -1908,7 +2132,7 @@ function homeView() {
     return '<section class="stack anchor" id="due-' + k + '"><h2>' + titles[k] + '</h2>' + intro + cards + '</section>';
   }).join('');
   const scooterHome = hasScooter() ? '<section class="card"><p class="kicker">' + esc(v.displacement) + ' · ' + esc(v.cooling) + ' · ' + esc(fmtDateLong(todayISO())) + '</p><p class="muted small">いまの走行距離</p><p class="odo-num"><span id="odo-value">' + fmt(v.odometerKm) + '</span><span class="unit">km</span></p><button type="button" class="btn block" data-action="open-odo">距離を更新</button></section><div class="quick no-print"><button type="button" class="btn primary" data-action="tab" data-tab="maint">整備を記録</button><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + monthCard + '<div class="chips">' + pills + '</div><div id="due-list" class="stack">' + sections + '</div>' : '<div class="quick no-print"><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + (hasMotor() ? '<p class="muted small">燃料は配達の画面から記録できます。整備の間隔と故障コードは、スクーター/バイクを選ぶと出ます。</p>' : '<p class="muted small">自転車と徒歩では、整備と燃料の欄は出しません。</p>') + monthCard;
-  return timerCard() + weatherCard() + welcome + backup + scooterHome + '<p class="muted small">データはこの端末のブラウザだけに保存されます。サーバーには送りません。</p>';
+  return timerCard() + weatherCard() + welcome + backup + scooterHome + '<p class="muted small">データはこの端末のブラウザだけに保存されます。サーバーには送りません。<a href="./privacy.html">プライバシーポリシー</a></p>';
 }
 function maintOptions(selectedId, snapshot) {
   const items = state.items.filter((i) => i.enabled || i.id === selectedId);
@@ -2169,10 +2393,12 @@ function deliveryPane() {
   return shiftForm();
 }
 function shiftForm() {
-  const rec = editing('shift');
+  const saved = editing('shift');
+  const rec = saved || ui.shiftDraft || null;
   const mode = ui.distMode;
   const platform = rec ? rec.platform : 'uber';
-  return '<form id="shift-form" class="stack" novalidate><h2>' + (rec ? '配達を修正' : '配達を記録') + '</h2><p id="form-error" class="form-error" hidden></p><p class="muted small">朝5時前は、日付を前日にしてあります。深夜に帰ったときは、出発した日に直してください。1日に何件でも記録できます。</p><label class="field">日付<input type="date" name="date" value="' + esc(rec ? rec.date : businessDate()) + '"></label><label class="field">媒体<select name="platform">' + PLATFORMS.map((p) => '<option value="' + p[0] + '"' + (p[0] === platform ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select></label><label class="field" id="platform-other"' + (platform === 'other' ? '' : ' hidden') + '>媒体名<input name="platformName" value="' + esc(rec ? rec.platformName : '') + '"></label><label class="field">配達手段<select name="vehicle">' + vehicleOptions(rec && rec.vehicle).map((id) => '<option value="' + id + '"' + (id === (rec && rec.vehicle ? rec.vehicle : activeVehicleId()) ? ' selected' : '') + '>' + esc(vehicleById(id).name) + '</option>').join('') + '</select></label><label class="field">店名（任意）<input name="storeName" value="' + esc(rec && rec.storeName ? rec.storeName : '') + '"></label><div class="grid-2"><label class="field">待ち（分）<input name="waitMin" inputmode="numeric" value="' + esc(rec && rec.waitMin != null ? rec.waitMin : '') + '"></label><label class="field">店の緯度<input name="storeLat" inputmode="decimal" value="' + esc(rec && rec.storeLat != null ? rec.storeLat : '') + '"></label></div><label class="field">店の経度<input name="storeLon" inputmode="decimal" value="' + esc(rec && rec.storeLon != null ? rec.storeLon : '') + '"></label><button type="button" class="btn block" data-action="store-here">いまの位置を店にする</button><label class="field">エリア（任意）<input id="shift-area" name="area" value="' + esc(rec && rec.area ? rec.area : '') + '" placeholder="横須賀中央"></label><div class="chips">' + areaChips() + '</div><div class="grid-2"><label class="field">売上（チップを除く）<input name="earnings" inputmode="numeric" value="' + esc(rec ? rec.earningsYen : '') + '"></label><label class="field">チップ<input name="tips" inputmode="numeric" value="' + esc(rec ? rec.tipsYen : '') + '"></label></div><div class="grid-2"><label class="field">配達件数<input name="deliveries" inputmode="numeric" value="' + esc(rec ? rec.deliveries : '') + '"></label><label class="field">稼働時間<input name="hours" inputmode="decimal" placeholder="6.5" value="' + esc(rec && rec.hours ? rec.hours : '') + '"></label></div><div class="seg"><button type="button" data-action="dist-mode" data-mode="odo" aria-pressed="' + (mode === 'odo' ? 'true' : 'false') + '">メーターから</button><button type="button" data-action="dist-mode" data-mode="manual" aria-pressed="' + (mode === 'manual' ? 'true' : 'false') + '">距離を直接</button></div><div id="dist-odo" class="grid-2"' + (mode === 'odo' ? '' : ' hidden') + '><label class="field">出発km<input name="odoStart" inputmode="numeric" value="' + esc(rec && rec.odoStart != null ? rec.odoStart : state.vehicle.odometerKm) + '"></label><label class="field">帰着km<input name="odoEnd" inputmode="numeric" value="' + esc(rec && rec.odoEnd != null ? rec.odoEnd : '') + '"></label></div><div id="dist-manual"' + (mode === 'manual' ? '' : ' hidden') + '><label class="field">走行距離（km）<input name="distance" inputmode="decimal" value="' + esc(rec && mode === 'manual' ? rec.distanceKm : '') + '"></label></div><p id="shift-preview" class="muted"></p><p class="muted small">帰着がいまの距離より大きいときだけ、整備用の距離を自動で上げます。</p><label class="field">メモ<textarea name="notes">' + esc(rec ? rec.notes : '') + '</textarea></label><button type="submit" class="btn primary block">保存する</button>' + (rec ? '<button type="button" class="btn danger block" data-action="delete-shift" data-id="' + esc(rec.id) + '">削除する</button>' : '') + '</form>';
+  const draftNote = (!saved && ui.shiftDraft) ? '<p class="map-note">読み取った内容です。違っていたら直して、保存するボタンを押してください。自動では保存しません。</p>' : '';
+  return '<form id="shift-form" class="stack" novalidate><h2>' + (saved ? '配達を修正' : '配達を記録') + '</h2>' + draftNote + earnPickHtml() + '<p id="form-error" class="form-error" hidden></p><p class="muted small">朝5時前は、日付を前日にしてあります。深夜に帰ったときは、出発した日に直してください。1日に何件でも記録できます。</p><label class="field">日付<input type="date" name="date" value="' + esc(rec ? rec.date : businessDate()) + '"></label><label class="field">媒体<select name="platform">' + PLATFORMS.map((p) => '<option value="' + p[0] + '"' + (p[0] === platform ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select></label><label class="field" id="platform-other"' + (platform === 'other' ? '' : ' hidden') + '>媒体名<input name="platformName" value="' + esc(rec ? rec.platformName : '') + '"></label><label class="field">配達手段<select name="vehicle">' + vehicleOptions(rec && rec.vehicle).map((id) => '<option value="' + id + '"' + (id === (rec && rec.vehicle ? rec.vehicle : activeVehicleId()) ? ' selected' : '') + '>' + esc(vehicleById(id).name) + '</option>').join('') + '</select></label><label class="field">店名（任意）<input name="storeName" value="' + esc(rec && rec.storeName ? rec.storeName : '') + '"></label><div class="grid-2"><label class="field">待ち（分）<input name="waitMin" inputmode="numeric" value="' + esc(rec && rec.waitMin != null ? rec.waitMin : '') + '"></label><label class="field">店の緯度<input name="storeLat" inputmode="decimal" value="' + esc(rec && rec.storeLat != null ? rec.storeLat : '') + '"></label></div><label class="field">店の経度<input name="storeLon" inputmode="decimal" value="' + esc(rec && rec.storeLon != null ? rec.storeLon : '') + '"></label><button type="button" class="btn block" data-action="store-here">いまの位置を店にする</button><label class="field">エリア（任意）<input id="shift-area" name="area" value="' + esc(rec && rec.area ? rec.area : '') + '" placeholder="横須賀中央"></label><div class="chips">' + areaChips() + '</div><div class="grid-2"><label class="field">売上（チップを除く）<input name="earnings" inputmode="numeric" value="' + esc(rec ? rec.earningsYen : '') + '"></label><label class="field">チップ<input name="tips" inputmode="numeric" value="' + esc(rec ? rec.tipsYen : '') + '"></label></div><div class="grid-2"><label class="field">配達件数<input name="deliveries" inputmode="numeric" value="' + esc(rec ? rec.deliveries : '') + '"></label><label class="field">稼働時間<input name="hours" inputmode="decimal" placeholder="6.5" value="' + esc(rec && rec.hours != null && rec.hours !== '' ? rec.hours : '') + '"></label></div><div class="seg"><button type="button" data-action="dist-mode" data-mode="odo" aria-pressed="' + (mode === 'odo' ? 'true' : 'false') + '">メーターから</button><button type="button" data-action="dist-mode" data-mode="manual" aria-pressed="' + (mode === 'manual' ? 'true' : 'false') + '">距離を直接</button></div><div id="dist-odo" class="grid-2"' + (mode === 'odo' ? '' : ' hidden') + '><label class="field">出発km<input name="odoStart" inputmode="numeric" value="' + esc(rec && rec.odoStart != null ? rec.odoStart : state.vehicle.odometerKm) + '"></label><label class="field">帰着km<input name="odoEnd" inputmode="numeric" value="' + esc(rec && rec.odoEnd != null ? rec.odoEnd : '') + '"></label></div><div id="dist-manual"' + (mode === 'manual' ? '' : ' hidden') + '><label class="field">走行距離（km）<input name="distance" inputmode="decimal" value="' + esc(rec && mode === 'manual' ? rec.distanceKm : '') + '"></label></div><p id="shift-preview" class="muted"></p><p class="muted small">帰着がいまの距離より大きいときだけ、整備用の距離を自動で上げます。</p><label class="field">メモ<textarea name="notes">' + esc(rec ? rec.notes : '') + '</textarea></label><button type="submit" class="btn primary block">保存する</button>' + (saved ? '<button type="button" class="btn danger block" data-action="delete-shift" data-id="' + esc(saved.id) + '">削除する</button>' : '') + '</form>';
 }
 function expenseForm() {
   const rec = editing('expense');
@@ -2526,7 +2752,7 @@ function appearanceHtml() {
 }
 function settingsView() {
   const v = state.vehicle;
-  return '<section class="stack"><h2>設定</h2>' + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate><h2>アヴェニスの呼び名</h2><p class="muted small">この個人版は、アヴェニス125（8BJ-EA12J、125cc、空冷、出発距離56,000km）で始まっています。?preset=avenis125 でも同じです。すでに記録がある端末では上書きしません。距離の更新はホームから行います。いま ' + fmt(v.odometerKm) + ' km。</p><label class="field">呼び名<input name="vehicleName" value="' + esc(v.name) + '"></label><div class="grid-2"><label class="field">メーカー<input name="maker" value="' + esc(v.maker) + '"></label><label class="field">車種<input name="model" value="' + esc(v.model) + '"></label></div><div class="grid-2"><label class="field">型式<input name="modelCode" value="' + esc(v.modelCode) + '"></label><label class="field">排気量<input name="displacement" value="' + esc(v.displacement) + '"></label></div><label class="field">冷却<input name="cooling" value="' + esc(v.cooling) + '"></label><h2>広告リンク（任意）</h2><p class="muted small">空欄ならAmazonと楽天は、ただの検索リンクです。自分のアソシエイトIDや楽天アフィリエイトIDを入れると、そのIDが付きます。購入リンクには、いつも「PR」と「広告」を出します。</p><label class="field">AmazonアソシエイトID<input name="amazonTag" value="' + esc(state.settings.amazonTag || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><label class="field">楽天アフィリエイトID<input name="rakutenId" value="' + esc(state.settings.rakutenId || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><div class="grid-2"><label class="field">バリューコマース sid<input name="yahooSid" value="' + esc(state.settings.yahooSid || '') + '" autocomplete="off" placeholder="空欄"></label><label class="field">バリューコマース pid<input name="yahooPid" value="' + esc(state.settings.yahooPid || '') + '" autocomplete="off" placeholder="空欄"></label></div><p class="muted small">sid と pid の両方があるときだけ、Yahoo!ショッピングの検索を ck.jp.ap.valuecommerce.com で包みます。片方だけでは普通の検索リンクです。</p><h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2>整備項目と間隔</h2><p class="muted small">初期値はアヴェニス125の取扱説明書（4,000kmごとの点検、オイルは4,000kmまたは12か月、Vベルトは20,000km）を基にした目安です。空欄にすると、その軸では管理しません。</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small">オフラインの準備を確認しています。</p><p class="muted small">ホーム画面に追加すると、アプリのように開きます。iPhoneは共有ボタンから「ホーム画面に追加」。AndroidはChromeのメニューから「ホーム画面に追加」です。記録は追加したブラウザの中に残ります。</p></section>';
+  return '<section class="stack"><h2>設定</h2>' + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate><h2>アヴェニスの呼び名</h2><p class="muted small">この個人版は、アヴェニス125（8BJ-EA12J、125cc、空冷、出発距離56,000km）で始まっています。?preset=avenis125 でも同じです。すでに記録がある端末では上書きしません。距離の更新はホームから行います。いま ' + fmt(v.odometerKm) + ' km。</p><label class="field">呼び名<input name="vehicleName" value="' + esc(v.name) + '"></label><div class="grid-2"><label class="field">メーカー<input name="maker" value="' + esc(v.maker) + '"></label><label class="field">車種<input name="model" value="' + esc(v.model) + '"></label></div><div class="grid-2"><label class="field">型式<input name="modelCode" value="' + esc(v.modelCode) + '"></label><label class="field">排気量<input name="displacement" value="' + esc(v.displacement) + '"></label></div><label class="field">冷却<input name="cooling" value="' + esc(v.cooling) + '"></label><h2>広告リンク（任意）</h2><p class="muted small">空欄ならAmazonと楽天は、ただの検索リンクです。自分のアソシエイトIDや楽天アフィリエイトIDを入れると、そのIDが付きます。購入リンクには、いつも「PR」と「広告」を出します。</p><label class="field">AmazonアソシエイトID<input name="amazonTag" value="' + esc(state.settings.amazonTag || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><label class="field">楽天アフィリエイトID<input name="rakutenId" value="' + esc(state.settings.rakutenId || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><div class="grid-2"><label class="field">バリューコマース sid<input name="yahooSid" value="' + esc(state.settings.yahooSid || '') + '" autocomplete="off" placeholder="空欄"></label><label class="field">バリューコマース pid<input name="yahooPid" value="' + esc(state.settings.yahooPid || '') + '" autocomplete="off" placeholder="空欄"></label></div><p class="muted small">sid と pid の両方があるときだけ、Yahoo!ショッピングの検索を ck.jp.ap.valuecommerce.com で包みます。片方だけでは普通の検索リンクです。</p><h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2>整備項目と間隔</h2><p class="muted small">初期値はアヴェニス125の取扱説明書（4,000kmごとの点検、オイルは4,000kmまたは12か月、Vベルトは20,000km）を基にした目安です。空欄にすると、その軸では管理しません。</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small">オフラインの準備を確認しています。</p><p class="muted small"><a href="./privacy.html">プライバシーポリシー</a></p><p class="muted small">ホーム画面に追加すると、アプリのように開きます。iPhoneは共有ボタンから「ホーム画面に追加」。AndroidはChromeのメニューから「ホーム画面に追加」です。記録は追加したブラウザの中に残ります。</p></section>';
 }
 function sourceLink(label, href) {
   return '<a class="src" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
@@ -3148,6 +3374,7 @@ function render(opts) {
   if (ui.tab === 'delivery' && ui.deliveryPane === 'form') updateShiftPreview();
   paintReceipts();
   if (ui.tab === 'map') bootMap();
+  paintTimerCap();
 }
 function setTab(tab) {
   if (!allowTab(tab)) tab = 'home';
@@ -3156,6 +3383,12 @@ function setTab(tab) {
   url.hash = tab;
   history.replaceState(null, '', url);
   render({ top: true });
+}
+function scrollToShiftForm() {
+  requestAnimationFrame(() => {
+    const form = document.getElementById('shift-form');
+    if (form) form.scrollIntoView({ block: 'start' });
+  });
 }
 function showFormError(msg) {
   const el = document.getElementById('form-error');
@@ -3278,7 +3511,7 @@ async function saveShift(form) {
   if (existing) Object.assign(existing, rec); else state.shifts.push(rec);
   if (!save()) return;
   toast('配達を保存しました');
-  ui.edit = null; ui.deliveryPane = 'list'; render({ top: true });
+  ui.edit = null; ui.shiftDraft = null; ui.deliveryPane = 'list'; render({ top: true });
 }
 async function saveExpense(form) {
   const date = form.date.value;
@@ -3429,7 +3662,7 @@ async function onClick(e) {
   if (action === 'dismiss-welcome') { state.settings.welcomeDismissed = true; save(); render(); return; }
   if (action === 'snooze-backup') { state.settings.backupSnoozeUntil = addDays(todayISO(), 7); save(); render(); return; }
   if (action === 'log-item') { ui.edit = { kind: 'maint', id: null, itemId: btn.dataset.id }; ui.returnTab = 'home'; setTab('maint'); return; }
-  if (action === 'cancel-edit') { ui.edit = null; setTab(ui.returnTab || 'home'); return; }
+  if (action === 'cancel-edit') { ui.edit = null; ui.shiftDraft = null; setTab(ui.returnTab || 'home'); return; }
   if (action === 'edit-log') { ui.edit = { kind: 'maint', id: btn.dataset.id }; ui.returnTab = 'books'; setTab('maint'); return; }
   if (action === 'edit-shift') {
     const rec = state.shifts.find((s) => s.id === btn.dataset.id);
@@ -3566,12 +3799,15 @@ async function onClick(e) {
   }
   if (action === 'work-start') {
     if (openSession()) return;
+    await askNotifyPermission();
     const vehicle = chosenVehicles().indexOf(ui.pendingVehicle) >= 0 ? ui.pendingVehicle : activeVehicleId();
     state.settings.lastVehicle = vehicle;
-    state.sessions.push({ id: uid(), startedAt: new Date().toISOString(), endedAt: '', breakStartedAt: '', deliveryStartedAt: '', breaks: [], deliverySpans: [], area: '', vehicle });
+    state.sessions.push({ id: uid(), startedAt: new Date().toISOString(), endedAt: '', breakStartedAt: '', deliveryStartedAt: '', breaks: [], deliverySpans: [], area: '', vehicle, alertsFired: [] });
     if (!save()) return;
     syncTrackWatch();
-    render(); return;
+    render();
+    checkTimerAlerts();
+    return;
   }
   if (action === 'work-break') {
     const session = openSession();
@@ -3588,7 +3824,9 @@ async function onClick(e) {
       session.breakStartedAt = now;
     }
     if (!save()) return;
-    render(); return;
+    render();
+    checkTimerAlerts();
+    return;
   }
   if (action === 'work-end') {
     const session = openSession();
@@ -3598,8 +3836,19 @@ async function onClick(e) {
     session.endedAt = now;
     rememberArea(session.area);
     if (watchId != null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+    const onlineMs = sessionOnlineMs(session, Date.parse(now));
     if (!save()) return;
-    render(); return;
+    const worker = timerWorker();
+    if (worker) worker.postMessage({ type: 'timer-clear' });
+    const ok = await confirmSheet('稼働は ' + formatDuration(onlineMs) + ' でした。今日の配達記録の稼働時間に入れますか？保存は、次の画面で確認してからにします。', '記録する', false);
+    if (!ok) { render(); return; }
+    ui.shiftDraft = { date: businessDate(), platform: 'uber', platformName: '', earningsYen: '', tipsYen: '', deliveries: '', hours: Math.round(onlineMs / 360000) / 10, notes: '稼働タイマーから', area: session.area || '', vehicle: session.vehicle || activeVehicleId(), storeName: '' };
+    ui.edit = null;
+    ui.distMode = 'manual';
+    ui.deliveryPane = 'form';
+    setTab('delivery');
+    scrollToShiftForm();
+    return;
   }
   if (action === 'work-toggle') {
     const session = openSession();
@@ -3660,6 +3909,11 @@ async function onClick(e) {
   }
   if (action === 'ocr-pick') {
     const input = document.getElementById('ocr-file');
+    if (input) input.click();
+    return;
+  }
+  if (action === 'earn-pick') {
+    const input = document.getElementById('earn-file');
     if (input) input.click();
     return;
   }
@@ -3862,6 +4116,20 @@ function onChange(e) {
     if (file) runOcr(file).catch(() => toast('読み取りに失敗しました'));
     return;
   }
+  if (e.target.id === 'earn-file') {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (file) runEarnOcr(file).catch(() => toast('読み取りに失敗しました'));
+    return;
+  }
+  if (e.target.id === 'notify-every') {
+    const n = parseIntStrict(e.target.value);
+    if (n == null || n < 15 || n > 240) { toast('通知の間隔は15〜240分にしてください'); return; }
+    state.settings.notifyEveryMin = n;
+    save();
+    armTimer();
+    return;
+  }
   if (e.target.id === 'q-app') {
     const wrap = document.getElementById('q-app-name-wrap');
     if (wrap) wrap.hidden = e.target.value !== 'other';
@@ -3973,7 +4241,29 @@ function init() {
     const el = document.getElementById('timer-readout');
     const session = openSession();
     if (el && session) el.textContent = formatDuration(sessionOnlineMs(session, Date.now()));
+    paintTimerCap();
   }, 1000);
+  setInterval(() => { if (openSession()) checkTimerAlerts(); }, 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const el = document.getElementById('timer-readout');
+    const session = openSession();
+    if (el && session) el.textContent = formatDuration(sessionOnlineMs(session, Date.now()));
+    paintTimerCap();
+    checkTimerAlerts();
+  });
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'timer-fired') {
+      const session = openSession();
+      const tag = String(event.data.tag || '').replace(/^keeper-/, '');
+      if (session && tag) {
+        if (!Array.isArray(session.alertsFired)) session.alertsFired = [];
+        if (session.alertsFired.indexOf(tag) < 0) { session.alertsFired.push(tag); save(); }
+      }
+      armTimer();
+    }
+  });
+  checkTimerAlerts();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state.settings.theme === 'system') render(); });
   window.addEventListener('hashchange', () => {
     const next = location.hash.replace('#', '');
