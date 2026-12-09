@@ -1,5 +1,5 @@
 /* Delivenue Keeperのオフライン用。アプリのファイルと、レシート読み取りで使うCDNだけを保存する。 */
-const CACHE = 'avenis-techou-v17';
+const CACHE = 'avenis-techou-v18';
 const TILE_CACHE = 'delivenue-tiles-v1';
 const TILE_CAP = 160;
 const ASSETS = [
@@ -38,7 +38,11 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
-      await Promise.all(keys.filter((key) => key !== CACHE && key !== TILE_CACHE).map((key) => caches.delete(key)));
+      await Promise.all(keys.filter((key) => {
+        if (key === CACHE || key === TILE_CACHE) return false;
+        if (key.indexOf('avenis-techou-full') === 0 || key.indexOf('delivenue-full-tiles') === 0) return false;
+        return key.indexOf('avenis-techou-v') === 0 || key.indexOf('delivenue-tiles-') === 0;
+      }).map((key) => caches.delete(key)));
       await self.clients.claim();
     })()
   );
@@ -112,6 +116,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.origin === self.location.origin && url.pathname.indexOf('/full/') >= 0) return;
   if (url.hostname === 'tile.openstreetmap.org') {
     event.respondWith((async () => {
       const cache = await caches.open(TILE_CACHE);

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Keeper">
-<meta name="description" content="Delivenue Keeper。整備、配達、故障コードを、このスマホの中だけに記録します。">
+<meta name="description" content="Delivenue Keeper。整備、配達、経費を、このスマホの中だけに記録します。">
 <title>Delivenue Keeper</title>
 <link rel="manifest" href="./manifest.webmanifest" id="manifest-link">
 <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
@@ -422,6 +422,7 @@ button.code-row strong { font-variant-numeric: tabular-nums; }
 <div id="modal" hidden></div>
 <noscript><p>Delivenue KeeperはJavaScriptが必要です。</p></noscript>
 <script>
+const APP_FULL = document.documentElement.dataset.app === 'full';
 const KEY = 'avenis-techou-v1';
 const AFFILIATE = { AMAZON_ASSOCIATE_TAG: '', RAKUTEN_AFFILIATE_ID: '5aa326ed.58304fba.5aa326ef.c55ad926', VALUECOMMERCE_SID: '', VALUECOMMERCE_PID: '' };
 const BLUE_EXPENSES = ['租税公課', '荷造運賃', '水道光熱費', '旅費交通費', '通信費', '広告宣伝費', '接待交際費', '損害保険料', '修繕費', '消耗品費', '減価償却費', '福利厚生費', '給料賃金', '外注工賃', '利子割引料', '地代家賃', '貸倒金', '雑費'];
@@ -611,7 +612,21 @@ function confirmSheet(message, okLabel, danger) {
   });
 }
 
+function publicPresetItems() {
+  const rows = [
+    ['engine-oil', 'エンジンオイル', 'replace', 4000, 12, '', '', ''],
+    ['tire', 'タイヤ', 'inspect', 8000, 24, '', '', ''],
+    ['brake', 'ブレーキ', 'inspect', 8000, 12, '', '', ''],
+    ['other', 'その他', 'inspect', '', '', '', '', '']
+  ];
+  return rows.map((r, order) => ({
+    id: r[0], name: r[1], action: r[2],
+    intervalKm: r[3] === '' ? null : r[3], intervalMonths: r[4] === '' ? null : r[4],
+    parts: r[5], partNumber: r[6], note: r[7], enabled: true, builtin: true, order
+  }));
+}
 function presetItems() {
+  if (!APP_FULL) return publicPresetItems();
   const rows = [
     ['engine-oil', 'エンジンオイル', 'replace', 4000, 12, '10W-40 JASO MB 約650ml', '', '取説の目安は4,000kmまたは12か月。交換量は約650ml。メーターのオイル交換表示は500〜4,000kmで合わせられます。'],
     ['oil-strainer', 'オイルストレーナー清掃', 'clean', 8000, 12, 'ストレーナー清掃（交換式フィルターなし）', '', '取説は初回1,000km、その後8,000kmごとの点検。空冷のためクーラントの項目はありません。'],
@@ -725,17 +740,17 @@ function normalize(data) {
   data.settings.notifyEveryMin = Number.isFinite(everyMin) && everyMin >= 15 && everyMin <= 240 ? everyMin : 60;
   data.transactions.forEach(fixTx);
   data.assets.forEach(fixAsset);
-  data.vehicle = Object.assign({ name: 'アヴェニス125', maker: 'スズキ', model: 'アヴェニス125', modelCode: '8BJ-EA12J', displacement: '125cc', cooling: '空冷', odometerKm: 56000 }, data.vehicle || {});
+  const vehicleDefaults = APP_FULL
+    ? { name: 'アヴェニス125', maker: 'スズキ', model: 'アヴェニス125', modelCode: '8BJ-EA12J', displacement: '125cc', cooling: '空冷', odometerKm: 56000 }
+    : { name: '', maker: '', model: '', modelCode: '', displacement: '', cooling: '', odometerKm: 0 };
+  data.vehicle = Object.assign(vehicleDefaults, data.vehicle || {});
   data.vehicle.odometerKm = Number(data.vehicle.odometerKm) || 0;
   data.logs.forEach(fixLog); data.shifts.forEach(fixShift); data.expenses.forEach(fixExpense); data.sessions.forEach(fixSession); data.quests.forEach(fixQuest);
   data.items.forEach((item, i) => { item.order = i; item.enabled = item.enabled !== false; });
   return data;
 }
 function seed() {
-  return normalize({
-    vehicle: { name: 'アヴェニス125', maker: 'スズキ', model: 'アヴェニス125', modelCode: '8BJ-EA12J', displacement: '125cc', cooling: '空冷', odometerKm: 56000 },
-    settings: {}, items: presetItems(), logs: [], shifts: [], expenses: []
-  });
+  return normalize({ settings: {}, items: presetItems(), logs: [], shifts: [], expenses: [] });
 }
 function loadState() {
   const raw = localStorage.getItem(KEY);
@@ -1007,6 +1022,7 @@ function vehiclePickHtml(selected, action) {
 }
 function allowTab(tab) {
   if (tab === 'guide') return false;
+  if (!APP_FULL && tab === 'fault') return false;
   if ((tab === 'maint' || tab === 'fault') && !hasScooter()) return false;
   return true;
 }
@@ -1061,6 +1077,7 @@ function header() {
 function nav() {
   const dueN = hasScooter() ? state.items.filter((item) => item.enabled && dueFor(item).status === 'over').length : 0;
   let tabs = [['home', 'ホーム', 'home'], ['maint', '整備', 'maint'], ['delivery', '配達', 'delivery'], ['map', '地図', 'map'], ['stats', '分析', 'stats'], ['books', '経費', 'books'], ['fault', '故障', 'fault']];
+  if (!APP_FULL) tabs = tabs.filter((t) => t[0] !== 'fault');
   if (!hasScooter()) tabs = tabs.filter((t) => t[0] !== 'maint' && t[0] !== 'fault');
   return '<nav class="tabbar" style="grid-template-columns:repeat(' + tabs.length + ',1fr)">' + tabs.map(([id, label, ic]) => '<button type="button" data-action="tab" data-tab="' + id + '"' + (ui.tab === id ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + '</span>' + (id === 'home' && dueN ? '<span class="nav-badge">' + dueN + '</span>' : '') + '</button>').join('') + '</nav>';
 }
@@ -1114,9 +1131,11 @@ function rememberArea(area) {
   list.unshift(area);
   state.settings.recentAreas = list.slice(0, 8);
 }
+function areaPlaceholder() { return APP_FULL ? '横須賀中央' : 'エリア名'; }
 function areaSuggestions() {
   const seen = [];
-  (state.settings.recentAreas || []).concat(['横須賀中央', '追浜']).forEach((a) => {
+  const presets = APP_FULL ? ['横須賀中央', '追浜'] : [];
+  (state.settings.recentAreas || []).concat(presets).forEach((a) => {
     const t = String(a || '').trim();
     if (t && !seen.includes(t)) seen.push(t);
   });
@@ -1202,7 +1221,7 @@ function timerCard() {
     ? '<button type="button" class="btn primary timer-go" data-action="work-break">再開</button>'
     : '<button type="button" class="btn primary timer-go" data-action="work-break">休憩</button>';
   const toggle = onBreak ? '' : '<button type="button" class="btn block timer-side" data-action="work-toggle" aria-pressed="' + (delivering ? 'true' : 'false') + '">' + (delivering ? '配達中' : '待機中') + '</button>';
-  return '<section class="card stack" id="timer-card"><div class="timer-vehicle">' + vehicleBadge(s.vehicle || selected, true) + '<div><p class="muted">' + label + '</p><p><strong>' + esc(vehicleById(s.vehicle || selected).name) + '</strong></p></div></div><p class="timer-readout" id="timer-readout">' + formatDuration(sessionOnlineMs(s, Date.now())) + '</p><div class="timer-bar two">' + primary + '<button type="button" class="btn danger timer-end" data-action="work-end">終了</button></div>' + toggle + '<button type="button" class="btn block timer-side" data-action="quick-drop">配達1件</button><label class="field">エリア（任意）<input id="session-area" value="' + esc(s.area) + '" placeholder="横須賀中央"></label><div class="chips">' + areaChips() + '</div>' + timerExtra() + ocr + '</section>';
+  return '<section class="card stack" id="timer-card"><div class="timer-vehicle">' + vehicleBadge(s.vehicle || selected, true) + '<div><p class="muted">' + label + '</p><p><strong>' + esc(vehicleById(s.vehicle || selected).name) + '</strong></p></div></div><p class="timer-readout" id="timer-readout">' + formatDuration(sessionOnlineMs(s, Date.now())) + '</p><div class="timer-bar two">' + primary + '<button type="button" class="btn danger timer-end" data-action="work-end">終了</button></div>' + toggle + '<button type="button" class="btn block timer-side" data-action="quick-drop">配達1件</button><label class="field">エリア（任意）<input id="session-area" value="' + esc(s.area) + '" placeholder="' + areaPlaceholder() + '"></label><div class="chips">' + areaChips() + '</div>' + timerExtra() + ocr + '</section>';
 }
 function notifyEveryMs() {
   const n = Number(state.settings.notifyEveryMin) || 60;
@@ -1631,10 +1650,27 @@ function payoutSection(anchor) {
   const list = events.length ? events.map((ev) => '<div class="split"><span>' + esc(fmtDate(ev.pay)) + ' ' + esc(ev.name) + '</span><strong>目安 ' + yen(payoutEstimate(ev)) + '</strong></div><p class="muted small">締め ' + esc(fmtDate(ev.close)) + '（' + esc(fmtDate(ev.from)) + '〜' + esc(fmtDate(ev.to)) + 'の記録）</p>').join('') : '<p class="muted">この月に、表示する入金日はありません。</p>';
   return { byDay: byDay, html: '<h2>入金日</h2><p class="muted small">🏦は、下の出典に書いたルールで計算した入金の予定です。銀行への反映時刻までは書いてありません。目安は、その締め期間の記録（チップを含む）で、確定額ではありません。Uberは時刻がある記録だけ月曜4時で区切り、時刻がない記録は日付で数えます。祝日は内閣府の区分（振替休日と国民の休日）で計算し、春分・秋分は近似です。違うときはここで直してください。</p><article class="card stack">' + list + '</article>' + cards };
 }
+function hasSavedWeatherPlace() {
+  const p = state.settings.weatherPlace;
+  return !!(p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)));
+}
+function weatherIsProvisional() {
+  if (APP_FULL) return false;
+  if (hasSavedWeatherPlace()) return false;
+  if (state.settings.weatherArea && state.settings.weatherArea.manual && state.settings.weatherArea.office) return false;
+  return true;
+}
+function tokyoWeatherFallback() {
+  return { office: '130000', class10: '130010', label: '東京都 東京地方（仮）', city: '東京', manual: false, provisional: true };
+}
+function yokosukaWeatherFallback() {
+  return { office: '140000', class10: '140010', label: '神奈川県 東部', city: '横須賀市', manual: false };
+}
 function weatherPlace() {
   const p = state.settings.weatherPlace;
   if (p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon))) return { lat: Number(p.lat), lon: Number(p.lon), label: p.label || '指定した場所' };
-  return { lat: 35.28, lon: 139.67, label: '横須賀' };
+  if (APP_FULL) return { lat: 35.28, lon: 139.67, label: '横須賀' };
+  return { lat: 35.6812, lon: 139.7671, label: '東京（仮）', provisional: true };
 }
 let jmaAreas = null;
 function windStrong(text) {
@@ -1676,6 +1712,7 @@ async function ensureJmaAreas() {
 async function resolveJmaArea(place) {
   const chosen = state.settings.weatherArea;
   if (chosen && chosen.manual && chosen.office && chosen.class10) return chosen;
+  if (!APP_FULL && weatherIsProvisional()) return tokyoWeatherFallback();
   try {
     const geo = await fetch('https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=' + place.lat + '&lon=' + place.lon);
     if (!geo.ok) throw new Error('gsi');
@@ -1690,7 +1727,8 @@ async function resolveJmaArea(place) {
     if (!office || !areas.offices[office]) throw new Error('map');
     return { office: office, class10: mid.parent, label: areas.offices[office].name + ' ' + region.name, city: city.name, manual: false };
   } catch (err) {
-    return chosen && chosen.office ? chosen : { office: '140000', class10: '140010', label: '神奈川県 東部', city: '横須賀市', manual: false };
+    if (chosen && chosen.office) return chosen;
+    return APP_FULL ? yokosukaWeatherFallback() : tokyoWeatherFallback();
   }
 }
 function parseJmaForecast(data, area) {
@@ -1746,27 +1784,39 @@ function weatherAt(iso) {
   return { code: day.code, text: day.text, windText: day.wind, precip: pop, temp: temp, at: new Date(t).toISOString() };
 }
 function attachWeather(iso) { return weatherAt(iso) || weatherAt(new Date().toISOString()); }
+let provisionalWeather = null;
+function shownWeather() {
+  if (weatherIsProvisional() && provisionalWeather) return provisionalWeather;
+  return state.settings.weatherCache;
+}
 async function refreshWeather(force) {
   const place = weatherPlace();
   const area = await resolveJmaArea(place);
-  const cache = state.settings.weatherCache;
+  const cache = area.provisional ? provisionalWeather : state.settings.weatherCache;
   if (!force && cache && cache.days && cache.office === area.office && cache.class10 === area.class10 && Date.now() - Number(cache.fetchedAt) < 3600000) return;
   const res = await fetch('https://www.jma.go.jp/bosai/forecast/data/forecast/' + area.office + '.json');
   if (!res.ok) throw new Error('weather');
   const data = await res.json();
   const parsed = parseJmaForecast(data, area);
-  state.settings.weatherCache = {
+  const next = {
     office: area.office, class10: area.class10, label: area.label, city: area.city || '',
     officeName: parsed.officeName, fetchedAt: Date.now(),
     days: parsed.days, blocks: parsed.blocks, temps: parsed.temps
   };
+  if (area.provisional) {
+    provisionalWeather = next;
+    render();
+    return;
+  }
+  provisionalWeather = null;
+  state.settings.weatherCache = next;
   save();
   render();
 }
 function jmaSelects(cache) {
-  if (!jmaAreas) return '<p class="muted small">地域一覧は天気を取るときに読みます。取れないときは神奈川県 東部です。</p>';
+  if (!jmaAreas) return '<p class="muted small">' + (APP_FULL ? '地域一覧は天気を取るときに読みます。取れないときは神奈川県 東部です。' : '地域一覧は天気を取るときに読みます。自分の都道府県と地域を選んでください。') + '</p>';
   const offices = Object.keys(jmaAreas.offices).filter((code) => (jmaAreas.offices[code].children || []).some((child) => jmaAreas.class10s[child]));
-  const office = (cache && cache.office) || (state.settings.weatherArea && state.settings.weatherArea.office) || '140000';
+  const office = (cache && cache.office) || (state.settings.weatherArea && state.settings.weatherArea.office) || (APP_FULL ? '140000' : '130000');
   const opts = offices.map((code) => '<option value="' + code + '"' + (code === office ? ' selected' : '') + '>' + esc(jmaAreas.offices[code].name) + '</option>').join('');
   const children = ((jmaAreas.offices[office] || {}).children || []).filter((code) => jmaAreas.class10s[code]);
   const current = (cache && cache.class10) || children[0] || '';
@@ -1775,7 +1825,7 @@ function jmaSelects(cache) {
 }
 function weatherCard() {
   const place = weatherPlace();
-  const cache = state.settings.weatherCache;
+  const cache = shownWeather();
   const stale = cache && cache.fetchedAt ? new Date(cache.fetchedAt).toLocaleString('ja-JP') : '';
   const label = (cache && cache.label) || '神奈川県 東部';
   const daily = cache && cache.days ? cache.days.slice(0, 3).map((day) => {
@@ -1787,7 +1837,8 @@ function weatherCard() {
   const today = todayISO();
   const hours = cache && cache.blocks ? cache.blocks.filter((block) => String(block.time).slice(0, 10) === today).map((block) => '<div><b>' + String(block.time).slice(11, 16) + '</b><span>' + (block.pop == null ? '—' : block.pop + '%') + '</span></div>').join('') : '';
   const tempNote = cache && cache.temps ? '気温は' + cache.temps.name + 'の発表です。' : '';
-  return '<section class="card stack" id="weather-card"><h2>天気</h2><p class="muted small">' + esc(label) + '（' + esc(place.label) + ' ' + place.lat + ', ' + place.lon + '）' + (stale ? '。取得 ' + esc(stale) : '') + (cache && cache.officeName ? '。' + esc(cache.officeName) : '') + '</p><div class="wx-row">' + daily + '</div><p class="muted small">今日の降水確率は、気象庁の時間区分です。1時間ごとではありません。' + esc(tempNote) + '</p><div class="hour-rain">' + hours + '</div>' + jmaSelects(cache) + '<div class="quick"><button type="button" class="btn" data-action="weather-here">この場所から地域を決める</button><button type="button" class="btn" data-action="weather-refresh">天気を更新</button></div><div class="grid-2"><label class="field">緯度<input id="weather-lat" inputmode="decimal" value="' + place.lat + '"></label><label class="field">経度<input id="weather-lon" inputmode="decimal" value="' + place.lon + '"></label></div><button type="button" class="btn block" data-action="weather-save">この緯度経度の地域を見る</button><p class="muted small">1時間に1回まで取りに行きます。取れないときは最後のデータを出します。風の数値はないので、予報文の「強く」（やや強くは除く）を強風にします。出典：<a href="https://www.jma.go.jp/">気象庁</a>（政府標準利用規約）。市区町村の判定は<a href="https://www.gsi.go.jp/">国土地理院</a>です。</p></section>';
+  const ask = weatherIsProvisional() ? '<p class="map-note">天気の地域がまだ決まっていません。下の都道府県と地域を選ぶか、「この場所から地域を決める」を押してください。選ぶまでは、仮として東京の天気を出します。あとから変えられます。</p>' : '';
+  return '<section class="card stack" id="weather-card"><h2>天気</h2>' + ask + '<p class="muted small">' + esc(label) + '（' + esc(place.label) + ' ' + place.lat + ', ' + place.lon + '）' + (stale ? '。取得 ' + esc(stale) : '') + (cache && cache.officeName ? '。' + esc(cache.officeName) : '') + '</p><div class="wx-row">' + daily + '</div><p class="muted small">今日の降水確率は、気象庁の時間区分です。1時間ごとではありません。' + esc(tempNote) + '</p><div class="hour-rain">' + hours + '</div>' + jmaSelects(cache) + '<div class="quick"><button type="button" class="btn" data-action="weather-here">この場所から地域を決める</button><button type="button" class="btn" data-action="weather-refresh">天気を更新</button></div><div class="grid-2"><label class="field">緯度<input id="weather-lat" inputmode="decimal" value="' + place.lat + '"></label><label class="field">経度<input id="weather-lon" inputmode="decimal" value="' + place.lon + '"></label></div><button type="button" class="btn block" data-action="weather-save">この緯度経度の地域を見る</button><p class="muted small">1時間に1回まで取りに行きます。取れないときは最後のデータを出します。風の数値はないので、予報文の「強く」（やや強くは除く）を強風にします。出典：<a href="https://www.jma.go.jp/">気象庁</a>（政府標準利用規約）。市区町村の判定は<a href="https://www.gsi.go.jp/">国土地理院</a>です。</p></section>';
 }
 function weatherStatsHtml(range) {
   const bags = { '晴れ': { revenue: 0, count: 0, hours: {} }, '曇り': { revenue: 0, count: 0, hours: {} }, '雨': { revenue: 0, count: 0, hours: {} }, '強風': { revenue: 0, count: 0, hours: {} } };
@@ -2108,7 +2159,7 @@ function homeView() {
     const on = chosenVehicles().indexOf(v.id) >= 0;
     return '<button type="button" class="vehicle-pick' + (on ? ' on' : '') + '" data-action="welcome-vehicle" data-vehicle="' + v.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + vehicleBadge(v.id) + '<span>' + esc(v.name) + '</span></button>';
   }).join('');
-  const welcome = state.settings.welcomeDismissed ? '' : '<section class="banner stack" id="welcome"><p>使う配達手段を選んでください。いくつでも選べます。スクーターと軽自動車では燃料を記録できます。整備の間隔と故障コードは、スクーター/バイクを選んだときだけ出ます。記録はこのスマホの中だけです。</p><div class="vehicle-picks" id="welcome-vehicles">' + welcomePicks + '</div><button type="button" class="btn primary block" data-action="save-vehicles">この手段ではじめる</button></section>';
+  const welcome = state.settings.welcomeDismissed ? '' : '<section class="banner stack" id="welcome"><p>使う配達手段を選んでください。いくつでも選べます。スクーターと軽自動車では燃料を記録できます。' + (APP_FULL ? '整備の間隔と故障コードは、スクーター/バイクを選んだときだけ出ます。' : '整備の間隔は、スクーター/バイクを選んだときだけ出ます。') + '記録はこのスマホの中だけです。</p><div class="vehicle-picks" id="welcome-vehicles">' + welcomePicks + '</div><button type="button" class="btn primary block" data-action="save-vehicles">この手段ではじめる</button></section>';
   const backup = needsBackup() ? '<section class="banner stack"><p>記録が増えています。消える前に、JSONを保存してください。</p><div class="quick"><button type="button" class="btn" data-action="tab" data-tab="settings">書き出しへ</button><button type="button" class="btn ghost" data-action="snooze-backup">あとで</button></div></section>' : '';
   const monthStart = todayISO().slice(0, 7) + '-01';
   const monthEnd = toISO(new Date(parseISODate(monthStart).getFullYear(), parseISODate(monthStart).getMonth() + 1, 0));
@@ -2131,7 +2182,7 @@ function homeView() {
     }).join('');
     return '<section class="stack anchor" id="due-' + k + '"><h2>' + titles[k] + '</h2>' + intro + cards + '</section>';
   }).join('');
-  const scooterHome = hasScooter() ? '<section class="card"><p class="kicker">' + esc(v.displacement) + ' · ' + esc(v.cooling) + ' · ' + esc(fmtDateLong(todayISO())) + '</p><p class="muted small">いまの走行距離</p><p class="odo-num"><span id="odo-value">' + fmt(v.odometerKm) + '</span><span class="unit">km</span></p><button type="button" class="btn block" data-action="open-odo">距離を更新</button></section><div class="quick no-print"><button type="button" class="btn primary" data-action="tab" data-tab="maint">整備を記録</button><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + monthCard + '<div class="chips">' + pills + '</div><div id="due-list" class="stack">' + sections + '</div>' : '<div class="quick no-print"><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + (hasMotor() ? '<p class="muted small">燃料は配達の画面から記録できます。整備の間隔と故障コードは、スクーター/バイクを選ぶと出ます。</p>' : '<p class="muted small">自転車と徒歩では、整備と燃料の欄は出しません。</p>') + monthCard;
+  const scooterHome = hasScooter() ? '<section class="card">' + (APP_FULL ? '<p class="kicker">' + esc(v.displacement) + ' · ' + esc(v.cooling) + ' · ' + esc(fmtDateLong(todayISO())) + '</p>' : '<p class="kicker">' + esc(fmtDateLong(todayISO())) + '</p>') + '<p class="muted small">いまの走行距離</p><p class="odo-num"><span id="odo-value">' + fmt(v.odometerKm) + '</span><span class="unit">km</span></p><button type="button" class="btn block" data-action="open-odo">距離を更新</button></section><div class="quick no-print"><button type="button" class="btn primary" data-action="tab" data-tab="maint">整備を記録</button><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + monthCard + '<div class="chips">' + pills + '</div><div id="due-list" class="stack">' + sections + '</div>' : '<div class="quick no-print"><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + (hasMotor() ? '<p class="muted small">' + (APP_FULL ? '燃料は配達の画面から記録できます。整備の間隔と故障コードは、スクーター/バイクを選ぶと出ます。' : '燃料は配達の画面から記録できます。整備の間隔は、スクーター/バイクを選ぶと出ます。') + '</p>' : '<p class="muted small">自転車と徒歩では、整備と燃料の欄は出しません。</p>') + monthCard;
   return timerCard() + weatherCard() + welcome + backup + scooterHome + '<p class="muted small">データはこの端末のブラウザだけに保存されます。サーバーには送りません。<a href="./privacy.html">プライバシーポリシー</a></p>';
 }
 function maintOptions(selectedId, snapshot) {
@@ -2398,7 +2449,7 @@ function shiftForm() {
   const mode = ui.distMode;
   const platform = rec ? rec.platform : 'uber';
   const draftNote = (!saved && ui.shiftDraft) ? '<p class="map-note">読み取った内容です。違っていたら直して、保存するボタンを押してください。自動では保存しません。</p>' : '';
-  return '<form id="shift-form" class="stack" novalidate><h2>' + (saved ? '配達を修正' : '配達を記録') + '</h2>' + draftNote + earnPickHtml() + '<p id="form-error" class="form-error" hidden></p><p class="muted small">朝5時前は、日付を前日にしてあります。深夜に帰ったときは、出発した日に直してください。1日に何件でも記録できます。</p><label class="field">日付<input type="date" name="date" value="' + esc(rec ? rec.date : businessDate()) + '"></label><label class="field">媒体<select name="platform">' + PLATFORMS.map((p) => '<option value="' + p[0] + '"' + (p[0] === platform ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select></label><label class="field" id="platform-other"' + (platform === 'other' ? '' : ' hidden') + '>媒体名<input name="platformName" value="' + esc(rec ? rec.platformName : '') + '"></label><label class="field">配達手段<select name="vehicle">' + vehicleOptions(rec && rec.vehicle).map((id) => '<option value="' + id + '"' + (id === (rec && rec.vehicle ? rec.vehicle : activeVehicleId()) ? ' selected' : '') + '>' + esc(vehicleById(id).name) + '</option>').join('') + '</select></label><label class="field">店名（任意）<input name="storeName" value="' + esc(rec && rec.storeName ? rec.storeName : '') + '"></label><div class="grid-2"><label class="field">待ち（分）<input name="waitMin" inputmode="numeric" value="' + esc(rec && rec.waitMin != null ? rec.waitMin : '') + '"></label><label class="field">店の緯度<input name="storeLat" inputmode="decimal" value="' + esc(rec && rec.storeLat != null ? rec.storeLat : '') + '"></label></div><label class="field">店の経度<input name="storeLon" inputmode="decimal" value="' + esc(rec && rec.storeLon != null ? rec.storeLon : '') + '"></label><button type="button" class="btn block" data-action="store-here">いまの位置を店にする</button><label class="field">エリア（任意）<input id="shift-area" name="area" value="' + esc(rec && rec.area ? rec.area : '') + '" placeholder="横須賀中央"></label><div class="chips">' + areaChips() + '</div><div class="grid-2"><label class="field">売上（チップを除く）<input name="earnings" inputmode="numeric" value="' + esc(rec ? rec.earningsYen : '') + '"></label><label class="field">チップ<input name="tips" inputmode="numeric" value="' + esc(rec ? rec.tipsYen : '') + '"></label></div><div class="grid-2"><label class="field">配達件数<input name="deliveries" inputmode="numeric" value="' + esc(rec ? rec.deliveries : '') + '"></label><label class="field">稼働時間<input name="hours" inputmode="decimal" placeholder="6.5" value="' + esc(rec && rec.hours != null && rec.hours !== '' ? rec.hours : '') + '"></label></div><div class="seg"><button type="button" data-action="dist-mode" data-mode="odo" aria-pressed="' + (mode === 'odo' ? 'true' : 'false') + '">メーターから</button><button type="button" data-action="dist-mode" data-mode="manual" aria-pressed="' + (mode === 'manual' ? 'true' : 'false') + '">距離を直接</button></div><div id="dist-odo" class="grid-2"' + (mode === 'odo' ? '' : ' hidden') + '><label class="field">出発km<input name="odoStart" inputmode="numeric" value="' + esc(rec && rec.odoStart != null ? rec.odoStart : state.vehicle.odometerKm) + '"></label><label class="field">帰着km<input name="odoEnd" inputmode="numeric" value="' + esc(rec && rec.odoEnd != null ? rec.odoEnd : '') + '"></label></div><div id="dist-manual"' + (mode === 'manual' ? '' : ' hidden') + '><label class="field">走行距離（km）<input name="distance" inputmode="decimal" value="' + esc(rec && mode === 'manual' ? rec.distanceKm : '') + '"></label></div><p id="shift-preview" class="muted"></p><p class="muted small">帰着がいまの距離より大きいときだけ、整備用の距離を自動で上げます。</p><label class="field">メモ<textarea name="notes">' + esc(rec ? rec.notes : '') + '</textarea></label><button type="submit" class="btn primary block">保存する</button>' + (saved ? '<button type="button" class="btn danger block" data-action="delete-shift" data-id="' + esc(saved.id) + '">削除する</button>' : '') + '</form>';
+  return '<form id="shift-form" class="stack" novalidate><h2>' + (saved ? '配達を修正' : '配達を記録') + '</h2>' + draftNote + earnPickHtml() + '<p id="form-error" class="form-error" hidden></p><p class="muted small">朝5時前は、日付を前日にしてあります。深夜に帰ったときは、出発した日に直してください。1日に何件でも記録できます。</p><label class="field">日付<input type="date" name="date" value="' + esc(rec ? rec.date : businessDate()) + '"></label><label class="field">媒体<select name="platform">' + PLATFORMS.map((p) => '<option value="' + p[0] + '"' + (p[0] === platform ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select></label><label class="field" id="platform-other"' + (platform === 'other' ? '' : ' hidden') + '>媒体名<input name="platformName" value="' + esc(rec ? rec.platformName : '') + '"></label><label class="field">配達手段<select name="vehicle">' + vehicleOptions(rec && rec.vehicle).map((id) => '<option value="' + id + '"' + (id === (rec && rec.vehicle ? rec.vehicle : activeVehicleId()) ? ' selected' : '') + '>' + esc(vehicleById(id).name) + '</option>').join('') + '</select></label><label class="field">店名（任意）<input name="storeName" value="' + esc(rec && rec.storeName ? rec.storeName : '') + '"></label><div class="grid-2"><label class="field">待ち（分）<input name="waitMin" inputmode="numeric" value="' + esc(rec && rec.waitMin != null ? rec.waitMin : '') + '"></label><label class="field">店の緯度<input name="storeLat" inputmode="decimal" value="' + esc(rec && rec.storeLat != null ? rec.storeLat : '') + '"></label></div><label class="field">店の経度<input name="storeLon" inputmode="decimal" value="' + esc(rec && rec.storeLon != null ? rec.storeLon : '') + '"></label><button type="button" class="btn block" data-action="store-here">いまの位置を店にする</button><label class="field">エリア（任意）<input id="shift-area" name="area" value="' + esc(rec && rec.area ? rec.area : '') + '" placeholder="' + areaPlaceholder() + '"></label><div class="chips">' + areaChips() + '</div><div class="grid-2"><label class="field">売上（チップを除く）<input name="earnings" inputmode="numeric" value="' + esc(rec ? rec.earningsYen : '') + '"></label><label class="field">チップ<input name="tips" inputmode="numeric" value="' + esc(rec ? rec.tipsYen : '') + '"></label></div><div class="grid-2"><label class="field">配達件数<input name="deliveries" inputmode="numeric" value="' + esc(rec ? rec.deliveries : '') + '"></label><label class="field">稼働時間<input name="hours" inputmode="decimal" placeholder="6.5" value="' + esc(rec && rec.hours != null && rec.hours !== '' ? rec.hours : '') + '"></label></div><div class="seg"><button type="button" data-action="dist-mode" data-mode="odo" aria-pressed="' + (mode === 'odo' ? 'true' : 'false') + '">メーターから</button><button type="button" data-action="dist-mode" data-mode="manual" aria-pressed="' + (mode === 'manual' ? 'true' : 'false') + '">距離を直接</button></div><div id="dist-odo" class="grid-2"' + (mode === 'odo' ? '' : ' hidden') + '><label class="field">出発km<input name="odoStart" inputmode="numeric" value="' + esc(rec && rec.odoStart != null ? rec.odoStart : state.vehicle.odometerKm) + '"></label><label class="field">帰着km<input name="odoEnd" inputmode="numeric" value="' + esc(rec && rec.odoEnd != null ? rec.odoEnd : '') + '"></label></div><div id="dist-manual"' + (mode === 'manual' ? '' : ' hidden') + '><label class="field">走行距離（km）<input name="distance" inputmode="decimal" value="' + esc(rec && mode === 'manual' ? rec.distanceKm : '') + '"></label></div><p id="shift-preview" class="muted"></p><p class="muted small">帰着がいまの距離より大きいときだけ、整備用の距離を自動で上げます。</p><label class="field">メモ<textarea name="notes">' + esc(rec ? rec.notes : '') + '</textarea></label><button type="submit" class="btn primary block">保存する</button>' + (saved ? '<button type="button" class="btn danger block" data-action="delete-shift" data-id="' + esc(saved.id) + '">削除する</button>' : '') + '</form>';
 }
 function expenseForm() {
   const rec = editing('expense');
@@ -2748,11 +2799,16 @@ function appearanceHtml() {
     const on = chosenVehicles().indexOf(v.id) >= 0;
     return '<button type="button" class="vehicle-pick' + (on ? ' on' : '') + '" data-action="toggle-vehicle" data-vehicle="' + v.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + vehicleBadge(v.id) + '<span>' + esc(v.name) + '</span></button>';
   }).join('');
-  return '<section class="card stack" id="theme-settings"><h2>テーマ</h2><div class="theme-grid" id="theme-picker">' + swatches + '</div><div class="seg" id="mode-picker">' + modes + '</div><p class="muted small">色と明るさは、選んだ瞬間にこの画面へ出ます。ボタンの文字が読める濃さにしています。</p></section><section class="card stack" id="icon-settings"><h2>アイコン</h2><div class="icon-grid" id="icon-picker">' + icons + '</div><p class="muted small">絵は2種類です。見出しは画像ファイルを使っているので、あとから ./logos-delivenue/ のロゴへ差し替えられます。iPhoneのホーム画面の絵は、一度削除してから追加し直すと変わります。</p></section><section class="card stack" id="vehicle-settings"><h2>配達手段</h2><p class="muted small">いくつでも選べます。稼働を始めるとき、最後に使った手段が最初に選ばれます。燃料はスクーターと軽自動車だけ。整備の間隔と故障コードはスクーター/バイクだけです。</p><div class="vehicle-picks" id="vehicle-picker">' + vehicles + '</div></section>';
+  return '<section class="card stack" id="theme-settings"><h2>テーマ</h2><div class="theme-grid" id="theme-picker">' + swatches + '</div><div class="seg" id="mode-picker">' + modes + '</div><p class="muted small">色と明るさは、選んだ瞬間にこの画面へ出ます。ボタンの文字が読める濃さにしています。</p></section><section class="card stack" id="icon-settings"><h2>アイコン</h2><div class="icon-grid" id="icon-picker">' + icons + '</div><p class="muted small">絵は2種類です。見出しは画像ファイルを使っているので、あとから ./logos-delivenue/ のロゴへ差し替えられます。iPhoneのホーム画面の絵は、一度削除してから追加し直すと変わります。</p></section><section class="card stack" id="vehicle-settings"><h2>配達手段</h2><p class="muted small">いくつでも選べます。稼働を始めるとき、最後に使った手段が最初に選ばれます。' + (APP_FULL ? '燃料はスクーターと軽自動車だけ。整備の間隔と故障コードはスクーター/バイクだけです。' : '燃料はスクーターと軽自動車だけ。整備の間隔はスクーター/バイクだけです。') + '</p><div class="vehicle-picks" id="vehicle-picker">' + vehicles + '</div></section>';
+}
+function bikeIdentityFields(v) {
+  if (!APP_FULL) return '';
+  return '<h2>アヴェニスの呼び名</h2><p class="muted small">この個人版は、アヴェニス125（8BJ-EA12J、125cc、空冷、出発距離56,000km）で始まっています。?preset=avenis125 でも同じです。すでに記録がある端末では上書きしません。距離の更新はホームから行います。いま ' + fmt(v.odometerKm) + ' km。</p><label class="field">呼び名<input name="vehicleName" value="' + esc(v.name) + '"></label><div class="grid-2"><label class="field">メーカー<input name="maker" value="' + esc(v.maker) + '"></label><label class="field">車種<input name="model" value="' + esc(v.model) + '"></label></div><div class="grid-2"><label class="field">型式<input name="modelCode" value="' + esc(v.modelCode) + '"></label><label class="field">排気量<input name="displacement" value="' + esc(v.displacement) + '"></label></div><label class="field">冷却<input name="cooling" value="' + esc(v.cooling) + '"></label>';
 }
 function settingsView() {
   const v = state.vehicle;
-  return '<section class="stack"><h2>設定</h2>' + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate><h2>アヴェニスの呼び名</h2><p class="muted small">この個人版は、アヴェニス125（8BJ-EA12J、125cc、空冷、出発距離56,000km）で始まっています。?preset=avenis125 でも同じです。すでに記録がある端末では上書きしません。距離の更新はホームから行います。いま ' + fmt(v.odometerKm) + ' km。</p><label class="field">呼び名<input name="vehicleName" value="' + esc(v.name) + '"></label><div class="grid-2"><label class="field">メーカー<input name="maker" value="' + esc(v.maker) + '"></label><label class="field">車種<input name="model" value="' + esc(v.model) + '"></label></div><div class="grid-2"><label class="field">型式<input name="modelCode" value="' + esc(v.modelCode) + '"></label><label class="field">排気量<input name="displacement" value="' + esc(v.displacement) + '"></label></div><label class="field">冷却<input name="cooling" value="' + esc(v.cooling) + '"></label><h2>広告リンク（任意）</h2><p class="muted small">空欄ならAmazonは、ただの検索リンクです。楽天は、空欄でもこのアプリの楽天アフィリエイトIDが付きます。自分のIDを入れると、そちらを使います。購入リンクには、いつも「PR」と「広告」を出します。</p><label class="field">AmazonアソシエイトID<input name="amazonTag" value="' + esc(state.settings.amazonTag || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><label class="field">楽天アフィリエイトID<input name="rakutenId" value="' + esc(state.settings.rakutenId || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><div class="grid-2"><label class="field">バリューコマース sid<input name="yahooSid" value="' + esc(state.settings.yahooSid || '') + '" autocomplete="off" placeholder="空欄"></label><label class="field">バリューコマース pid<input name="yahooPid" value="' + esc(state.settings.yahooPid || '') + '" autocomplete="off" placeholder="空欄"></label></div><p class="muted small">sid と pid の両方があるときだけ、Yahoo!ショッピングの検索を ck.jp.ap.valuecommerce.com で包みます。片方だけでは普通の検索リンクです。</p><h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2>整備項目と間隔</h2><p class="muted small">初期値はアヴェニス125の取扱説明書（4,000kmごとの点検、オイルは4,000kmまたは12か月、Vベルトは20,000km）を基にした目安です。空欄にすると、その軸では管理しません。</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small">オフラインの準備を確認しています。</p><p class="muted small"><a href="./privacy.html">プライバシーポリシー</a></p><p class="muted small">ホーム画面に追加すると、アプリのように開きます。iPhoneは共有ボタンから「ホーム画面に追加」。AndroidはChromeのメニューから「ホーム画面に追加」です。記録は追加したブラウザの中に残ります。</p></section>';
+  const plan = APP_FULL ? '' : '<p class="muted small">一部の機能は、これからの有料プランで用意する予定です。</p>';
+  return '<section class="stack"><h2>設定</h2>' + plan + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + '<h2>広告リンク（任意）</h2><p class="muted small">空欄ならAmazonは、ただの検索リンクです。楽天は、空欄でもこのアプリの楽天アフィリエイトIDが付きます。自分のIDを入れると、そちらを使います。購入リンクには、いつも「PR」と「広告」を出します。</p><label class="field">AmazonアソシエイトID<input name="amazonTag" value="' + esc(state.settings.amazonTag || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><label class="field">楽天アフィリエイトID<input name="rakutenId" value="' + esc(state.settings.rakutenId || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><div class="grid-2"><label class="field">バリューコマース sid<input name="yahooSid" value="' + esc(state.settings.yahooSid || '') + '" autocomplete="off" placeholder="空欄"></label><label class="field">バリューコマース pid<input name="yahooPid" value="' + esc(state.settings.yahooPid || '') + '" autocomplete="off" placeholder="空欄"></label></div><p class="muted small">sid と pid の両方があるときだけ、Yahoo!ショッピングの検索を ck.jp.ap.valuecommerce.com で包みます。片方だけでは普通の検索リンクです。</p><h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2>整備項目と間隔</h2><p class="muted small">' + (APP_FULL ? '初期値はアヴェニス125の取扱説明書（4,000kmごとの点検、オイルは4,000kmまたは12か月、Vベルトは20,000km）を基にした目安です。空欄にすると、その軸では管理しません。' : '空欄にすると、その軸では管理しません。') + '</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small">オフラインの準備を確認しています。</p><p class="muted small"><a href="./privacy.html">プライバシーポリシー</a></p><p class="muted small">ホーム画面に追加すると、アプリのように開きます。iPhoneは共有ボタンから「ホーム画面に追加」。AndroidはChromeのメニューから「ホーム画面に追加」です。記録は追加したブラウザの中に残ります。</p></section>';
 }
 function sourceLink(label, href) {
   return '<a class="src" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
@@ -3151,7 +3207,7 @@ function mapFilterHtml() {
   const areas = knownAreas().map((name) => '<option value="' + esc(name) + '"' + (ui.mapArea === name ? ' selected' : '') + '>' + esc(name) + '</option>').join('');
   const achievedYes = ui.questAchieved === true;
   const areaValue = (ui.mapArea && ui.mapArea !== 'bounds') ? ui.mapArea : '';
-  return '<p class="map-note">この色と数字は、自分の配達記録だけから計算しています。Uberの店ごとの需要データは公開されていないので、ここには出していません。</p><h2>絞り込み</h2><div class="chips" id="map-platform">' + pChips + '</div><div class="chips" id="map-time">' + tChips + '</div><label class="field">集計する範囲<select id="map-area"><option value="bounds"' + ((ui.mapArea || 'bounds') === 'bounds' ? ' selected' : '') + '>いまの地図の範囲</option>' + areas + '</select></label><div id="demand-legend"></div><div id="area-summary" class="card stack"></div><details class="card stack"><summary>クエストを記録</summary><form id="quest-form" class="stack" novalidate><p class="muted small">期間、エリア、件数ごとの報酬、達成したかどうかを残します。達成にしたとき、いちばん高い段階の金額を範囲の合計に足します。</p><div class="grid-2"><label class="field">期間のはじめ<input type="date" name="periodStart" value="' + esc(addDays(todayISO(), -6)) + '"></label><label class="field">期間のおわり<input type="date" name="periodEnd" value="' + esc(todayISO()) + '"></label></div><label class="field">エリア<input name="area" placeholder="横須賀中央" value="' + esc(areaValue) + '"></label><div id="quest-tiers">' + questTierRow() + '</div><button type="button" class="btn block" data-action="add-quest-tier">段階を足す</button><div class="seg"><button type="button" data-action="quest-achieved" data-achieved="yes" aria-pressed="' + (achievedYes ? 'true' : 'false') + '">達成</button><button type="button" data-action="quest-achieved" data-achieved="no" aria-pressed="' + (achievedYes ? 'false' : 'true') + '">未達成</button></div><button type="submit" class="btn primary block">クエストを保存</button></form></details>';
+  return '<p class="map-note">この色と数字は、自分の配達記録だけ計算して出してます。</p><h2>絞り込み</h2><div class="chips" id="map-platform">' + pChips + '</div><div class="chips" id="map-time">' + tChips + '</div><label class="field">集計する範囲<select id="map-area"><option value="bounds"' + ((ui.mapArea || 'bounds') === 'bounds' ? ' selected' : '') + '>いまの地図の範囲</option>' + areas + '</select></label><div id="demand-legend"></div><div id="area-summary" class="card stack"></div><details class="card stack"><summary>クエストを記録</summary><form id="quest-form" class="stack" novalidate><p class="muted small">期間、エリア、件数ごとの報酬、達成したかどうかを残します。達成にしたとき、いちばん高い段階の金額を範囲の合計に足します。</p><div class="grid-2"><label class="field">期間のはじめ<input type="date" name="periodStart" value="' + esc(addDays(todayISO(), -6)) + '"></label><label class="field">期間のおわり<input type="date" name="periodEnd" value="' + esc(todayISO()) + '"></label></div><label class="field">エリア<input name="area" placeholder="' + areaPlaceholder() + '" value="' + esc(areaValue) + '"></label><div id="quest-tiers">' + questTierRow() + '</div><button type="button" class="btn block" data-action="add-quest-tier">段階を足す</button><div class="seg"><button type="button" data-action="quest-achieved" data-achieved="yes" aria-pressed="' + (achievedYes ? 'true' : 'false') + '">達成</button><button type="button" data-action="quest-achieved" data-achieved="no" aria-pressed="' + (achievedYes ? 'false' : 'true') + '">未達成</button></div><button type="submit" class="btn primary block">クエストを保存</button></form></details>';
 }
 function paintMapStats() {
   const rows = storeRows();
@@ -3218,6 +3274,7 @@ let mapObj = null;
 function bootMap() {
   const box = document.getElementById('map-box');
   if (!box) return;
+  if (!APP_FULL && ui.mapLayer === 'stores') ui.mapLayer = 'shops';
   loadLeaflet().then((L) => {
     if (!document.getElementById('map-box')) return;
     if (mapObj) {
@@ -3229,7 +3286,7 @@ function bootMap() {
     const place = weatherPlace();
     mapObj = L.map(box, { zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }).setView([place.lat, place.lon], 14, { animate: false });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapObj);
-    const layer = ui.mapLayer || 'stores';
+    const layer = ui.mapLayer || (APP_FULL ? 'stores' : 'shops');
     if (layer === 'stores') drawStores(L);
     else if (layer === 'shops') drawShops(L);
     else drawTracks(L);
@@ -3315,10 +3372,13 @@ function drawTracks(L) {
   });
 }
 function mapView() {
-  const layer = ui.mapLayer || 'stores';
-  const seg = [['stores', '自分の店'], ['shops', 'バイク店'], ['tracks', '軌跡']].map(([id, label]) => '<button type="button" data-action="map-layer" data-layer="' + id + '" aria-pressed="' + (layer === id ? 'true' : 'false') + '">' + label + '</button>').join('');
+  if (!APP_FULL && ui.mapLayer === 'stores') ui.mapLayer = 'shops';
+  const layer = ui.mapLayer || (APP_FULL ? 'stores' : 'shops');
+  const layers = APP_FULL ? [['stores', '自分の店'], ['shops', 'バイク店'], ['tracks', '軌跡']] : [['shops', 'バイク店'], ['tracks', '軌跡']];
+  const seg = layers.map(([id, label]) => '<button type="button" data-action="map-layer" data-layer="' + id + '" aria-pressed="' + (layer === id ? 'true' : 'false') + '">' + label + '</button>').join('');
   const filters = layer === 'stores' ? mapFilterHtml() : '';
-  return '<section class="stack" id="map-screen"><h2>地図</h2><div class="seg">' + seg + '</div>' + filters + '<div id="map-box"></div><p class="muted small">地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>。開いたときだけ読み、タイルはおよそ160枚まで端末に残します。</p><div id="map-panel" class="stack"></div></section>';
+  const centerNote = (!APP_FULL && !hasSavedWeatherPlace()) ? '<p class="muted small">地図の中心は、仮の東京です。天気の地域を位置で決めると、自分の場所に寄せられます。</p>' : '';
+  return '<section class="stack" id="map-screen"><h2>地図</h2>' + centerNote + '<div class="seg">' + seg + '</div>' + filters + '<div id="map-box"></div><p class="muted small">地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>。開いたときだけ読み、タイルはおよそ160枚まで端末に残します。</p><div id="map-panel" class="stack"></div></section>';
 }
 async function loadShops() {
   const place = weatherPlace();
@@ -3352,7 +3412,7 @@ function view() {
   if (ui.tab === 'map') return mapView();
   if (ui.tab === 'stats') return statsView();
   if (ui.tab === 'books') return booksView();
-  if (ui.tab === 'fault') return faultView();
+  if (ui.tab === 'fault') return APP_FULL ? faultView() : homeView();
   if (ui.tab === 'guide') return guideView();
   if (ui.tab === 'gear') return gearView();
   return settingsView();
@@ -3419,14 +3479,16 @@ function readAndSaveSettings(quiet) {
   const soonKm = parseZeroInt(form.soonKm.value, 50000);
   const soonDays = parseZeroInt(form.soonDays.value, 3650);
   if (Number.isNaN(soonKm) || Number.isNaN(soonDays)) return '「まもなく」の数字を確認してください';
-  const name = form.vehicleName.value.trim();
-  if (!name || !form.modelCode.value.trim()) return '呼び名と型式を入れてください';
-  state.vehicle.name = name;
-  state.vehicle.maker = form.maker.value.trim();
-  state.vehicle.model = form.model.value.trim();
-  state.vehicle.modelCode = form.modelCode.value.trim();
-  state.vehicle.displacement = form.displacement.value.trim();
-  state.vehicle.cooling = form.cooling.value.trim();
+  if (form.vehicleName && form.modelCode) {
+    const name = form.vehicleName.value.trim();
+    if (!name || !form.modelCode.value.trim()) return '呼び名と型式を入れてください';
+    state.vehicle.name = name;
+    state.vehicle.maker = form.maker.value.trim();
+    state.vehicle.model = form.model.value.trim();
+    state.vehicle.modelCode = form.modelCode.value.trim();
+    state.vehicle.displacement = form.displacement.value.trim();
+    state.vehicle.cooling = form.cooling.value.trim();
+  }
   state.settings.soonKm = soonKm;
   state.settings.soonDays = soonDays;
   state.settings.amazonTag = form.amazonTag.value.trim();
@@ -3877,7 +3939,7 @@ async function onClick(e) {
     if (!openSession()) { toast('先に稼働を開始してください'); return; }
     const session = openSession();
     modalResolve = null;
-    openModal('<div class="sheet" role="dialog" aria-modal="true"><h2>配達1件</h2><label class="field">金額（チップを除く）<input id="q-amount" inputmode="numeric" data-focus></label><label class="field">チップ（空欄なら0）<input id="q-tip" inputmode="numeric"></label><label class="field">配達アプリ<select id="q-app">' + appChoices('uber') + '</select></label><label class="field" id="q-app-name-wrap" hidden>アプリ名<input id="q-app-name"></label><label class="field">店名（任意）<input id="q-store"></label><label class="field">エリア（任意）<input id="quick-area" value="' + esc(session.area || '') + '" placeholder="横須賀中央"></label><div class="chips">' + areaChips() + '</div><button type="button" class="btn primary block" data-action="save-quick">この1件を保存</button><button type="button" class="btn ghost block" data-action="modal-cancel">やめる</button></div>');
+    openModal('<div class="sheet" role="dialog" aria-modal="true"><h2>配達1件</h2><label class="field">金額（チップを除く）<input id="q-amount" inputmode="numeric" data-focus></label><label class="field">チップ（空欄なら0）<input id="q-tip" inputmode="numeric"></label><label class="field">配達アプリ<select id="q-app">' + appChoices('uber') + '</select></label><label class="field" id="q-app-name-wrap" hidden>アプリ名<input id="q-app-name"></label><label class="field">店名（任意）<input id="q-store"></label><label class="field">エリア（任意）<input id="quick-area" value="' + esc(session.area || '') + '" placeholder="' + areaPlaceholder() + '"></label><div class="chips">' + areaChips() + '</div><button type="button" class="btn primary block" data-action="save-quick">この1件を保存</button><button type="button" class="btn ghost block" data-action="modal-cancel">やめる</button></div>');
     return;
   }
   if (action === 'save-quick') {
@@ -3956,7 +4018,7 @@ async function onClick(e) {
       if (state.settings.weatherArea) state.settings.weatherArea.manual = false;
       save();
       refreshWeather(true).catch(() => toast('天気を取れませんでした。最後のデータを出します'));
-    }, () => toast('位置情報を使えません。横須賀の天気を表示します'));
+    }, () => toast(APP_FULL ? '位置情報を使えません。横須賀の天気を表示します' : '位置情報を使えません。下の一覧から地域を選んでください'));
     return;
   }
   if (action === 'weather-refresh') {

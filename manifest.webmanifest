@@ -1,7 +1,7 @@
 {
   "name": "Delivenue Keeper",
   "short_name": "Keeper",
-  "description": "Delivenue Keeper。整備、配達、故障コードを、この端末の中だけに記録します。",
+  "description": "Delivenue Keeper。整備、配達、経費を、この端末の中だけに記録します。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
