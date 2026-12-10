@@ -23,9 +23,8 @@
     var settings = raw ? (JSON.parse(raw).settings || {}) : {};
     var theme = settings.theme || 'system';
     var color = settings.colorTheme || 'orange';
-    var colors = { orange: ['#fff4ec', '#1a120e'], mint: ['#f2fbf6', '#0e1714'], sky: ['#f3f8fd', '#0d1520'], navy: ['#f7f4ea', '#0e1526'] };
+    var colors = { orange: ['#fff4ec', '#0e1526'], mint: ['#f2fbf6', '#0e1714'], sky: ['#f3f8fd', '#0d1520'], navy: ['#f7f4ea', '#0e1526'] };
     if (document.documentElement.getAttribute('data-app') === 'full') {
-      colors.orange = ['#fff4ec', '#0e1526'];
       colors.mono = ['#f6f6f4', '#121212'];
       colors.pink = ['#fff5f8', '#1a1014'];
     }
@@ -107,27 +106,27 @@
   --line: #5a3342; --field: #221218; --nav: rgba(26, 16, 20, 0.96); --theme-color: #1a1014; --none-bg: #2e1a22;
   --accent: #ff8fb8; --accent-ink: #2a1020; --pop: #ff8fb8; --odo: #ff8fb8;
 }
-:root[data-app="full"] .theme-swatch { font-size: 13px; line-height: 1.25; text-align: center; }
-:root[data-app="full"] .theme-swatch .pair { display: flex; flex-direction: column; align-items: center; }
-:root[data-app="full"] .theme-swatch .pair span { white-space: nowrap; }
-:root[data-app="full"][data-color="orange"] {
+.theme-swatch { font-size: 13px; line-height: 1.25; text-align: center; }
+.theme-swatch .pair { display: flex; flex-direction: column; align-items: center; }
+.theme-swatch .pair span { white-space: nowrap; }
+:root[data-color="orange"] {
   --accent: #1b2a4a; --accent-ink: #ff9f1a; --pop: #1b2a4a; --odo: #1b2a4a;
 }
-:root[data-app="full"][data-color="orange"][data-theme="dark"] {
+:root[data-color="orange"][data-theme="dark"] {
   --bg: #0e1526; --bg-2: #090e18; --card: #182338; --text: #f7f4ea; --muted: #d5d0c4;
   --line: #2c3b56; --field: #121a2b; --nav: rgba(14, 21, 38, 0.96); --theme-color: #0e1526;
   --accent: #ff9f1a; --accent-ink: #1b2a4a; --pop: #ff9f1a; --odo: #ff9f1a; --none-bg: #182338;
 }
-:root[data-app="full"][data-color="mint"] {
+:root[data-color="mint"] {
   --accent: #05382c; --accent-ink: #ff7d6e; --pop: #05382c; --odo: #05382c;
 }
-:root[data-app="full"][data-color="mint"][data-theme="dark"] {
+:root[data-color="mint"][data-theme="dark"] {
   --accent: #ff7d6e; --accent-ink: #05382c; --pop: #ff7d6e; --odo: #ff7d6e;
 }
-:root[data-app="full"][data-color="sky"] {
+:root[data-color="sky"] {
   --accent: #063a70; --accent-ink: #ff9f1a; --pop: #063a70; --odo: #063a70;
 }
-:root[data-app="full"][data-color="sky"][data-theme="dark"] {
+:root[data-color="sky"][data-theme="dark"] {
   --accent: #ff9f1a; --accent-ink: #063a70; --pop: #ff9f1a; --odo: #ff9f1a;
 }
 :root[data-app="full"][data-color="pink"] {
@@ -501,7 +500,12 @@ const AVENIS_ICONS = [
   ['avenis-plain', '"Avenis" Ver.', '../icons/avenis-plain-192.png']
 ];
 const PLUS_ICONS = APP_ICONS.concat(AVENIS_ICONS);
-const COLOR_THEMES = [['orange', 'オレンジ', '#e25b12'], ['mint', 'ミント', '#0e7a58'], ['sky', 'スカイブルー', '#0b6cb8'], ['navy', 'ネイビー×イエロー', '#1b2a4a']];
+const COLOR_THEMES = [
+  ['orange', 'オレンジ×ネイビー', '#e25b12', '#1b2a4a'],
+  ['mint', 'ミント×コーラル', '#0e7a58', '#ff7d6e'],
+  ['sky', 'スカイ×オレンジ', '#0b6cb8', '#ff9f1a'],
+  ['navy', 'ネイビー×イエロー', '#1b2a4a', '#ffe566']
+];
 const PLUS_THEMES = [
   ['orange', 'オレンジ×ネイビー', '#e25b12', '#1b2a4a'],
   ['mint', 'ミント×コーラル', '#0e7a58', '#ff7d6e'],
@@ -1082,8 +1086,7 @@ function logoMark(id) {
 }
 function vehicleBadge(id, large) {
   const v = vehicleById(id);
-  const art = APP_FULL ? logoMark(id) : vehicleSvg(id);
-  return '<span class="pop-badge' + (APP_FULL ? ' logo-mark' : '') + (large ? ' lg' : '') + '" title="' + esc(v.name) + '">' + art + '</span>';
+  return '<span class="pop-badge logo-mark' + (large ? ' lg' : '') + '" title="' + esc(v.name) + '">' + logoMark(id) + '</span>';
 }
 function vehiclePickHtml(selected, action) {
   return '<div class="vehicle-picks">' + selectableVehicles().map((id) => {
@@ -2894,8 +2897,8 @@ function appearanceHtml() {
   const color = activeColorId();
   const mode = state.settings.theme || 'system';
   const swatches = themeChoices().map(([id, label, hex, hex2]) => {
-    const dot = hex2 && plusEnabled() ? 'linear-gradient(135deg,' + hex + ' 50%,' + hex2 + ' 50%)' : hex;
-    const name = hex2 && plusEnabled() ? '<span class="pair"><span>' + esc(label).replace('×', '×</span><span>') + '</span></span>' : esc(label);
+    const dot = hex2 ? 'linear-gradient(135deg,' + hex + ' 50%,' + hex2 + ' 50%)' : hex;
+    const name = hex2 ? '<span class="pair"><span>' + esc(label).replace('×', '×</span><span>') + '</span></span>' : esc(label);
     return '<button type="button" class="theme-swatch' + (id === color ? ' on' : '') + '" data-action="set-color" data-color="' + id + '" aria-pressed="' + (id === color ? 'true' : 'false') + '"><span class="swatch-dot" style="background:' + dot + '"></span>' + name + '</button>';
   }).join('');
   const modes = [['light', 'ライト'], ['dark', 'ダーク'], ['system', '自動']].map(([id, label]) => '<button type="button" data-action="set-theme" data-theme="' + id + '" aria-pressed="' + (mode === id ? 'true' : 'false') + '">' + label + '</button>').join('');
