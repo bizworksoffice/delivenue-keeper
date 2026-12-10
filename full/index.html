@@ -308,6 +308,30 @@ h3 { font-size: 17px; margin: 0; }
 .net-num { font-size: 40px; line-height: 1.1; }
 .net-num.neg { color: var(--over); }
 .banner { background: var(--soon-bg); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.bell-btn { position: relative; min-width: 44px; padding: 8px 10px; }
+.bell-btn svg { width: 22px; height: 22px; display: block; }
+.ann-count { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; background: #c5362b; color: #fff; font-size: 11px; line-height: 18px; font-weight: 800; }
+.ann-chip { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 800; line-height: 1.4; }
+.ann-chip[data-cat="仕様追加"] { background: #e7f6ee; color: #0b5c3b; }
+.ann-chip[data-cat="仕様変更"] { background: #fff1d6; color: #8a4b08; }
+.ann-chip[data-cat="修正"] { background: #e7f1fb; color: #0b4f86; }
+.ann-chip[data-cat="日程"] { background: #fff6d0; color: #6b4e00; }
+.ann-chip[data-cat="セキュリティ"] { background: #fde8ee; color: #9f1239; }
+.ann-chip[data-cat="メンテナンス"] { background: #e8eef8; color: #1b2a4a; }
+:root[data-theme="dark"] .ann-chip[data-cat="仕様追加"] { background: #173226; color: #9ee0bc; }
+:root[data-theme="dark"] .ann-chip[data-cat="仕様変更"] { background: #3a2c14; color: #ffd089; }
+:root[data-theme="dark"] .ann-chip[data-cat="修正"] { background: #162536; color: #b9d7f5; }
+:root[data-theme="dark"] .ann-chip[data-cat="日程"] { background: #3a3214; color: #ffe566; }
+:root[data-theme="dark"] .ann-chip[data-cat="セキュリティ"] { background: #3a1e28; color: #ffb4c8; }
+:root[data-theme="dark"] .ann-chip[data-cat="メンテナンス"] { background: #182338; color: #d5dcea; }
+.ann-banner .ann-meta, .ann-row .ann-meta { display: flex; align-items: center; gap: 8px; }
+.ann-sheet { gap: 12px; }
+.ann-sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ann-sheet-head h2 { margin: 0; }
+.ann-list { display: flex; flex-direction: column; gap: 8px; }
+.ann-row { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 10px 12px; }
+.ann-toggle { width: 100%; border: 0; background: transparent; color: inherit; text-align: left; padding: 0; font: inherit; font-weight: 800; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.ann-body { margin: 8px 0 0; white-space: pre-wrap; }
 .banner p { margin: 0; }
 .form-error { color: var(--over); font-weight: 700; margin: 0; }
 .pr-box { border: 1px dashed var(--line); border-radius: 12px; padding: 10px; background: var(--bg); }
@@ -1172,11 +1196,85 @@ function applyBrand() {
   manifestUrl = URL.createObjectURL(blob);
   if (link) link.href = manifestUrl;
 }
+const ANN_CACHE_KEY = 'delivenue-announcements-cache';
+const ANN_READ_KEY = 'delivenue-announcements-read';
+const ANN_DISMISS_KEY = 'delivenue-announcements-dismissed';
+let announcements = [];
+function annIdSet(key) {
+  try {
+    const list = JSON.parse(localStorage.getItem(key) || '[]');
+    return new Set(Array.isArray(list) ? list.map(String) : []);
+  } catch (e) { return new Set(); }
+}
+function annSaveSet(key, set) { localStorage.setItem(key, JSON.stringify(Array.from(set))); }
+function annDateLabel(iso) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if (!match) return iso || '';
+  return Number(match[1]) + '年' + Number(match[2]) + '月' + Number(match[3]) + '日';
+}
+function normalizeAnnouncements(data) {
+  const list = Array.isArray(data) ? data : [];
+  return list.map((item) => ({
+    id: String(item && item.id || '').trim(),
+    date: String(item && item.date || ''),
+    category: String(item && item.category || ''),
+    title: String(item && item.title || ''),
+    body: String(item && item.body || ''),
+    important: !!(item && item.important === true),
+    until: item && item.until ? String(item.until) : ''
+  })).filter((item) => item.id && item.title).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.id < b.id ? 1 : -1)));
+}
+function announcementsUrl() { return (APP_FULL ? '../' : './') + 'announcements.json'; }
+function unreadAnnouncements() {
+  const read = annIdSet(ANN_READ_KEY);
+  return announcements.filter((item) => !read.has(item.id));
+}
+function annShowsBanner(item) {
+  if (annIdSet(ANN_DISMISS_KEY).has(item.id)) return false;
+  const unread = !annIdSet(ANN_READ_KEY).has(item.id);
+  const scheduled = !!(item.until && item.until >= todayISO());
+  return (item.important && unread) || scheduled;
+}
+function annChip(category) { return '<span class="ann-chip" data-cat="' + esc(category) + '">' + esc(category) + '</span>'; }
+function annBanner() {
+  return announcements.filter(annShowsBanner).map((item) => '<section class="banner ann-banner"><div class="ann-meta">' + annChip(item.category) + '<span class="muted small">' + esc(annDateLabel(item.date)) + '</span></div><p><strong>' + esc(item.title) + '</strong></p><p class="ann-body">' + esc(item.body) + '</p><button type="button" class="btn small" data-action="ann-dismiss" data-id="' + esc(item.id) + '">閉じる</button></section>').join('');
+}
+function annBell() {
+  const n = unreadAnnouncements().length;
+  const badge = n ? '<span class="ann-count">' + (n > 9 ? '9+' : String(n)) + '</span>' : '';
+  return '<button type="button" class="btn small bell-btn" data-action="announcements" aria-label="お知らせ">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.2 2.2 0 0 0 2.15-1.6h-4.3A2.2 2.2 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.2-6.75V3.5a1.8 1.8 0 0 0-3.6 0v.75A7 7 0 0 0 5 11v5L3.2 18.2V19h17.6v-.8L19 16z"/></svg>' + badge + '</button>';
+}
+function showAnnouncements() {
+  const openId = ui.annOpenId || '';
+  const rows = announcements.map((item) => {
+    const open = item.id === openId;
+    const body = open ? '<p class="ann-body">' + esc(item.body) + '</p>' : '';
+    return '<article class="ann-row"><button type="button" class="ann-toggle" data-action="ann-toggle" data-id="' + esc(item.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '"><span class="ann-meta">' + annChip(item.category) + '<span class="muted small">' + esc(annDateLabel(item.date)) + '</span></span><span>' + esc(item.title) + '</span></button>' + body + '</article>';
+  }).join('');
+  const empty = rows ? '' : '<p class="muted">お知らせは、まだありません。</p>';
+  openModal('<div class="sheet ann-sheet" role="dialog" aria-modal="true" aria-label="お知らせ"><div class="ann-sheet-head"><h2>お知らせ</h2><button type="button" class="btn small" data-action="ann-read-all">すべて既読</button></div><div class="ann-list">' + rows + empty + '</div></div>');
+}
+async function refreshAnnouncements() {
+  let next = announcements;
+  try {
+    const res = await fetch(announcementsUrl(), { cache: 'no-cache' });
+    if (!res.ok) throw new Error('announcements');
+    const data = await res.json();
+    localStorage.setItem(ANN_CACHE_KEY, JSON.stringify(data));
+    next = normalizeAnnouncements(data);
+  } catch (e) {
+    try { next = normalizeAnnouncements(JSON.parse(localStorage.getItem(ANN_CACHE_KEY) || '[]')); }
+    catch (err) { next = announcements; }
+  }
+  const changed = JSON.stringify(next) !== JSON.stringify(announcements);
+  announcements = next;
+  if (changed) render();
+}
 function header() {
   const id = activeVehicleId();
   const pattern = activeIcon();
   const settingsOn = ui.tab === 'settings' ? ' aria-current="page"' : '';
-  return '<header class="head"><div class="brand"><img class="app-mark" alt="" src="' + pattern[2] + '">' + vehicleBadge(id) + '<div class="brand-text"><p class="kicker">' + esc(vehicleById(id).name) + '</p><h1>Delivenue Keeper</h1></div></div><div class="head-actions"><button type="button" class="btn small" data-action="theme" aria-label="表示の明るさを切り替え">' + themeLabel() + '</button><button type="button" class="btn small" data-action="tab" data-tab="settings"' + settingsOn + '>設定</button></div></header>';
+  return '<header class="head"><div class="brand"><img class="app-mark" alt="" src="' + pattern[2] + '">' + vehicleBadge(id) + '<div class="brand-text"><p class="kicker">' + esc(vehicleById(id).name) + '</p><h1>Delivenue Keeper</h1></div></div><div class="head-actions">' + annBell() + '<button type="button" class="btn small" data-action="theme" aria-label="表示の明るさを切り替え">' + themeLabel() + '</button><button type="button" class="btn small" data-action="tab" data-tab="settings"' + settingsOn + '>設定</button></div></header>';
 }
 function nav() {
   const dueN = hasScooter() ? state.items.filter((item) => item.enabled && dueFor(item).status === 'over').length : 0;
@@ -2287,7 +2385,7 @@ function homeView() {
     return '<section class="stack anchor" id="due-' + k + '"><h2>' + titles[k] + '</h2>' + intro + cards + '</section>';
   }).join('');
   const scooterHome = hasScooter() ? '<section class="card">' + (APP_FULL ? '<p class="kicker">' + esc(v.displacement) + ' · ' + esc(v.cooling) + ' · ' + esc(fmtDateLong(todayISO())) + '</p>' : '<p class="kicker">' + esc(fmtDateLong(todayISO())) + '</p>') + '<p class="muted small">いまの走行距離</p><p class="odo-num"><span id="odo-value">' + fmt(v.odometerKm) + '</span><span class="unit">km</span></p><button type="button" class="btn block" data-action="open-odo">距離を更新</button></section><div class="quick no-print"><button type="button" class="btn primary" data-action="tab" data-tab="maint">整備を記録</button><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + monthCard + '<div class="chips">' + pills + '</div><div id="due-list" class="stack">' + sections + '</div>' : '<div class="quick no-print"><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + (hasMotor() ? '<p class="muted small">' + (APP_FULL ? '燃料は配達の画面から記録できます。整備の間隔と故障コードは、スクーター/バイクを選ぶと出ます。' : '燃料は配達の画面から記録できます。整備の間隔は、スクーター/バイクを選ぶと出ます。') + '</p>' : '<p class="muted small">自転車と徒歩では、整備と燃料の欄は出しません。</p>') + monthCard;
-  return timerCard() + weatherCard() + welcome + backup + scooterHome + '<p class="muted small">データはこの端末のブラウザだけに保存されます。サーバーには送りません。<a href="../privacy.html">プライバシーポリシー</a></p>';
+  return annBanner() + timerCard() + weatherCard() + welcome + backup + scooterHome + '<p class="muted small">データはこの端末のブラウザだけに保存されます。サーバーには送りません。<a href="../privacy.html">プライバシーポリシー</a></p>';
 }
 function maintOptions(selectedId, snapshot) {
   const items = state.items.filter((i) => i.enabled || i.id === selectedId);
@@ -3774,6 +3872,32 @@ async function onClick(e) {
     if (tab === 'delivery' && ui.tab !== 'delivery') ui.deliveryPane = 'form';
     setTab(tab); return;
   }
+  if (action === 'announcements') { showAnnouncements(); return; }
+  if (action === 'ann-toggle') {
+    const id = btn.dataset.id || '';
+    ui.annOpenId = ui.annOpenId === id ? '' : id;
+    if (id) {
+      const read = annIdSet(ANN_READ_KEY);
+      read.add(id);
+      annSaveSet(ANN_READ_KEY, read);
+    }
+    render();
+    showAnnouncements();
+    return;
+  }
+  if (action === 'ann-read-all') {
+    annSaveSet(ANN_READ_KEY, new Set(announcements.map((item) => item.id)));
+    render();
+    showAnnouncements();
+    return;
+  }
+  if (action === 'ann-dismiss') {
+    const dismissed = annIdSet(ANN_DISMISS_KEY);
+    if (btn.dataset.id) dismissed.add(btn.dataset.id);
+    annSaveSet(ANN_DISMISS_KEY, dismissed);
+    render();
+    return;
+  }
   if (action === 'theme') {
     if (!(await commitSettings())) return;
     const order = ['system', 'dark', 'light'];
@@ -4400,6 +4524,9 @@ function init() {
   if (['home', 'maint', 'delivery', 'map', 'stats', 'books', 'fault', 'guide', 'gear', 'settings'].includes(hash) && allowTab(hash)) ui.tab = hash;
   applyTheme();
   render({ top: true });
+  refreshAnnouncements();
+  window.addEventListener('focus', () => { refreshAnnouncements(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshAnnouncements(); });
   document.addEventListener('click', (e) => onClick(e).catch(() => toast('操作に失敗しました')));
   document.addEventListener('submit', (e) => onSubmit(e).catch(() => toast('保存に失敗しました')));
   document.addEventListener('change', onChange);

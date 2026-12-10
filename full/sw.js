@@ -1,5 +1,5 @@
 /* Delivenue Keeperのオフライン用。アプリのファイルと、レシート読み取りで使うCDNだけを保存する。 */
-const CACHE = 'avenis-techou-full-v28';
+const CACHE = 'avenis-techou-full-v29';
 const TILE_CACHE = 'delivenue-full-tiles-v1';
 const TILE_CAP = 160;
 const ASSETS = [
@@ -141,6 +141,21 @@ self.addEventListener('fetch', (event) => {
   const upstream = ocrUpstream(url);
   if (upstream) {
     event.respondWith(networkFirst(req, upstream));
+    return;
+  }
+  if (url.origin === self.location.origin && url.pathname.endsWith('/announcements.json')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const fresh = await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+        if (fresh && fresh.ok) await cache.put(req, fresh.clone());
+        return fresh;
+      } catch (err) {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        throw err;
+      }
+    })());
     return;
   }
   if (url.origin !== self.location.origin) return;
