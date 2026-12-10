@@ -27,6 +27,9 @@
     if (document.documentElement.getAttribute('data-app') === 'full') {
       colors.mono = ['#f6f6f4', '#121212'];
       colors.pink = ['#fff5f8', '#1a1014'];
+      var unlocked = false;
+      try { unlocked = localStorage.getItem('delivenue-full-unlock') === '1'; } catch (err) {}
+      if (!unlocked) document.documentElement.setAttribute('data-locked', '1');
     }
     if (!colors[color]) color = 'orange';
     document.documentElement.setAttribute('data-color', color);
@@ -477,6 +480,24 @@ button.code-row {
 }
 button.code-row em { font-style: normal; white-space: nowrap; font-size: 12px; }
 button.code-row strong { font-variant-numeric: tabular-nums; }
+#full-lock { display: none; }
+html[data-locked] #app,
+html[data-locked] #toast,
+html[data-locked] #modal { display: none !important; }
+html[data-locked] #full-lock {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg, #fff4ec);
+  color: var(--text, #1c120c);
+}
+.full-lock-card { width: min(420px, 100%); background: var(--card, #fff); border: 1px solid var(--line, #f0d2bc); border-radius: 16px; padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+.full-lock-card h1 { font-size: 22px; line-height: 1.3; margin: 0; }
+.full-lock-error { color: var(--over, #9f1d1d); margin: 0; }
 @media print {
   .tabbar, .head-actions, .no-print { display: none !important; }
   #app { max-width: none; padding: 0; background: #fff; color: #000; }
@@ -484,12 +505,24 @@ button.code-row strong { font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
+<div id="full-lock">
+  <form class="full-lock-card" id="full-lock-form">
+    <h1>フル版は鍵がかかっています</h1>
+    <p class="muted">合言葉を入れると、この端末では次からそのまま開きます。</p>
+    <label class="field">合言葉<input id="full-lock-password" type="password" autocomplete="current-password" enterkeyhint="go"></label>
+    <p id="full-lock-error" class="full-lock-error" hidden>合言葉が違います</p>
+    <button type="submit" class="btn primary block">解除</button>
+  </form>
+</div>
 <div id="app"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="modal" hidden></div>
 <noscript><p>Delivenue KeeperはJavaScriptが必要です。</p></noscript>
 <script>
 const APP_FULL = document.documentElement.dataset.app === 'full';
+// 合言葉そのものは置かず、SHA-256の十六進だけを比べます。ブラウザの中だけで行う抑止であり、本当の認証ではありません。
+const FULL_UNLOCK_HASH = '498bce75bf410fccf13f0df6b84129f0be388ca3dc0e33981b71f32ec8e414dc';
+const FULL_UNLOCK_KEY = 'delivenue-full-unlock';
 const KEY = 'avenis-techou-v1';
 const AFFILIATE = { AMAZON_ASSOCIATE_TAG: '', RAKUTEN_AFFILIATE_ID: '5aa326ed.58304fba.5aa326ef.c55ad926', VALUECOMMERCE_SID: '', VALUECOMMERCE_PID: '' };
 const BLUE_EXPENSES = ['租税公課', '荷造運賃', '水道光熱費', '旅費交通費', '通信費', '広告宣伝費', '接待交際費', '損害保険料', '修繕費', '消耗品費', '減価償却費', '福利厚生費', '給料賃金', '外注工賃', '利子割引料', '地代家賃', '貸倒金', '雑費'];
@@ -3016,7 +3049,8 @@ function bikeIdentityFields(v) {
 function settingsView() {
   const v = state.vehicle;
   const plan = APP_FULL ? '' : '<p class="muted small">一部の機能は、これからの有料プランで用意する予定です。</p>';
-  return '<section class="stack"><h2>設定</h2>' + plan + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + '<h2>広告リンク（任意）</h2><p class="muted small">空欄ならAmazonは、ただの検索リンクです。楽天は、空欄でもこのアプリの楽天アフィリエイトIDが付きます。自分のIDを入れると、そちらを使います。購入リンクには、いつも「PR」と「広告」を出します。</p><label class="field">AmazonアソシエイトID<input name="amazonTag" value="' + esc(state.settings.amazonTag || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><label class="field">楽天アフィリエイトID<input name="rakutenId" value="' + esc(state.settings.rakutenId || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><div class="grid-2"><label class="field">バリューコマース sid<input name="yahooSid" value="' + esc(state.settings.yahooSid || '') + '" autocomplete="off" placeholder="空欄"></label><label class="field">バリューコマース pid<input name="yahooPid" value="' + esc(state.settings.yahooPid || '') + '" autocomplete="off" placeholder="空欄"></label></div><p class="muted small">sid と pid の両方があるときだけ、Yahoo!ショッピングの検索を ck.jp.ap.valuecommerce.com で包みます。片方だけでは普通の検索リンクです。</p><h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2>整備項目と間隔</h2><p class="muted small">' + (APP_FULL ? '初期値はアヴェニス125の取扱説明書（4,000kmごとの点検、オイルは4,000kmまたは12か月、Vベルトは20,000km）を基にした目安です。空欄にすると、その軸では管理しません。' : '空欄にすると、その軸では管理しません。') + '</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small">オフラインの準備を確認しています。</p><p class="muted small"><a href="../privacy.html">プライバシーポリシー</a></p><p class="muted small">ホーム画面に追加すると、アプリのように開きます。iPhoneは共有ボタンから「ホーム画面に追加」。AndroidはChromeのメニューから「ホーム画面に追加」です。記録は追加したブラウザの中に残ります。</p></section>';
+  const lock = APP_FULL ? '<button type="button" class="btn small" data-action="full-lock">ロック</button>' : '';
+  return '<section class="stack"><h2>設定</h2>' + plan + lock + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + '<h2>広告リンク（任意）</h2><p class="muted small">空欄ならAmazonは、ただの検索リンクです。楽天は、空欄でもこのアプリの楽天アフィリエイトIDが付きます。自分のIDを入れると、そちらを使います。購入リンクには、いつも「PR」と「広告」を出します。</p><label class="field">AmazonアソシエイトID<input name="amazonTag" value="' + esc(state.settings.amazonTag || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><label class="field">楽天アフィリエイトID<input name="rakutenId" value="' + esc(state.settings.rakutenId || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><div class="grid-2"><label class="field">バリューコマース sid<input name="yahooSid" value="' + esc(state.settings.yahooSid || '') + '" autocomplete="off" placeholder="空欄"></label><label class="field">バリューコマース pid<input name="yahooPid" value="' + esc(state.settings.yahooPid || '') + '" autocomplete="off" placeholder="空欄"></label></div><p class="muted small">sid と pid の両方があるときだけ、Yahoo!ショッピングの検索を ck.jp.ap.valuecommerce.com で包みます。片方だけでは普通の検索リンクです。</p><h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2>整備項目と間隔</h2><p class="muted small">' + (APP_FULL ? '初期値はアヴェニス125の取扱説明書（4,000kmごとの点検、オイルは4,000kmまたは12か月、Vベルトは20,000km）を基にした目安です。空欄にすると、その軸では管理しません。' : '空欄にすると、その軸では管理しません。') + '</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small">オフラインの準備を確認しています。</p><p class="muted small"><a href="../privacy.html">プライバシーポリシー</a></p><p class="muted small">ホーム画面に追加すると、アプリのように開きます。iPhoneは共有ボタンから「ホーム画面に追加」。AndroidはChromeのメニューから「ホーム画面に追加」です。記録は追加したブラウザの中に残ります。</p></section>';
 }
 function sourceLink(label, href) {
   return '<a class="src" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
@@ -3872,6 +3906,16 @@ async function onClick(e) {
     if (tab === 'delivery' && ui.tab !== 'delivery') ui.deliveryPane = 'form';
     setTab(tab); return;
   }
+  if (action === 'full-lock') {
+    if (!APP_FULL) return;
+    try { localStorage.removeItem(FULL_UNLOCK_KEY); } catch (err) {}
+    document.documentElement.setAttribute('data-locked', '1');
+    const input = document.getElementById('full-lock-password');
+    const err = document.getElementById('full-lock-error');
+    if (input) input.value = '';
+    if (err) err.hidden = true;
+    return;
+  }
   if (action === 'announcements') { showAnnouncements(); return; }
   if (action === 'ann-toggle') {
     const id = btn.dataset.id || '';
@@ -4527,6 +4571,25 @@ function init() {
   refreshAnnouncements();
   window.addEventListener('focus', () => { refreshAnnouncements(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshAnnouncements(); });
+  const lockForm = document.getElementById('full-lock-form');
+  if (lockForm) lockForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!APP_FULL || !crypto.subtle) return;
+    const input = document.getElementById('full-lock-password');
+    const err = document.getElementById('full-lock-error');
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(input.value)).then((buf) => {
+      const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      if (hex !== FULL_UNLOCK_HASH) {
+        if (err) err.hidden = false;
+        input.focus();
+        return;
+      }
+      try { localStorage.setItem(FULL_UNLOCK_KEY, '1'); } catch (saveErr) {}
+      document.documentElement.removeAttribute('data-locked');
+      if (err) err.hidden = true;
+      input.value = '';
+    }).catch(() => { if (err) err.hidden = false; });
+  });
   document.addEventListener('click', (e) => onClick(e).catch(() => toast('操作に失敗しました')));
   document.addEventListener('submit', (e) => onSubmit(e).catch(() => toast('保存に失敗しました')));
   document.addEventListener('change', onChange);
