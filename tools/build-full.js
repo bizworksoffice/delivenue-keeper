@@ -39,7 +39,7 @@ const manifest = {
 fs.writeFileSync(path.join(outDir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2) + '\n');
 
 let sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-sw = sw.replace("const CACHE = 'avenis-techou-v23';", "const CACHE = 'avenis-techou-full-v23';");
+sw = sw.replace("const CACHE = 'avenis-techou-v27';", "const CACHE = 'avenis-techou-full-v27';");
 sw = sw.replace("const TILE_CACHE = 'delivenue-tiles-v1';", "const TILE_CACHE = 'delivenue-full-tiles-v1';");
 sw = sw.replace(
   `      await Promise.all(keys.filter((key) => {
@@ -62,7 +62,7 @@ sw = sw.replace(/const ASSETS = \[([\s\S]*?)\];/, (block, body) => {
   });
   return 'const ASSETS = [' + lines.join('\n') + '];';
 });
-if (!sw.includes("const CACHE = 'avenis-techou-full-v23';")) throw new Error('full cache name missing');
+if (!sw.includes("const CACHE = 'avenis-techou-full-v27';")) throw new Error('full cache name missing');
 if (sw.includes("/full/') >= 0")) throw new Error('full SW still ignores its own path');
 fs.writeFileSync(path.join(outDir, 'sw.js'), sw);
 console.log('wrote full/index.html, full/sw.js, full/manifest.webmanifest');
