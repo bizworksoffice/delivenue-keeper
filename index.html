@@ -459,8 +459,11 @@ const VEHICLES = [
   { id: 'minicar', name: 'ミニカー', motor: true, hidden: true }
 ];
 const APP_ICONS = [['delivenue', '黒', './icons/delivenue-192.png'], ['delivenue-light', '白', './icons/delivenue-light-192.png']];
-const AVENIS_ICON = ['avenis', 'アヴェニス', './icons/avenis-192.png'];
-const PLUS_ICONS = APP_ICONS.concat([AVENIS_ICON]);
+const AVENIS_ICONS = [
+  ['avenis-box', 'アヴェニス（ボックスあり）', './icons/avenis-box-192.png'],
+  ['avenis-plain', 'アヴェニス（ボックスなし）', './icons/avenis-plain-192.png']
+];
+const PLUS_ICONS = APP_ICONS.concat(AVENIS_ICONS);
 const COLOR_THEMES = [['orange', 'オレンジ', '#e25b12'], ['mint', 'ミント', '#0e7a58'], ['sky', 'スカイブルー', '#0b6cb8'], ['navy', 'ネイビー×イエロー', '#1b2a4a']];
 const PLUS_THEMES = COLOR_THEMES.concat([['pink', 'ピンク', '#be185d'], ['mono', 'モノ', '#1a1a1a']]);
 const BIKE_LOGOS = [
@@ -1098,11 +1101,16 @@ function applyTheme() {
 function applyBrand() {
   let any192, any512, favicon, appleIcon;
   const id = activeIcon()[0];
-  if (id === 'avenis' && plusEnabled()) {
-    any192 = './icons/avenis-192.png';
-    any512 = './icons/avenis-512.png';
-    appleIcon = './icons/avenis-180.png';
-    favicon = './icons/avenis-32.png';
+  if (id === 'avenis-box' && plusEnabled()) {
+    any192 = './icons/avenis-box-192.png';
+    any512 = './icons/avenis-box-512.png';
+    appleIcon = './icons/avenis-box-180.png';
+    favicon = './icons/avenis-box-32.png';
+  } else if (id === 'avenis-plain' && plusEnabled()) {
+    any192 = './icons/avenis-plain-192.png';
+    any512 = './icons/avenis-plain-512.png';
+    appleIcon = './icons/avenis-plain-180.png';
+    favicon = './icons/avenis-plain-32.png';
   } else if (id === 'delivenue-light') {
     any192 = './icons/delivenue-light-192.png';
     any512 = './icons/delivenue-light-512.png';
