@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e5f">
+<meta name="description" content="毎月・毎年の固定費とサブスクを、この端末の中だけで棚卸しします。口座とはつなぎません。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="固定費">
+<title>固定費・サブスクの棚卸し</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="../icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../common.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header class="bar">
+  <a href="../index.html">一覧</a>
+  <h1>固定費・サブスクの棚卸し</h1>
+</header>
+<main id="main">
+  <p class="lead">毎月・毎年の支払いを手で記録し、月合計と年合計の目安を出します。口座連携はありません。数字はこのブラウザだけに残ります。</p>
+  <div class="note">
+    <p>合計は目安です。年額は12で割って月に換算し、月額は12倍して年に換算します。年額÷12の1円未満は切り捨てるので、月合計を12倍しても年合計と一致しないことがあります。</p>
+    <p>「使ってない」は見直し候補です。「月額が高い」は、この一覧の月額換算の中央値より高いという意味です。家計の一般的な基準ではありません。</p>
+    <p>次回更新日が14日以内の案件は色を変えます。14日は、この画面の表示です。</p>
+  </div>
+  <form class="card" id="form">
+    <h2>支払いを記録</h2>
+    <label for="name">名称</label>
+    <input id="name" type="text" maxlength="80" autocomplete="off" placeholder="例: 動画配信">
+    <label for="amount">金額（円）</label>
+    <input id="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="例: 1980">
+    <label for="cycle">課金周期</label>
+    <select id="cycle">
+      <option value="month">月額</option>
+      <option value="year">年額</option>
+    </select>
+    <label for="nextDate">次回更新日（または支払日）</label>
+    <input id="nextDate" type="date">
+    <p class="hint">空でも保存できます。空の案件はカレンダーには入りません。</p>
+    <label for="category">カテゴリ（任意）</label>
+    <select id="category"></select>
+    <label for="usage">使用頻度</label>
+    <select id="usage"></select>
+    <label for="memo">メモ</label>
+    <textarea id="memo" maxlength="500"></textarea>
+    <div class="actions">
+      <button type="submit" id="save">この内容をこの端末に保存</button>
+      <button type="button" class="secondary" id="fresh">新しい記録にする</button>
+    </div>
+    <p class="error" id="error" hidden></p>
+    <p class="hint" id="save-state"></p>
+  </form>
+  <section id="summary" aria-live="polite"></section>
+  <section id="list-section">
+    <h2>記録した支払い</h2>
+    <div id="list"></div>
+  </section>
+  <section class="note" aria-label="要確認">
+    <p><span class="tag">要確認</span>合計は目安です。解約できるか、更新日が契約どおりかは、各サービスの画面で確認してください。</p>
+    <ul class="sources">
+      <li>月額が高い、は中央値との比べ方です。金額の線は決めていません。</li>
+      <li>カレンダーのリマインダーは、更新日の前日に表示する終日イベントです。読み込んだカレンダーアプリが出すかは、そのアプリ次第です。</li>
+      <li>税込か税抜かは、入力した金額のまま足しています。消費税の計算はしません。</li>
+    </ul>
+  </section>
+</main>
+<script src="./money.js"></script>
+<script>
+(function () {
+  var KEY = 'tools.kotei.items.v1';
+  var money = window.KoteiMoney;
+  var form = document.getElementById('form');
+  var errorEl = document.getElementById('error');
+  var saveState = document.getElementById('save-state');
+  var summaryEl = document.getElementById('summary');
+  var listEl = document.getElementById('list');
+  var editing = '';
+  var fields = ['name', 'amount', 'cycle', 'nextDate', 'category', 'usage', 'memo'];
+
+  function fillSelect(id, options, selected) {
+    var select = document.getElementById(id);
+    options.forEach(function (option) {
+      var node = document.createElement('option');
+      node.value = option.id;
+      node.textContent = option.label;
+      select.appendChild(node);
+    });
+    select.value = selected;
+  }
+  fillSelect('category', money.CATEGORIES, '');
+  fillSelect('usage', money.USAGES, 'often');
+
+  function loadItems() {
+    try {
+      var parsed = JSON.parse(localStorage.getItem(KEY) || '[]');
+      return Array.isArray(parsed) ? parsed.filter(function (item) { return item && typeof item.id === 'string'; }) : [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function storeItems(items) {
+    localStorage.setItem(KEY, JSON.stringify(items));
+  }
+
+  function todayISO() {
+    var now = new Date();
+    var m = String(now.getMonth() + 1);
+    var d = String(now.getDate());
+    if (m.length < 2) m = '0' + m;
+    if (d.length < 2) d = '0' + d;
+    return now.getFullYear() + '-' + m + '-' + d;
+  }
+
+  function uid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'k-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function readForm() {
+    var out = { id: editing };
+    fields.forEach(function (key) { out[key] = document.getElementById(key).value; });
+    return out;
+  }
+
+  function writeForm(item) {
+    fields.forEach(function (key) {
+      var el = document.getElementById(key);
+      if (key === 'cycle') el.value = item && item.cycle === 'year' ? 'year' : 'month';
+      else if (key === 'usage') el.value = item && item.usage ? item.usage : 'often';
+      else if (key === 'category') el.value = item && item.category ? item.category : '';
+      else el.value = item && item[key] ? item[key] : '';
+    });
+  }
+
+  function add(parent, tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  }
+
+  function showError(message) {
+    errorEl.hidden = !message;
+    errorEl.textContent = message || '';
+  }
+
+  function dateText(row) {
+    if (!row.nextDate) return '次回更新日は未入力です。';
+    if (row.dateLevel === 'over') return money.formatJa(row.nextDate) + 'は' + (-row.days) + '日前です。更新日を過ぎています。';
+    if (row.dateLevel === 'soon') return '次回は' + money.formatJa(row.nextDate) + '（残り' + row.days + '日）です。';
+    return '次回は' + money.formatJa(row.nextDate) + 'です。';
+  }
+
+  function render() {
+    var view = money.summarize(loadItems(), todayISO());
+    summaryEl.textContent = '';
+    listEl.textContent = '';
+    var card = add(summaryEl, 'div', 'card');
+    add(card, 'h2', '', '合計の目安');
+    add(card, 'p', 'yen', '月 ' + money.formatYen(view.monthlyTotal));
+    add(card, 'p', 'yen', '年 ' + money.formatYen(view.yearlyTotal));
+    var medianText = view.medianMonthly == null ? '中央値は、まだ比べられる記録がありません。' : 'この一覧の月額換算の中央値は ' + money.formatYen(view.medianMonthly) + ' です。これより高いものを、見直し候補にしています。';
+    add(card, 'p', 'hint', medianText);
+    add(card, 'p', '', '使ってないものを全部やめた場合の削減目安は、月 ' + money.formatYen(view.unusedMonthly) + '、年 ' + money.formatYen(view.unusedYearly) + ' です（' + view.unusedCount + '件）。');
+    add(card, 'p', 'hint', '合計は目安です。解約の手続きはこの画面ではしません。');
+    var actions = add(card, 'div', 'actions');
+    var exportBtn = add(actions, 'button', '', '更新日のカレンダー（.ics）を保存');
+    exportBtn.type = 'button';
+    exportBtn.id = 'export-ics';
+    exportBtn.addEventListener('click', function () { exportIcs(view.rows); });
+    add(card, 'p', 'hint', '更新日がある案件だけを、終日イベントにします。リマインダーは前日の表示です。');
+    add(card, 'p', 'hint', '書き出しの結果はここに出ます。').id = 'ics-state';
+
+    if (!view.rows.length) {
+      add(listEl, 'p', 'hint', '保存した支払いはまだありません。');
+      return;
+    }
+    var ranked = view.rows.slice().sort(function (a, b) {
+      function group(row) {
+        if (row.dateLevel === 'over') return 0;
+        if (row.dateLevel === 'soon') return 1;
+        if (row.review) return 2;
+        return 3;
+      }
+      var ga = group(a);
+      var gb = group(b);
+      if (ga !== gb) return ga - gb;
+      if (a.nextDate && b.nextDate && a.nextDate !== b.nextDate) return a.nextDate < b.nextDate ? -1 : 1;
+      return a.name.localeCompare(b.name, 'ja');
+    });
+    ranked.forEach(function (row) {
+      var klass = 'case card';
+      if (row.dateLevel === 'over') klass += ' over';
+      else if (row.dateLevel === 'soon') klass += ' soon';
+      else if (row.review) klass += ' review';
+      var article = add(listEl, 'article', klass);
+      article.dataset.id = row.id;
+      var head = add(article, 'div', 'card-head');
+      add(head, 'h3', '', row.name || '（名称が空）');
+      if (row.review) add(head, 'span', 'badge', '見直し候補');
+      var cycle = row.cycle === 'year' ? '年額' : '月額';
+      add(article, 'p', 'who', cycle + ' ' + money.formatYen(row.amount));
+      add(article, 'p', 'meta', '月換算 ' + money.formatYen(row.monthly) + ' / 年換算 ' + money.formatYen(row.yearly));
+      add(article, 'p', 'meta', money.usageLabel(row.usage) + (row.category ? ' · ' + money.categoryLabel(row.category) : ''));
+      add(article, 'p', 'status', dateText(row));
+      if (row.reviewReasons.length) add(article, 'p', 'meta', '見直し: ' + row.reviewReasons.join('、'));
+      if (row.memo) add(article, 'p', 'meta', row.memo);
+      var rowActions = add(article, 'div', 'actions');
+      var edit = add(rowActions, 'button', 'secondary', 'この記録を編集');
+      edit.type = 'button';
+      edit.addEventListener('click', function () {
+        var found = loadItems().filter(function (item) { return item.id === row.id; })[0];
+        if (!found) return;
+        editing = found.id;
+        writeForm(found);
+        saveState.textContent = 'この記録を編集しています。保存すると上書きします。';
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      var del = add(rowActions, 'button', 'quiet', '削除');
+      del.type = 'button';
+      del.addEventListener('click', function () {
+        if (del.dataset.confirm !== '1') {
+          del.dataset.confirm = '1';
+          del.className = 'danger';
+          del.textContent = 'この記録を削除する';
+          return;
+        }
+        try { storeItems(loadItems().filter(function (item) { return item.id !== row.id; })); } catch (err) { return; }
+        if (editing === row.id) {
+          editing = '';
+          writeForm(null);
+          saveState.textContent = '';
+        }
+        render();
+      });
+    });
+  }
+
+  function exportIcs(rows) {
+    var file = money.buildIcs(rows, new Date());
+    var state = document.getElementById('ics-state');
+    if (!file.count) {
+      state.textContent = '更新日がある記録がないので、カレンダーは作れませんでした。';
+      return;
+    }
+    var blob = new Blob([file.text], { type: 'text/calendar;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'kotei-updates.ics';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    state.textContent = file.count + '件を kotei-updates.ics にしました。更新日がない記録は入れていません。';
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var input = readForm();
+    var amount = money.parseYen(input.amount);
+    if (!input.name.trim()) {
+      showError('名称を入力してください。');
+      return;
+    }
+    if (!amount.ok) {
+      showError(amount.error);
+      return;
+    }
+    showError('');
+    if (!editing) editing = uid();
+    var next = {
+      id: editing,
+      updatedAt: new Date().toISOString(),
+      name: input.name.trim(),
+      amount: String(amount.yen),
+      cycle: input.cycle === 'year' ? 'year' : 'month',
+      nextDate: input.nextDate,
+      category: input.category,
+      usage: input.usage,
+      memo: input.memo.trim()
+    };
+    var items = loadItems();
+    var found = false;
+    items = items.map(function (item) {
+      if (item.id !== editing) return item;
+      found = true;
+      return next;
+    });
+    if (!found) items.push(next);
+    try {
+      storeItems(items);
+      saveState.textContent = 'この端末に保存しました。';
+    } catch (err) {
+      saveState.textContent = '保存できませんでした。ブラウザの保存領域を確認してください。';
+      return;
+    }
+    render();
+    document.getElementById('summary').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  document.getElementById('fresh').addEventListener('click', function () {
+    editing = '';
+    writeForm(null);
+    showError('');
+    saveState.textContent = '新しい記録です。まだ保存していません。';
+  });
+
+  render();
+
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    var swUrl = new URL('../sw.js', location.href);
+    navigator.serviceWorker.register(swUrl, { scope: new URL('./', swUrl).href }).then(function (reg) {
+      if (reg.active) reg.active.postMessage({ type: 'claim' });
+    }).catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>

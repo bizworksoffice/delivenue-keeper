@@ -1,5 +1,5 @@
 /* /tools/ だけのオフライン用。配達アプリのキャッシュ名や範囲は触らない。 */
-const CACHE = 'sole-tools-v1';
+const CACHE = 'sole-tools-v2';
 const ASSETS = [
   './index.html',
   './common.css',
@@ -15,7 +15,10 @@ const ASSETS = [
   './meijisho/index.html',
   './meijisho/dates.js',
   './meijisho/doc.js',
-  './meijisho/manifest.webmanifest'
+  './meijisho/manifest.webmanifest',
+  './kotei/index.html',
+  './kotei/money.js',
+  './kotei/manifest.webmanifest'
 ];
 
 self.addEventListener('install', (event) => {

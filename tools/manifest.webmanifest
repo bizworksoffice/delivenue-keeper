@@ -1,7 +1,7 @@
 {
   "name": "個人事業主の道具",
   "short_name": "事業の道具",
-  "description": "消費税の方式の概算と、取引条件の下書き・支払期日の目安。この端末の中だけで動きます。",
+  "description": "消費税の方式の概算、取引条件の下書き、固定費の棚卸し。この端末の中だけで動きます。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -11,14 +11,17 @@ assert.ok(rootSw.includes("const CACHE = 'avenis-techou-v29';"));
 assert.ok(fullSw.includes("const CACHE = 'avenis-techou-full-v31';"));
 
 const toolSw = read('tools/sw.js');
-assert.ok(toolSw.includes("const CACHE = 'sole-tools-v1';"));
+assert.ok(toolSw.includes("const CACHE = 'sole-tools-v2';"));
+assert.ok(toolSw.includes('./kotei/index.html'));
+assert.ok(toolSw.includes('./kotei/money.js'));
 assert.ok(!toolSw.includes('avenis-techou'));
 assert.ok(toolSw.includes("key.indexOf('sole-tools-') === 0"));
 
 const pages = [
   'tools/index.html',
   'tools/shohizei/index.html',
-  'tools/meijisho/index.html'
+  'tools/meijisho/index.html',
+  'tools/kotei/index.html'
 ];
 const phrases = {
   'tools/shohizei/index.html': [
@@ -36,6 +39,13 @@ const phrases = {
     'できる限り短い期間',
     '要確認',
     '7日以内'
+  ],
+  'tools/kotei/index.html': [
+    '合計は目安です',
+    '使ってない',
+    '14日以内',
+    '口座連携はありません',
+    '中央値'
   ]
 };
 
@@ -53,6 +63,8 @@ Object.keys(phrases).forEach((rel) => {
   const html = read(rel);
   phrases[rel].forEach((phrase) => assert.ok(html.includes(phrase), rel + ' missing ' + phrase));
 });
+
+assert.ok(read('tools/index.html').includes('href="./kotei/"'));
 
 const publicIndex = read('index.html');
 assert.ok(!publicIndex.includes('/tools/'), 'public index must not link the new tools');

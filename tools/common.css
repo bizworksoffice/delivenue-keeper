@@ -254,6 +254,7 @@ dd.empty { color: #8d2a24; font-weight: 700; }
 .case { padding: 14px; margin: 0 0 10px; }
 .case.over { background: var(--over-bg); border-color: #f0c6c2; }
 .case.soon { background: var(--soon-bg); border-color: #ead7a1; }
+.case.review { background: var(--note-bg); border-color: var(--note-line); }
 .case.over .status, .case.over { color: var(--over-ink); }
 .case.soon .status { color: var(--soon-ink); }
 .case .who { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
