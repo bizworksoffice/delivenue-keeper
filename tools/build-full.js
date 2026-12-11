@@ -18,6 +18,13 @@ html = html.replaceAll('./privacy.html', '../privacy.html');
 if (html.includes('href="./full/') || html.includes("href='./full/")) {
   throw new Error('user page must not link the full path');
 }
+const kaikeiJs = fs.readFileSync(path.join(__dirname, 'kaikei-sjis.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'kaikei-full.js'), 'utf8');
+if (/<\/script/i.test(kaikeiJs)) throw new Error('kaikei snippet closes script');
+if (!html.includes('\ninit();\n')) throw new Error('init() marker missing');
+html = html.replace('\ninit();\n', '\n' + kaikeiJs + '\ninit();\n');
+const kaikeiCss = '\n#kaikei-root{scroll-margin-top:12px;}\n.kaikei-pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;font-size:12px;line-height:1.45;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:320px;overflow:auto;}\n';
+html = html.replace('</style>', kaikeiCss + '</style>');
+if (!html.includes('会計CSV変換')) throw new Error('kaikei ui missing from full build');
 fs.writeFileSync(path.join(outDir, 'index.html'), html);
 
 const manifest = {
@@ -39,7 +46,7 @@ const manifest = {
 fs.writeFileSync(path.join(outDir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2) + '\n');
 
 let sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-sw = sw.replace("const CACHE = 'avenis-techou-v29';", "const CACHE = 'avenis-techou-full-v30';");
+sw = sw.replace("const CACHE = 'avenis-techou-v29';", "const CACHE = 'avenis-techou-full-v31';");
 sw = sw.replace("const TILE_CACHE = 'delivenue-tiles-v1';", "const TILE_CACHE = 'delivenue-full-tiles-v1';");
 sw = sw.replace(
   `      await Promise.all(keys.filter((key) => {
@@ -62,7 +69,7 @@ sw = sw.replace(/const ASSETS = \[([\s\S]*?)\];/, (block, body) => {
   });
   return 'const ASSETS = [' + lines.join('\n') + '];';
 });
-if (!sw.includes("const CACHE = 'avenis-techou-full-v30';")) throw new Error('full cache name missing');
+if (!sw.includes("const CACHE = 'avenis-techou-full-v31';")) throw new Error('full cache name missing');
 if (sw.includes("/full/') >= 0")) throw new Error('full SW still ignores its own path');
 fs.writeFileSync(path.join(outDir, 'sw.js'), sw);
 console.log('wrote full/index.html, full/sw.js, full/manifest.webmanifest');
