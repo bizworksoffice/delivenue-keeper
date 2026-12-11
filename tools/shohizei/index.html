@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e5f">
+<meta name="description" content="課税売上から、3割特例・簡易課税・本則課税の納税額を概算して比べます。この端末の中だけで計算します。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="方式判定">
+<title>消費税の方式判定</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="../icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../common.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header class="bar">
+  <a href="../index.html">一覧</a>
+  <h1>消費税の方式判定</h1>
+</header>
+<main id="main">
+  <p class="lead">課税売上（税抜）から、3割特例・簡易課税・本則課税の納税額を概算し、いちばん少ない方式を示します。</p>
+  <div class="note">
+    <p>概算です。実際の申告は税理士・税務署で確認してください。</p>
+    <p>インボイスの2割特例は2026年分で終了し、2027年分・2028年分は、要件を満たす個人事業者が3割特例を使えます。国税庁は、2割特例は令和8年9月30日までの日の属する課税期間で終わると案内しています。法人は3割特例の対象外と案内されています。この画面は、対象かどうかを判定しません。2割特例の額は計算しません。</p>
+    <p>この納税額は地方消費税を含みます。掛けているのは標準10%・軽減8%で、国税と地方消費税を合わせた税率です。国税分だけ（標準7.8%・軽減6.24%）の金額ではありません。</p>
+  </div>
+  <form class="card" id="form">
+    <label for="standard">標準税率10%の課税売上高（税抜）</label>
+    <input id="standard" name="standard" type="text" inputmode="numeric" autocomplete="off" placeholder="例: 5000000" enterkeyhint="next">
+    <p class="hint">税抜の整数です。税込を入れると概算がずれます（要確認）。</p>
+    <label for="reduced">軽減税率8%の課税売上高（税抜）</label>
+    <input id="reduced" name="reduced" type="text" inputmode="numeric" autocomplete="off" placeholder="なければ空欄（0円）" enterkeyhint="next">
+    <p class="hint">空欄は0円です。売上の全部が標準10%なら、ここは空欄のままでよいです。</p>
+    <label for="category">簡易課税の事業区分</label>
+    <select id="category" name="category"></select>
+    <p class="hint" id="category-detail"></p>
+    <p class="warnbox" id="transport-note">運送業の事業区分は国税庁資料で要確認。初期値は第5種（みなし仕入率50%）です。国税庁タックスアンサーNo.6509は第5種事業に運輸通信業を挙げていますが、個々の取引の区分はこの画面では判定しません。</p>
+    <label for="purchases">課税仕入れ（税抜・課税対象の経費合計）</label>
+    <input id="purchases" name="purchases" type="text" inputmode="numeric" autocomplete="off" placeholder="例: 800000" enterkeyhint="done">
+    <p class="hint">本則課税だけで使います。標準税率10%として掛けます。軽減8%の仕入れや、非課税・不課税の支払は分けていません（要確認）。</p>
+    <div class="actions">
+      <button type="submit" id="compare">3方式を比べる</button>
+    </div>
+    <p class="error" id="error" hidden></p>
+  </form>
+  <section id="result" aria-live="polite"></section>
+  <section class="note" aria-label="要確認">
+    <p><span class="tag">要確認</span>次の点は、この概算では決まっていません。</p>
+    <ul class="sources">
+      <li>3割特例の対象です。国税庁の案内では、インボイス発行事業者の登録を機に免税事業者から課税事業者となった個人事業者で、令和9年分・令和10年分、基準期間の課税売上高が1,000万円以下、などの要件があります。法人は対象外とされています。該当するかは要確認です。</li>
+      <li>簡易課税は、基準期間の課税売上高が5,000万円以下であることや、原則として事前の届出が必要です（国税庁タックスアンサーNo.6505）。みなし仕入率は取引ごとに分かれ、一つの区分にまとめてよいとは限りません。要確認です。</li>
+      <li>運送業の事業区分は国税庁資料で要確認。上の初期値は第5種（50%）です。</li>
+      <li>課税仕入れは標準10%だけを掛けています。軽減8%の仕入れが混ざっている場合、この概算は合いません。要確認です。</li>
+      <li>1円未満は、売上の消費税、仕入れの消費税、3割、簡易のそれぞれの段階で切り捨てています。申告書の端数処理と同じとは限りません。要確認です。</li>
+      <li>参考の内訳は、概算額の78/100を国税、残りを地方消費税にしています。申告書は、先に国税（標準7.8%・軽減6.24%）を計算し、地方消費税をその22/78とする書き方です。端数まで一致するとは限りません。要確認です。</li>
+      <li>本則課税の概算がマイナスでも、還付を受けられるかは分かりません。国税庁は、3割特例では通常、還付は生じないと説明しています。要確認です。</li>
+      <li>標準10%・軽減8%以外の税率は、この計算に入りません。要確認です。</li>
+    </ul>
+    <ul class="sources">
+      <li><a href="https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/invoice-review/index.htm">国税庁「令和8年度税制改正特集」</a></li>
+      <li><a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6505.htm">国税庁タックスアンサー No.6505 簡易課税制度</a></li>
+      <li><a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6509.htm">国税庁タックスアンサー No.6509 簡易課税制度の事業区分</a></li>
+    </ul>
+  </section>
+  <p class="hint">配達や整備の記録とは別のページです。入力はこのブラウザにだけ残します。</p>
+</main>
+<script src="./calc.js"></script>
+<script>
+(function () {
+  var KEY = 'tools.shohizei.input.v1';
+  var calc = window.ShohizeiCalc;
+  var form = document.getElementById('form');
+  var standardEl = document.getElementById('standard');
+  var reducedEl = document.getElementById('reduced');
+  var purchasesEl = document.getElementById('purchases');
+  var categoryEl = document.getElementById('category');
+  var detailEl = document.getElementById('category-detail');
+  var errorEl = document.getElementById('error');
+  var resultEl = document.getElementById('result');
+
+  calc.CATEGORIES.forEach(function (cat) {
+    var opt = document.createElement('option');
+    opt.value = cat.id;
+    opt.textContent = '第' + cat.id + '種・みなし仕入率' + cat.percent + '%（' + cat.short + '）';
+    categoryEl.appendChild(opt);
+  });
+  categoryEl.value = '5';
+
+  function yenText(n) {
+    var sign = n < 0 ? '−' : '';
+    return sign + Math.abs(n).toLocaleString('ja-JP') + '円';
+  }
+
+  function read() {
+    return {
+      standardSales: standardEl.value,
+      reducedSales: reducedEl.value,
+      purchases: purchasesEl.value,
+      categoryId: categoryEl.value
+    };
+  }
+
+  function showError(message) {
+    errorEl.hidden = !message;
+    errorEl.textContent = message || '';
+  }
+
+  function appendRow(dl, term, value) {
+    var row = document.createElement('div');
+    row.className = 'row';
+    var dt = document.createElement('dt');
+    dt.textContent = term;
+    var dd = document.createElement('dd');
+    dd.textContent = value;
+    row.appendChild(dt);
+    row.appendChild(dd);
+    dl.appendChild(row);
+  }
+
+  function render() {
+    var input = read();
+    var out = calc.compare(input);
+    var cat = null;
+    calc.CATEGORIES.forEach(function (item) { if (item.id === categoryEl.value) cat = item; });
+    detailEl.textContent = (cat ? cat.detail : '') + '。国税庁タックスアンサーNo.6509の要約です。自分の取引がどれに当たるかは要確認です。';
+    resultEl.textContent = '';
+    if (!out.ok) {
+      showError(out.error);
+      return;
+    }
+    showError('');
+    try { localStorage.setItem(KEY, JSON.stringify(input)); } catch (err) {}
+    if (out.blank) {
+      var wait = document.createElement('p');
+      wait.className = 'hint';
+      wait.textContent = '金額を入れると、3方式の概算をここに出します。';
+      resultEl.appendChild(wait);
+      return;
+    }
+    var names = [];
+    out.methods.forEach(function (method) { if (method.cheapest) names.push(method.name); });
+    var summary = document.createElement('p');
+    var cheapestTax = out.methods.filter(function (method) { return method.cheapest; })[0].tax;
+    if (out.tie) summary.textContent = names.join('と') + 'が同額で、いちばん少ない額です（' + yenText(cheapestTax) + '）。';
+    else summary.textContent = 'この入力では、' + names[0] + 'がいちばん少なく、' + yenText(cheapestTax) + 'です。';
+    resultEl.appendChild(summary);
+    if (cheapestTax < 0) {
+      var refund = document.createElement('p');
+      refund.className = 'warnbox';
+      refund.textContent = 'マイナスは還付の概算です。還付を受けられるかは、この比較では決まりません（要確認）。';
+      resultEl.appendChild(refund);
+    }
+    var breakdown = document.createElement('div');
+    breakdown.className = 'card';
+    var dl = document.createElement('dl');
+    appendRow(dl, '標準10%の売上に係る消費税', yenText(out.standardSales) + ' × 10% = ' + yenText(out.standardTax));
+    appendRow(dl, '軽減8%の売上に係る消費税', yenText(out.reducedSales) + ' × 8% = ' + yenText(out.reducedTax));
+    appendRow(dl, '売上に係る消費税', yenText(out.salesTax));
+    appendRow(dl, '仕入れに係る消費税', yenText(out.purchases) + ' × 10% = ' + yenText(out.purchaseTax));
+    breakdown.appendChild(dl);
+    var assume = document.createElement('p');
+    assume.className = 'hint';
+    assume.textContent = '仕入れは標準税率10%だけです。軽減税率の仕入れは入っていません（要確認）。';
+    breakdown.appendChild(assume);
+    resultEl.appendChild(breakdown);
+    var list = document.createElement('div');
+    list.className = 'methods';
+    out.methods.forEach(function (method) {
+      var card = document.createElement('article');
+      card.className = 'method' + (method.cheapest ? ' best' : '');
+      var head = document.createElement('div');
+      head.className = 'method-head';
+      var title = document.createElement('h3');
+      title.textContent = method.id === 'simple'
+        ? '簡易課税（第' + out.category.id + '種・みなし仕入率' + out.category.percent + '%）'
+        : method.name;
+      head.appendChild(title);
+      if (method.cheapest) {
+        var badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = out.tie ? '同額' : 'いちばん少ない';
+        head.appendChild(badge);
+      }
+      card.appendChild(head);
+      var amount = document.createElement('p');
+      amount.className = 'yen';
+      amount.textContent = yenText(method.tax);
+      card.appendChild(amount);
+      var formula = document.createElement('p');
+      formula.className = 'formula';
+      if (method.id === 'wari3') formula.textContent = '納税額 = 売上に係る消費税 × 30%。1円未満は切り捨て。';
+      else if (method.id === 'simple') formula.textContent = '納税額 = 売上に係る消費税 × (1 − ' + out.category.percent + '%)。1円未満は切り捨て。';
+      else formula.textContent = '納税額 = 売上に係る消費税 − 仕入れに係る消費税。';
+      card.appendChild(formula);
+      var split = document.createElement('p');
+      split.className = 'split';
+      split.textContent = 'うち国税の目安 ' + yenText(method.split.national) + '／地方消費税の目安 ' + yenText(method.split.local) + '（78対22。申告書の書き方そのものではありません）';
+      card.appendChild(split);
+      list.appendChild(card);
+    });
+    resultEl.appendChild(list);
+  }
+
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      if (typeof saved.standardSales === 'string') standardEl.value = saved.standardSales;
+      if (typeof saved.reducedSales === 'string') reducedEl.value = saved.reducedSales;
+      if (typeof saved.purchases === 'string') purchasesEl.value = saved.purchases;
+      if (calc.CATEGORIES.some(function (cat) { return cat.id === saved.categoryId; })) categoryEl.value = saved.categoryId;
+    }
+  } catch (err) {}
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    render();
+    var target = document.getElementById('result');
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  [standardEl, reducedEl, purchasesEl, categoryEl].forEach(function (el) {
+    el.addEventListener('input', render);
+    el.addEventListener('change', render);
+  });
+  render();
+
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    var swUrl = new URL('../sw.js', location.href);
+    navigator.serviceWorker.register(swUrl, { scope: new URL('./', swUrl).href }).then(function (reg) {
+      if (reg.active) reg.active.postMessage({ type: 'claim' });
+    }).catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
