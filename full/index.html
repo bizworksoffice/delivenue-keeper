@@ -364,9 +364,13 @@ h3 { font-size: 17px; margin: 0; }
 .hour-rain { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
 .hour-rain div { min-width: 46px; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
 .hour-rain b, .hour-rain span { display: block; font-size: 12px; }
-.wx-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.wx-row article { background: var(--bg); border-radius: 12px; padding: 8px; text-align: center; }
-.wx-row strong { display: block; font-size: 18px; }
+.wx-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.wx-row article { background: var(--bg); border-radius: 12px; padding: 8px 4px; text-align: center; min-width: 0; }
+.wx-row b, .wx-row span, .wx-row strong { display: block; }
+.wx-row b { font-size: 13px; }
+.wx-emoji { font-size: 30px; line-height: 1.15; margin: 2px 0; }
+.wx-pop { font-size: 13px; font-weight: 700; }
+.wx-row strong { font-size: 15px; letter-spacing: -0.03em; }
 .cal-day .bank { display: block; font-size: 10px; line-height: 1.2; }
 #map-box { height: 320px; border-radius: 16px; background: var(--bg-2); }
 @media (max-width: 520px) { #map-box { height: 260px; } }
@@ -1894,15 +1898,15 @@ function hasSavedWeatherPlace() {
 }
 function weatherIsProvisional() {
   if (APP_FULL) return false;
-  if (hasSavedWeatherPlace()) return false;
-  if (state.settings.weatherArea && state.settings.weatherArea.manual && state.settings.weatherArea.office) return false;
+  const chosen = state.settings.weatherArea;
+  if (chosen && chosen.manual && (chosen.class20 || chosen.office)) return false;
   return true;
 }
 function tokyoWeatherFallback() {
-  return { office: '130000', class10: '130010', label: '東京都 東京地方（仮）', city: '東京', manual: false, provisional: true };
+  return { office: '130000', forecastOffice: '130000', class10: '130010', class20: '1310100', city: '千代田区', region: '東京地方', label: '東京都 千代田区（仮）', manual: false, provisional: true };
 }
 function yokosukaWeatherFallback() {
-  return { office: '140000', class10: '140010', label: '神奈川県 東部', city: '横須賀市', manual: false };
+  return { office: '140000', forecastOffice: '140000', class10: '140010', class20: '1420100', city: '横須賀市', region: '東部', label: '神奈川県 横須賀市', manual: false };
 }
 function weatherPlace() {
   const p = state.settings.weatherPlace;
@@ -1910,7 +1914,58 @@ function weatherPlace() {
   if (APP_FULL) return { lat: 35.28, lon: 139.67, label: '横須賀' };
   return { lat: 35.6812, lon: 139.7671, label: '東京（仮）', provisional: true };
 }
+const JMA_PREFS = [['01', '北海道'], ['02', '青森県'], ['03', '岩手県'], ['04', '宮城県'], ['05', '秋田県'], ['06', '山形県'], ['07', '福島県'], ['08', '茨城県'], ['09', '栃木県'], ['10', '群馬県'], ['11', '埼玉県'], ['12', '千葉県'], ['13', '東京都'], ['14', '神奈川県'], ['15', '新潟県'], ['16', '富山県'], ['17', '石川県'], ['18', '福井県'], ['19', '山梨県'], ['20', '長野県'], ['21', '岐阜県'], ['22', '静岡県'], ['23', '愛知県'], ['24', '三重県'], ['25', '滋賀県'], ['26', '京都府'], ['27', '大阪府'], ['28', '兵庫県'], ['29', '奈良県'], ['30', '和歌山県'], ['31', '鳥取県'], ['32', '島根県'], ['33', '岡山県'], ['34', '広島県'], ['35', '山口県'], ['36', '徳島県'], ['37', '香川県'], ['38', '愛媛県'], ['39', '高知県'], ['40', '福岡県'], ['41', '佐賀県'], ['42', '長崎県'], ['43', '熊本県'], ['44', '大分県'], ['45', '宮崎県'], ['46', '鹿児島県'], ['47', '沖縄県']];
+const JMA_FORECAST_ALIAS = { '014030': '014100', '460040': '460100' };
+const WEATHER_MARKS = {
+  '100': ['☀️', '晴れ'], '101': ['⛅', '晴れ時々くもり'], '102': ['🌦️', '晴れ一時雨'], '103': ['🌦️', '晴れ時々雨'],
+  '104': ['🌨️', '晴れ一時雪'], '105': ['🌨️', '晴れ時々雪'], '106': ['🌨️', '晴れ一時雨か雪'], '107': ['🌨️', '晴れ時々雪か雨'],
+  '108': ['⛈️', '晴れ一時雨か雷雨'], '110': ['⛅', '晴れ後時々くもり'], '111': ['⛅', '晴れ後くもり'], '112': ['🌦️', '晴れ後一時雨'],
+  '113': ['🌦️', '晴れ後時々雨'], '114': ['🌧️', '晴れ後雨'], '115': ['🌨️', '晴れ後一時雪'], '116': ['🌨️', '晴れ後時々雪'],
+  '117': ['❄️', '晴れ後雪'], '118': ['🌧️', '晴れ後雨か雪'], '119': ['⛈️', '晴れ後雨か雷雨'], '120': ['🌦️', '晴れ朝夕一時雨'],
+  '121': ['🌦️', '晴れ朝の内一時雨'], '122': ['🌦️', '晴れ夕方一時雨'], '123': ['⛈️', '晴れ山沿い雷雨'], '124': ['🌨️', '晴れ山沿い雪'],
+  '125': ['⛈️', '晴れ午後は雷雨'], '126': ['🌦️', '晴れ昼頃から雨'], '127': ['🌦️', '晴れ夕方から雨'], '128': ['🌦️', '晴れ夜は雨'],
+  '130': ['🌫️', '朝の内霧後晴れ'], '131': ['🌫️', '晴れ明け方霧'], '132': ['⛅', '晴れ朝夕くもり'], '140': ['⛈️', '晴れ時々雨で雷'],
+  '160': ['🌨️', '晴れ一時雪か雨'], '170': ['🌨️', '晴れ時々雪か雨'], '181': ['🌨️', '晴れ後雪か雨'],
+  '200': ['☁️', 'くもり'], '201': ['⛅', 'くもり時々晴れ'], '202': ['🌧️', 'くもり一時雨'], '203': ['🌧️', 'くもり時々雨'],
+  '204': ['🌨️', 'くもり一時雪'], '205': ['🌨️', 'くもり時々雪'], '206': ['🌨️', 'くもり一時雨か雪'], '207': ['🌨️', 'くもり時々雨か雪'],
+  '208': ['⛈️', 'くもり一時雨か雷雨'], '209': ['🌫️', '霧'], '210': ['⛅', 'くもり後時々晴れ'], '211': ['⛅', 'くもり後晴れ'],
+  '212': ['🌧️', 'くもり後一時雨'], '213': ['🌧️', 'くもり後時々雨'], '214': ['🌧️', 'くもり後雨'], '215': ['🌨️', 'くもり後一時雪'],
+  '216': ['🌨️', 'くもり後時々雪'], '217': ['❄️', 'くもり後雪'], '218': ['🌧️', 'くもり後雨か雪'], '219': ['⛈️', 'くもり後雨か雷雨'],
+  '220': ['🌧️', 'くもり朝夕一時雨'], '221': ['🌧️', 'くもり朝の内一時雨'], '222': ['🌧️', 'くもり夕方一時雨'], '223': ['⛅', 'くもり日中時々晴れ'],
+  '224': ['🌧️', 'くもり昼頃から雨'], '225': ['🌧️', 'くもり夕方から雨'], '226': ['🌧️', 'くもり夜は雨'], '228': ['🌨️', 'くもり昼頃から雪'],
+  '229': ['🌨️', 'くもり夕方から雪'], '230': ['❄️', 'くもり夜は雪'], '231': ['🌫️', 'くもり海上海岸は霧'], '240': ['⛈️', 'くもり時々雨で雷'],
+  '250': ['⛈️', 'くもり時々雪で雷'], '260': ['🌨️', 'くもり一時雪か雨'], '270': ['🌨️', 'くもり時々雪か雨'], '281': ['🌨️', 'くもり後雪か雨'],
+  '300': ['☂️', '雨'], '301': ['🌦️', '雨時々晴れ'], '302': ['☂️', '雨時々止む'], '303': ['🌨️', '雨時々雪'],
+  '304': ['🌨️', '雨か雪'], '306': ['☂️', '大雨'], '308': ['☂️', '雨で暴風'], '309': ['🌨️', '雨一時雪'],
+  '311': ['🌦️', '雨後晴れ'], '313': ['🌧️', '雨後くもり'], '314': ['🌨️', '雨後時々雪'], '315': ['❄️', '雨後雪'],
+  '316': ['🌦️', '雨か雪後晴れ'], '317': ['🌨️', '雨か雪後くもり'], '320': ['🌦️', '朝の内雨後晴れ'], '321': ['🌧️', '朝の内雨後くもり'],
+  '322': ['🌨️', '雨朝晩一時雪'], '323': ['🌦️', '雨昼頃から晴れ'], '324': ['🌦️', '雨夕方から晴れ'], '325': ['🌦️', '雨夜は晴'],
+  '326': ['🌨️', '雨夕方から雪'], '327': ['❄️', '雨夜は雪'], '328': ['☂️', '雨一時強く降る'], '329': ['🌨️', '雨一時みぞれ'],
+  '340': ['🌨️', '雪か雨'], '350': ['⛈️', '雨で雷'], '361': ['🌦️', '雪か雨後晴れ'], '371': ['🌨️', '雪か雨後くもり'],
+  '400': ['❄️', '雪'], '401': ['🌨️', '雪時々晴れ'], '402': ['❄️', '雪時々止む'], '403': ['🌨️', '雪時々雨'],
+  '405': ['❄️', '大雪'], '406': ['❄️', '風雪強い'], '407': ['❄️', '暴風雪'], '409': ['🌨️', '雪一時雨'],
+  '411': ['🌨️', '雪後晴れ'], '413': ['🌨️', '雪後くもり'], '414': ['🌧️', '雪後雨'], '420': ['🌨️', '朝の内雪後晴れ'],
+  '421': ['🌨️', '朝の内雪後くもり'], '422': ['🌧️', '雪昼頃から雨'], '423': ['🌧️', '雪夕方から雨'], '425': ['❄️', '雪一時強く降る'],
+  '426': ['🌨️', '雪後みぞれ'], '427': ['🌨️', '雪一時みぞれ'], '450': ['⛈️', '雪で雷']
+};
+const TEMP_HINTS = {
+  '東京': ['東京地方'], '父島': ['小笠原'], '高田': ['上越'], '相川': ['佐渡'],
+  '伏木': ['高岡', '氷見', '小矢部', '射水', '砺波', '南砺'],
+  '風屋': ['十津川', '下北山', '上北山', '川上村', '東吉野', '天川', '野迫川', '黒滝', '曽爾', '御杖'],
+  '八幡': ['北九州'], '潮岬': ['串本', 'すさみ', '古座川', '那智勝浦'],
+  '西郷': ['隠岐', '海士', '西ノ島', '知夫'],
+  '種子島': ['西之表', '中種子', '南種子', '屋久島'],
+  '名瀬': ['奄美', '大和村', '宇検', '瀬戸内', '龍郷', '喜界', '徳之島', '天城', '伊仙', '十島'],
+  '沖永良部': ['和泊', '知名', '与論'],
+  '牛深': ['天草', '上天草', '苓北'],
+  '日和佐': ['阿南', '那賀', '牟岐', '美波', '海陽'],
+  '清水': ['土佐清水'], '厳原': ['対馬'],
+  '河口湖': ['富士吉田', '富士河口湖', '西桂', '忍野', '山中湖', '鳴沢', '道志', '大月', '都留'],
+  '網代': ['熱海', '伊東', '東伊豆'], '石廊崎': ['下田', '南伊豆', '河津', '松崎', '西伊豆'],
+  '三島': ['三島', '函南', '伊豆の国', '伊豆市']
+};
 let jmaAreas = null;
+let jmaCityIndex = null;
 function windStrong(text) {
   return /強く|暴風/.test(String(text || '').replace(/やや強く/g, ''));
 }
@@ -1940,72 +1995,254 @@ function weatherBucket(w) {
   if (name === '晴れ') return '晴れ';
   return '';
 }
+function weatherMark(code) {
+  const key = String(code || '');
+  if (WEATHER_MARKS[key]) return { emoji: WEATHER_MARKS[key][0], label: WEATHER_MARKS[key][1] };
+  const n = Number(key);
+  if (n >= 400 && n < 500) return { emoji: '❄️', label: '雪' };
+  if (n >= 300 && n < 400) return { emoji: '☂️', label: '雨' };
+  if (n >= 200 && n < 300) return { emoji: '☁️', label: 'くもり' };
+  if (n >= 100 && n < 200) return { emoji: '☀️', label: '晴れ' };
+  return { emoji: '🌡️', label: '—' };
+}
 async function ensureJmaAreas() {
   if (jmaAreas) return jmaAreas;
   const res = await fetch('https://www.jma.go.jp/bosai/common/const/area.json');
   if (!res.ok) throw new Error('area');
   jmaAreas = await res.json();
+  jmaCityIndex = null;
+  buildJmaCityIndex();
   return jmaAreas;
 }
-async function resolveJmaArea(place) {
-  const chosen = state.settings.weatherArea;
-  if (chosen && chosen.manual && chosen.office && chosen.class10) return chosen;
-  if (!APP_FULL && weatherIsProvisional()) return tokyoWeatherFallback();
-  try {
-    const geo = await fetch('https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=' + place.lat + '&lon=' + place.lon);
-    if (!geo.ok) throw new Error('gsi');
-    const body = await geo.json();
-    const muni = body.results && body.results.muniCd;
-    const areas = await ensureJmaAreas();
-    const key = Object.keys(areas.class20s).find((code) => code.indexOf(muni) === 0);
-    const city = key && areas.class20s[key];
-    const mid = city && areas.class15s[city.parent];
-    const region = mid && areas.class10s[mid.parent];
-    const office = region && region.parent;
-    if (!office || !areas.offices[office]) throw new Error('map');
-    return { office: office, class10: mid.parent, label: areas.offices[office].name + ' ' + region.name, city: city.name, manual: false };
-  } catch (err) {
-    if (chosen && chosen.office) return chosen;
-    return APP_FULL ? yokosukaWeatherFallback() : tokyoWeatherFallback();
+function buildJmaCityIndex() {
+  if (jmaCityIndex || !jmaAreas) return jmaCityIndex;
+  const prefs = {};
+  JMA_PREFS.forEach(([code, name]) => { prefs[code] = { code: code, name: name, cities: [] }; });
+  const c20 = jmaAreas.class20s || {};
+  const c15 = jmaAreas.class15s || {};
+  const c10 = jmaAreas.class10s || {};
+  const offices = jmaAreas.offices || {};
+  Object.keys(c20).sort().forEach((code) => {
+    const city = c20[code];
+    const mid = c15[city.parent];
+    const region = mid && c10[mid.parent];
+    const officeCode = region && region.parent;
+    const office = officeCode && offices[officeCode];
+    if (!region || !office) return;
+    const prefCode = String(officeCode).slice(0, 2);
+    const pref = prefs[prefCode];
+    if (!pref) return;
+    pref.cities.push({
+      class20: code,
+      name: city.name,
+      office: officeCode,
+      class10: mid.parent,
+      region: region.name,
+      pref: pref.name,
+      prefCode: prefCode
+    });
+  });
+  jmaCityIndex = prefs;
+  return prefs;
+}
+function jmaCities(prefCode) {
+  const idx = buildJmaCityIndex();
+  return (idx && idx[prefCode] && idx[prefCode].cities) || [];
+}
+function jmaCityByCode(class20) {
+  const idx = buildJmaCityIndex();
+  if (!idx || !class20) return null;
+  const keys = Object.keys(idx);
+  for (let i = 0; i < keys.length; i += 1) {
+    const hit = idx[keys[i]].cities.find((city) => city.class20 === class20);
+    if (hit) return hit;
   }
+  return null;
+}
+function citiesInClass10(class10) {
+  const idx = buildJmaCityIndex();
+  if (!idx) return [];
+  const out = [];
+  Object.keys(idx).forEach((pref) => {
+    idx[pref].cities.forEach((city) => { if (city.class10 === class10) out.push(city); });
+  });
+  return out;
+}
+function areaFromCity(city, manual) {
+  return {
+    office: city.office,
+    forecastOffice: JMA_FORECAST_ALIAS[city.office] || city.office,
+    class10: city.class10,
+    class20: city.class20,
+    city: city.name,
+    region: city.region,
+    label: city.pref + ' ' + city.name,
+    manual: !!manual,
+    provisional: false
+  };
+}
+function areaRecord(area) {
+  return {
+    office: area.office,
+    forecastOffice: area.forecastOffice || area.office,
+    class10: area.class10,
+    class20: area.class20 || '',
+    city: area.city || '',
+    region: area.region || '',
+    label: area.label || '',
+    manual: !!area.manual
+  };
+}
+function forecastUrl(area) {
+  const code = (area && (area.forecastOffice || JMA_FORECAST_ALIAS[area.office])) || (area && area.office) || '';
+  return 'https://www.jma.go.jp/bosai/forecast/data/forecast/' + code + '.json';
+}
+function tempNameScore(cityName, pointName) {
+  const city = String(cityName || '');
+  const point = String(pointName || '');
+  if (!city || !point) return 0;
+  if (city === point) return 100;
+  if (city.indexOf(point) === 0) return 92;
+  if (point.indexOf(city) === 0) return 88;
+  const bare = city.replace(/(市|区|町|村).*/, '');
+  if (bare && bare !== city && (point.indexOf(bare) === 0 || bare.indexOf(point) === 0)) return 80;
+  return 0;
+}
+function tempHintScore(pointName, cityName, regionName) {
+  const hints = TEMP_HINTS[pointName];
+  if (!hints) return 0;
+  const blob = String(cityName || '') + ' ' + String(regionName || '');
+  for (let i = 0; i < hints.length; i += 1) {
+    if (blob.indexOf(hints[i]) >= 0) return 76;
+  }
+  return 0;
+}
+function scoreTempPoint(pointName, cityName, regionName) {
+  return Math.max(tempNameScore(cityName, pointName), tempHintScore(pointName, cityName, regionName));
+}
+function pickTempArea(tempAreas, area) {
+  if (!tempAreas || !tempAreas.length || !area) return null;
+  let best = null;
+  let bestScore = 0;
+  tempAreas.forEach((item) => {
+    const score = scoreTempPoint(item.area && item.area.name, area.city, area.region);
+    if (score > bestScore) { bestScore = score; best = item; }
+  });
+  if (bestScore >= 70) return best;
+  const siblings = citiesInClass10(area.class10);
+  tempAreas.forEach((item) => {
+    let local = 0;
+    siblings.forEach((city) => {
+      local = Math.max(local, scoreTempPoint(item.area && item.area.name, city.name, area.region));
+    });
+    if (local > bestScore) { bestScore = local; best = item; }
+  });
+  if (bestScore >= 70) return best;
+  return null;
+}
+async function resolveJmaArea() {
+  try { await ensureJmaAreas(); }
+  catch (err) { return APP_FULL ? yokosukaWeatherFallback() : tokyoWeatherFallback(); }
+  const chosen = state.settings.weatherArea || {};
+  if (chosen.manual && chosen.class20 && jmaCityByCode(chosen.class20)) return areaFromCity(jmaCityByCode(chosen.class20), true);
+  if (chosen.manual && chosen.class10) {
+    const pref = String(chosen.office || chosen.class10).slice(0, 2);
+    const cities = jmaCities(pref);
+    const hit = cities.find((city) => city.class10 === chosen.class10) || cities[0];
+    if (hit) {
+      const area = areaFromCity(hit, true);
+      state.settings.weatherArea = areaRecord(area);
+      save();
+      return area;
+    }
+  }
+  if (APP_FULL) {
+    const city = jmaCityByCode('1420100');
+    return city ? areaFromCity(city, false) : yokosukaWeatherFallback();
+  }
+  const city = jmaCityByCode('1310100');
+  const base = city ? areaFromCity(city, false) : tokyoWeatherFallback();
+  base.provisional = true;
+  if (String(base.label).indexOf('（仮）') < 0) base.label += '（仮）';
+  return base;
+}
+function numOrNull(raw) {
+  if (raw === '' || raw == null) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
 }
 function parseJmaForecast(data, area) {
-  const report = data[0];
+  const report = data[0] || {};
+  const weekly = data[1] || {};
   const series = report.timeSeries || [];
-  const weatherSeries = series[0];
+  const weatherSeries = series[0] || { timeDefines: [], areas: [] };
   const popSeries = series[1];
   const tempSeries = series[2];
-  const weather = (weatherSeries.areas || []).find((item) => item.area.code === area.class10) || weatherSeries.areas[0];
-  const popArea = popSeries && (popSeries.areas || []).find((item) => item.area.code === area.class10);
+  const weatherAreas = weatherSeries.areas || [];
+  const weather = weatherAreas.find((item) => item.area && item.area.code === area.class10) || weatherAreas[0] || { weathers: [], weatherCodes: [], winds: [] };
+  const popAreas = (popSeries && popSeries.areas) || [];
+  const popArea = popAreas.find((item) => item.area && item.area.code === area.class10) || null;
   const days = (weatherSeries.timeDefines || []).map((time, index) => ({
     time: time,
-    date: time.slice(0, 10),
-    text: String(weather.weathers[index] || '').replace(/　/g, ' '),
-    code: weather.weatherCodes[index] || '',
-    wind: String(weather.winds[index] || '').replace(/　/g, ' ')
+    date: String(time).slice(0, 10),
+    text: String((weather.weathers || [])[index] || '').replace(/　/g, ' '),
+    code: (weather.weatherCodes || [])[index] || '',
+    wind: String((weather.winds || [])[index] || '').replace(/　/g, ' ')
   }));
   const blocks = [];
   if (popArea) {
     (popSeries.timeDefines || []).forEach((time, index) => {
-      const raw = popArea.pops[index];
-      blocks.push({ time: time, pop: raw === '' || raw == null ? null : Number(raw) });
+      blocks.push({ time: time, pop: numOrNull((popArea.pops || [])[index]) });
     });
   }
-  let temps = null;
-  if (tempSeries && tempSeries.areas && tempSeries.areas.length) {
-    const hit = tempSeries.areas.find((item) => area.city && item.area.name && area.city.indexOf(item.area.name) === 0) || tempSeries.areas[0];
-    temps = { name: hit.area.name, times: tempSeries.timeDefines, values: hit.temps };
+  const weeklyPop = {};
+  const weeklySeries = (weekly.timeSeries || [])[0];
+  const weeklyArea = weeklySeries && (weeklySeries.areas || [])[0];
+  if (weeklyArea && weeklySeries.timeDefines) {
+    weeklySeries.timeDefines.forEach((time, index) => {
+      const n = numOrNull((weeklyArea.pops || [])[index]);
+      if (n != null) weeklyPop[String(time).slice(0, 10)] = n;
+    });
   }
-  return { officeName: report.publishingOffice || '', days: days, blocks: blocks, temps: temps };
-}
-function tempOnDate(temps, date) {
-  if (!temps) return null;
-  const vals = [];
-  temps.times.forEach((time, index) => {
-    if (String(time).slice(0, 10) === date && temps.values[index] !== '' && temps.values[index] != null) vals.push(Number(temps.values[index]));
+  const picked = pickTempArea((tempSeries && tempSeries.areas) || [], area);
+  const weeklyTempSeries = (weekly.timeSeries || [])[1];
+  const weeklyTemp = picked && weeklyTempSeries ? (weeklyTempSeries.areas || []).find((item) => item.area && picked.area && item.area.name === picked.area.name) : null;
+  const tempByDate = {};
+  if (picked && tempSeries) {
+    (tempSeries.timeDefines || []).forEach((time, index) => {
+      const n = numOrNull((picked.temps || [])[index]);
+      if (n == null) return;
+      const date = String(time).slice(0, 10);
+      if (!tempByDate[date]) tempByDate[date] = [];
+      tempByDate[date].push(n);
+    });
+  }
+  if (weeklyTemp && weeklyTempSeries) {
+    (weeklyTempSeries.timeDefines || []).forEach((time, index) => {
+      const date = String(time).slice(0, 10);
+      if (tempByDate[date]) return;
+      const vals = [numOrNull((weeklyTemp.tempsMin || [])[index]), numOrNull((weeklyTemp.tempsMax || [])[index])].filter((n) => n != null);
+      if (vals.length) tempByDate[date] = vals;
+    });
+  }
+  days.forEach((day) => {
+    const pops = blocks.filter((block) => String(block.time).slice(0, 10) === day.date && block.pop != null).map((block) => block.pop);
+    if (pops.length) {
+      day.pop = Math.max.apply(null, pops);
+      day.popSource = 'area';
+    } else if (weeklyPop[day.date] != null) {
+      day.pop = weeklyPop[day.date];
+      day.popSource = 'office';
+    } else {
+      day.pop = null;
+      day.popSource = '';
+    }
+    const vals = tempByDate[day.date] || [];
+    day.tempMax = vals.length ? Math.max.apply(null, vals) : null;
+    day.tempMin = vals.length ? Math.min.apply(null, vals) : null;
   });
-  if (!vals.length) return null;
-  return { max: Math.max.apply(null, vals), min: Math.min.apply(null, vals) };
+  const temps = picked && tempSeries ? { name: picked.area.name, times: tempSeries.timeDefines || [], values: picked.temps || [] } : null;
+  return { officeName: report.publishingOffice || '', days: days, blocks: blocks, temps: temps, tempName: picked && picked.area ? picked.area.name : '' };
 }
 function weatherAt(iso) {
   const cache = state.settings.weatherCache;
@@ -2023,22 +2260,30 @@ function weatherAt(iso) {
 }
 function attachWeather(iso) { return weatherAt(iso) || weatherAt(new Date().toISOString()); }
 let provisionalWeather = null;
+let weatherReq = 0;
 function shownWeather() {
   if (weatherIsProvisional() && provisionalWeather) return provisionalWeather;
   return state.settings.weatherCache;
 }
 async function refreshWeather(force) {
-  const place = weatherPlace();
-  const area = await resolveJmaArea(place);
+  const token = ++weatherReq;
+  const area = await resolveJmaArea();
+  if (token !== weatherReq) return;
   const cache = area.provisional ? provisionalWeather : state.settings.weatherCache;
-  if (!force && cache && cache.days && cache.office === area.office && cache.class10 === area.class10 && Date.now() - Number(cache.fetchedAt) < 3600000) return;
-  const res = await fetch('https://www.jma.go.jp/bosai/forecast/data/forecast/' + area.office + '.json');
+  const fresh = !force && cache && cache.days && cache.office === area.office && cache.class10 === area.class10 && cache.class20 === (area.class20 || '') && Date.now() - Number(cache.fetchedAt) < 3600000;
+  if (fresh) {
+    if (jmaAreas) render();
+    return;
+  }
+  const res = await fetch(forecastUrl(area));
+  if (token !== weatherReq) return;
   if (!res.ok) throw new Error('weather');
   const data = await res.json();
+  if (token !== weatherReq) return;
   const parsed = parseJmaForecast(data, area);
   const next = {
-    office: area.office, class10: area.class10, label: area.label, city: area.city || '',
-    officeName: parsed.officeName, fetchedAt: Date.now(),
+    office: area.office, class10: area.class10, class20: area.class20 || '', label: area.label, city: area.city || '', region: area.region || '',
+    officeName: parsed.officeName, tempName: parsed.tempName || '', fetchedAt: Date.now(),
     days: parsed.days, blocks: parsed.blocks, temps: parsed.temps
   };
   if (area.provisional) {
@@ -2052,31 +2297,45 @@ async function refreshWeather(force) {
   render();
 }
 function jmaSelects(cache) {
-  if (!jmaAreas) return '<p class="muted small">' + (APP_FULL ? '地域一覧は天気を取るときに読みます。取れないときは神奈川県 東部です。' : '地域一覧は天気を取るときに読みます。自分の都道府県と地域を選んでください。') + '</p>';
-  const offices = Object.keys(jmaAreas.offices).filter((code) => (jmaAreas.offices[code].children || []).some((child) => jmaAreas.class10s[child]));
-  const office = (cache && cache.office) || (state.settings.weatherArea && state.settings.weatherArea.office) || (APP_FULL ? '140000' : '130000');
-  const opts = offices.map((code) => '<option value="' + code + '"' + (code === office ? ' selected' : '') + '>' + esc(jmaAreas.offices[code].name) + '</option>').join('');
-  const children = ((jmaAreas.offices[office] || {}).children || []).filter((code) => jmaAreas.class10s[code]);
-  const current = (cache && cache.class10) || children[0] || '';
-  const regions = children.map((code) => '<option value="' + code + '"' + (code === current ? ' selected' : '') + '>' + esc(jmaAreas.class10s[code].name) + '</option>').join('');
-  return '<div class="grid-2"><label class="field">都道府県<select id="jma-office">' + opts + '</select></label><label class="field">地域<select id="jma-class">' + regions + '</select></label></div>';
+  if (!jmaAreas || !buildJmaCityIndex()) return '<p class="muted small">市区町村の一覧を読み込んでいます。電波があるときに、もう一度開いてください。</p>';
+  const saved = (state.settings.weatherArea && state.settings.weatherArea.class20) || (cache && cache.class20) || (APP_FULL ? '1420100' : '1310100');
+  const current = jmaCityByCode(saved) || jmaCityByCode(APP_FULL ? '1420100' : '1310100');
+  const prefCode = current ? current.prefCode : (APP_FULL ? '14' : '13');
+  const prefOpts = JMA_PREFS.map(([code, name]) => '<option value="' + code + '"' + (code === prefCode ? ' selected' : '') + '>' + esc(name) + '</option>').join('');
+  const cities = jmaCities(prefCode);
+  const cityOpts = cities.map((city) => '<option value="' + city.class20 + '"' + (current && city.class20 === current.class20 ? ' selected' : '') + '>' + esc(city.name) + '</option>').join('');
+  return '<div class="stack"><label class="field">都道府県<select id="jma-pref">' + prefOpts + '</select></label><label class="field">市区町村<select id="jma-city">' + cityOpts + '</select></label></div>';
+}
+function weatherTempText(day) {
+  if (!day || day.tempMax == null) return '—';
+  if (day.tempMin != null && day.tempMin !== day.tempMax) return day.tempMax + '°/' + day.tempMin + '°';
+  return day.tempMax + '°';
 }
 function weatherCard() {
-  const place = weatherPlace();
   const cache = shownWeather();
+  const area = state.settings.weatherArea;
+  const label = (cache && cache.label) || (area && area.label) || (APP_FULL ? '神奈川県 横須賀市' : '東京都 千代田区（仮）');
+  const region = (cache && cache.region) || (area && area.region) || '';
   const stale = cache && cache.fetchedAt ? new Date(cache.fetchedAt).toLocaleString('ja-JP') : '';
-  const label = (cache && cache.label) || '神奈川県 東部';
-  const daily = cache && cache.days ? cache.days.slice(0, 3).map((day) => {
-    const temp = tempOnDate(cache.temps, day.date);
-    const pops = (cache.blocks || []).filter((block) => String(block.time).slice(0, 10) === day.date && block.pop != null).map((block) => block.pop);
-    const pop = pops.length ? Math.max.apply(null, pops) : null;
-    return '<article><b>' + esc(day.date.slice(5).replace('-', '/')) + '</b><span>' + esc(day.text || '—') + '</span><strong>' + (temp ? temp.max + '°' : '—') + '</strong><span>降水 ' + (pop == null ? '—' : pop + '%') + '</span><span>風 ' + esc(day.wind || '—') + '</span></article>';
+  const daily = cache && cache.days && cache.days.length ? cache.days.slice(0, 3).map((day) => {
+    const mark = weatherMark(day.code);
+    const popText = day.pop == null ? '—' : day.pop + '%';
+    const tempText = weatherTempText(day);
+    const dateLabel = String(day.date).slice(5).replace('-', '/');
+    const aria = dateLabel + ' ' + mark.label + ' 降水' + popText + ' 気温' + tempText;
+    return '<article aria-label="' + esc(aria) + '"><b>' + esc(dateLabel) + '</b><span class="wx-emoji">' + mark.emoji + '</span><span class="wx-pop">' + esc(popText) + '</span><strong>' + esc(tempText) + '</strong></article>';
   }).join('') : '<p class="muted">まだ天気がありません。電波があるときに更新します。</p>';
   const today = todayISO();
   const hours = cache && cache.blocks ? cache.blocks.filter((block) => String(block.time).slice(0, 10) === today).map((block) => '<div><b>' + String(block.time).slice(11, 16) + '</b><span>' + (block.pop == null ? '—' : block.pop + '%') + '</span></div>').join('') : '';
-  const tempNote = cache && cache.temps ? '気温は' + cache.temps.name + 'の発表です。' : '';
-  const ask = weatherIsProvisional() ? '<p class="map-note">天気の地域がまだ決まっていません。下の都道府県と地域を選ぶか、「この場所から地域を決める」を押してください。選ぶまでは、仮として東京の天気を出します。あとから変えられます。</p>' : '';
-  return '<section class="card stack" id="weather-card"><h2>天気</h2>' + ask + '<p class="muted small">' + esc(label) + '（' + esc(place.label) + ' ' + place.lat + ', ' + place.lon + '）' + (stale ? '。取得 ' + esc(stale) : '') + (cache && cache.officeName ? '。' + esc(cache.officeName) : '') + '</p><div class="wx-row">' + daily + '</div><p class="muted small">今日の降水確率は、気象庁の時間区分です。1時間ごとではありません。' + esc(tempNote) + '</p><div class="hour-rain">' + hours + '</div>' + jmaSelects(cache) + '<div class="quick"><button type="button" class="btn" data-action="weather-here">この場所から地域を決める</button><button type="button" class="btn" data-action="weather-refresh">天気を更新</button></div><div class="grid-2"><label class="field">緯度<input id="weather-lat" inputmode="decimal" value="' + place.lat + '"></label><label class="field">経度<input id="weather-lon" inputmode="decimal" value="' + place.lon + '"></label></div><button type="button" class="btn block" data-action="weather-save">この緯度経度の地域を見る</button><p class="muted small">1時間に1回まで取りに行きます。取れないときは最後のデータを出します。風の数値はないので、予報文の「強く」（やや強くは除く）を強風にします。出典：<a href="https://www.jma.go.jp/">気象庁</a>（政府標準利用規約）。市区町村の判定は<a href="https://www.gsi.go.jp/">国土地理院</a>です。</p></section>';
+  const tempNote = cache && cache.tempName ? '気温は' + cache.tempName + 'の発表です。' : '';
+  const officePop = cache && cache.days && cache.days.some((day) => day.popSource === 'office');
+  const ask = weatherIsProvisional() ? '<p class="map-note">天気の市区町村がまだ決まっていません。下の都道府県と市区町村を選ぶと、次からもその場所を出します。選ぶまでは、仮として東京都千代田区の区域を出します。</p>' : '';
+  const regionNote = region
+    ? '天気と降水確率は、気象庁の「' + region + '」の予報です。市区町村ごとの発表はないため、選んだ市区町村をこの区域に当てはめています。'
+    : '天気と降水確率は、気象庁が市区町村ごとに出していないため、一次細分区域の予報を使います。';
+  const officeNote = officePop ? '区域の数字がない日の降水確率は、府県の予報です。' : '';
+  const hourBlock = hours ? '<div class="hour-rain">' + hours + '</div>' : '';
+  return '<section class="card stack" id="weather-card"><h2>天気</h2>' + ask + '<p class="muted small">' + esc(label) + (stale ? ' · 取得 ' + esc(stale) : '') + (cache && cache.officeName ? ' · ' + esc(cache.officeName) : '') + '</p><div class="wx-row">' + daily + '</div><p class="muted small">今日の降水確率は、気象庁の時間区分です。1時間ごとではありません。' + esc(tempNote) + esc(officeNote) + '</p>' + hourBlock + jmaSelects(cache) + '<div class="quick"><button type="button" class="btn" data-action="weather-refresh">天気を更新</button></div><p class="muted small">' + esc(regionNote) + '出典：<a href="https://www.jma.go.jp/">気象庁</a>（政府標準利用規約）。</p></section>';
 }
 function weatherStatsHtml(range) {
   const bags = { '晴れ': { revenue: 0, count: 0, hours: {} }, '曇り': { revenue: 0, count: 0, hours: {} }, '雨': { revenue: 0, count: 0, hours: {} }, '強風': { revenue: 0, count: 0, hours: {} } };
@@ -2388,6 +2647,7 @@ async function saveOcr(form) {
   render();
 }
 function prLinks(keyword, caption) {
+  if (!APP_FULL) return '';
   const cap = caption ? '<p><strong>' + esc(caption) + '</strong></p>' : '';
   return '<div class="pr-box">' + cap + '<p class="pr-label"><span>PR</span><span>広告</span></p><div class="pr-links"><a href="' + esc(amazonSearch(keyword)) + '" target="_blank" rel="sponsored noopener">Amazon</a><a href="' + esc(rakutenSearch(keyword)) + '" target="_blank" rel="sponsored noopener">楽天</a><a href="' + esc(yahooSearch(keyword)) + '" target="_blank" rel="sponsored noopener">Yahoo</a></div><p class="muted small">価格と在庫は、店舗のページで確認してください。金額はここには出していません。</p></div>';
 }
@@ -2793,6 +3053,10 @@ function yearReport(year) {
   return { sales, by, expense, profit, chosen, deduction, after: profit - deduction, months, lines };
 }
 function gearView() {
+  if (!APP_FULL) {
+    const items = GEAR_ITEMS.map((name) => '<p>' + esc(name) + '</p>').join('');
+    return '<section class="stack"><h2>配達で使える備品</h2><p class="muted small">品名の一覧です。</p>' + items + '<button type="button" class="btn ghost block" data-action="tab" data-tab="guide">スクーターの案内へ戻る</button></section>';
+  }
   const cards = GEAR_ITEMS.map((name) => prLinks(name, name)).join('');
   return '<section class="stack"><h2>配達で使える備品</h2><p class="muted small">検索リンクだけです。値段は入れていません。価格と在庫は店のページで見てください。</p><button type="button" class="btn ghost block" data-action="tab" data-tab="guide">スクーターの案内へ戻る</button>' + cards + '</section>';
 }
@@ -3053,7 +3317,7 @@ function settingsView() {
   const v = state.vehicle;
   const plan = APP_FULL ? '' : '<p class="muted small">一部の機能は、これからの有料プランで用意する予定です。</p>';
   const lock = APP_FULL ? '<button type="button" class="btn small" data-action="full-lock">ロック</button>' : '';
-  return '<section class="stack"><h2>設定</h2>' + plan + lock + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + '<h2>広告リンク（任意）</h2><p class="muted small">空欄ならAmazonは、ただの検索リンクです。楽天は、空欄でもこのアプリの楽天アフィリエイトIDが付きます。自分のIDを入れると、そちらを使います。購入リンクには、いつも「PR」と「広告」を出します。</p><label class="field">AmazonアソシエイトID<input name="amazonTag" value="' + esc(state.settings.amazonTag || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><label class="field">楽天アフィリエイトID<input name="rakutenId" value="' + esc(state.settings.rakutenId || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><div class="grid-2"><label class="field">バリューコマース sid<input name="yahooSid" value="' + esc(state.settings.yahooSid || '') + '" autocomplete="off" placeholder="空欄"></label><label class="field">バリューコマース pid<input name="yahooPid" value="' + esc(state.settings.yahooPid || '') + '" autocomplete="off" placeholder="空欄"></label></div><p class="muted small">sid と pid の両方があるときだけ、Yahoo!ショッピングの検索を ck.jp.ap.valuecommerce.com で包みます。片方だけでは普通の検索リンクです。</p><h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2>整備項目と間隔</h2><p class="muted small">' + (APP_FULL ? '初期値はアヴェニス125の取扱説明書（4,000kmごとの点検、オイルは4,000kmまたは12か月、Vベルトは20,000km）を基にした目安です。空欄にすると、その軸では管理しません。' : '空欄にすると、その軸では管理しません。') + '</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small">オフラインの準備を確認しています。</p><p class="muted small"><a href="../privacy.html">プライバシーポリシー</a></p><p class="muted small">ホーム画面に追加すると、アプリのように開きます。iPhoneは共有ボタンから「ホーム画面に追加」。AndroidはChromeのメニューから「ホーム画面に追加」です。記録は追加したブラウザの中に残ります。</p></section>';
+  return '<section class="stack"><h2>設定</h2>' + plan + lock + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + (APP_FULL ? '<h2>広告リンク（任意）</h2><p class="muted small">空欄ならAmazonは、ただの検索リンクです。楽天は、空欄でもこのアプリの楽天アフィリエイトIDが付きます。自分のIDを入れると、そちらを使います。購入リンクには、いつも「PR」と「広告」を出します。</p><label class="field">AmazonアソシエイトID<input name="amazonTag" value="' + esc(state.settings.amazonTag || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><label class="field">楽天アフィリエイトID<input name="rakutenId" value="' + esc(state.settings.rakutenId || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><div class="grid-2"><label class="field">バリューコマース sid<input name="yahooSid" value="' + esc(state.settings.yahooSid || '') + '" autocomplete="off" placeholder="空欄"></label><label class="field">バリューコマース pid<input name="yahooPid" value="' + esc(state.settings.yahooPid || '') + '" autocomplete="off" placeholder="空欄"></label></div><p class="muted small">sid と pid の両方があるときだけ、Yahoo!ショッピングの検索を ck.jp.ap.valuecommerce.com で包みます。片方だけでは普通の検索リンクです。</p>' : '') + '<h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2>整備項目と間隔</h2><p class="muted small">' + (APP_FULL ? '初期値はアヴェニス125の取扱説明書（4,000kmごとの点検、オイルは4,000kmまたは12か月、Vベルトは20,000km）を基にした目安です。空欄にすると、その軸では管理しません。' : '空欄にすると、その軸では管理しません。') + '</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small">オフラインの準備を確認しています。</p><p class="muted small"><a href="../privacy.html">プライバシーポリシー</a></p><p class="muted small">ホーム画面に追加すると、アプリのように開きます。iPhoneは共有ボタンから「ホーム画面に追加」。AndroidはChromeのメニューから「ホーム画面に追加」です。記録は追加したブラウザの中に残ります。</p></section>';
 }
 function sourceLink(label, href) {
   return '<a class="src" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
@@ -3622,7 +3886,7 @@ function mapView() {
   const layers = APP_FULL ? [['stores', '自分の店'], ['shops', 'バイク店'], ['tracks', '軌跡']] : [['shops', 'バイク店'], ['tracks', '軌跡']];
   const seg = layers.map(([id, label]) => '<button type="button" data-action="map-layer" data-layer="' + id + '" aria-pressed="' + (layer === id ? 'true' : 'false') + '">' + label + '</button>').join('');
   const filters = layer === 'stores' ? mapFilterHtml() : '';
-  const centerNote = (!APP_FULL && !hasSavedWeatherPlace()) ? '<p class="muted small">地図の中心は、仮の東京です。天気の地域を位置で決めると、自分の場所に寄せられます。</p>' : '';
+  const centerNote = (!APP_FULL && !hasSavedWeatherPlace()) ? '<p class="muted small">地図の中心は、仮の東京です。</p>' : '';
   return '<section class="stack" id="map-screen"><h2>地図</h2>' + centerNote + '<div class="seg">' + seg + '</div>' + filters + '<div id="map-box"></div><p class="muted small">地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>。開いたときだけ読み、タイルはおよそ160枚まで端末に残します。</p><div id="map-panel" class="stack"></div></section>';
 }
 async function loadShops() {
@@ -3736,10 +4000,10 @@ function readAndSaveSettings(quiet) {
   }
   state.settings.soonKm = soonKm;
   state.settings.soonDays = soonDays;
-  state.settings.amazonTag = form.amazonTag.value.trim();
-  state.settings.rakutenId = form.rakutenId.value.trim();
-  state.settings.yahooSid = form.yahooSid.value.trim();
-  state.settings.yahooPid = form.yahooPid.value.trim();
+  if (form.amazonTag) state.settings.amazonTag = form.amazonTag.value.trim();
+  if (form.rakutenId) state.settings.rakutenId = form.rakutenId.value.trim();
+  if (form.yahooSid) state.settings.yahooSid = form.yahooSid.value.trim();
+  if (form.yahooPid) state.settings.yahooPid = form.yahooPid.value.trim();
   state.items = items;
   save();
   if (!quiet) toast('保存しました');
@@ -4292,16 +4556,6 @@ async function onClick(e) {
     state.settings.payout[btn.dataset.id] = next;
     save(); render(); return;
   }
-  if (action === 'weather-here') {
-    if (!navigator.geolocation) { toast('このブラウザは位置情報を使えません'); return; }
-    navigator.geolocation.getCurrentPosition((pos) => {
-      state.settings.weatherPlace = { lat: Math.round(pos.coords.latitude * 100) / 100, lon: Math.round(pos.coords.longitude * 100) / 100, label: 'この場所' };
-      if (state.settings.weatherArea) state.settings.weatherArea.manual = false;
-      save();
-      refreshWeather(true).catch(() => toast('天気を取れませんでした。最後のデータを出します'));
-    }, () => toast(APP_FULL ? '位置情報を使えません。横須賀の天気を表示します' : '位置情報を使えません。下の一覧から地域を選んでください'));
-    return;
-  }
   if (action === 'weather-refresh') {
     refreshWeather(true).catch(() => toast('天気を取れませんでした。最後のデータを出します'));
     return;
@@ -4361,16 +4615,6 @@ async function onClick(e) {
       if (lon) lon.value = String(Math.round(pos.coords.longitude * 10000) / 10000);
       toast('いまの位置を入れました');
     }, () => toast('位置情報を使えません'));
-    return;
-  }
-  if (action === 'weather-save') {
-    const lat = Number(document.getElementById('weather-lat').value);
-    const lon = Number(document.getElementById('weather-lon').value);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) { toast('緯度と経度を確認してください'); return; }
-    state.settings.weatherPlace = { lat: lat, lon: lon, label: '指定した場所' };
-    if (state.settings.weatherArea) state.settings.weatherArea.manual = false;
-    save();
-    refreshWeather(true).catch(() => toast('天気を取れませんでした。最後のデータを出します'));
     return;
   }
   if (action === 'fault-chip') {
@@ -4477,16 +4721,17 @@ function onChange(e) {
     const wrap = document.getElementById('q-app-name-wrap');
     if (wrap) wrap.hidden = e.target.value !== 'other';
   }
-  if (e.target.id === 'jma-office' || e.target.id === 'jma-class') {
-    const office = document.getElementById('jma-office').value;
-    let class10 = document.getElementById('jma-class').value;
-    if (e.target.id === 'jma-office' && jmaAreas) {
-      const children = ((jmaAreas.offices[office] || {}).children || []).filter((code) => jmaAreas.class10s[code]);
-      class10 = children[0] || class10;
+  if (e.target.id === 'jma-pref' || e.target.id === 'jma-city') {
+    if (!jmaAreas) return;
+    const pref = document.getElementById('jma-pref').value;
+    let class20 = e.target.id === 'jma-city' ? document.getElementById('jma-city').value : '';
+    if (e.target.id === 'jma-pref') {
+      const cities = jmaCities(pref);
+      class20 = cities[0] ? cities[0].class20 : '';
     }
-    const officeName = jmaAreas && jmaAreas.offices[office] ? jmaAreas.offices[office].name : '';
-    const region = jmaAreas && jmaAreas.class10s[class10] ? jmaAreas.class10s[class10].name : '';
-    state.settings.weatherArea = { office: office, class10: class10, label: (officeName + ' ' + region).trim(), manual: true };
+    const city = jmaCityByCode(class20);
+    if (!city) return;
+    state.settings.weatherArea = areaRecord(areaFromCity(city, true));
     save();
     refreshWeather(true).catch(() => toast('天気を取れませんでした。最後のデータを出します'));
     return;
