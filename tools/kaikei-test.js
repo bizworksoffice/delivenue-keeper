@@ -140,13 +140,14 @@ if (html.includes('会計CSV変換')) throw new Error('public index.html must no
 const builtHtml = fs.readFileSync(path.join(root, 'full/index.html'), 'utf8');
 if (!builtHtml.includes('data-app="full"')) throw new Error('full marker missing');
 if (!builtHtml.includes('会計CSV変換')) throw new Error('full ui missing');
-if (!builtHtml.includes("const CACHE = 'avenis-techou-full-v31';") && !fs.readFileSync(path.join(root, 'full/sw.js'), 'utf8').includes("const CACHE = 'avenis-techou-full-v31';")) {
+if (!builtHtml.includes("const CACHE = 'avenis-techou-full-v33';") && !fs.readFileSync(path.join(root, 'full/sw.js'), 'utf8').includes("const CACHE = 'avenis-techou-full-v33';")) {
   throw new Error('cache version missing');
 }
 const sw = fs.readFileSync(path.join(root, 'full/sw.js'), 'utf8');
-if (!sw.includes("const CACHE = 'avenis-techou-full-v31';")) throw new Error('full sw cache');
+if (!sw.includes("const CACHE = 'avenis-techou-full-v33';")) throw new Error('full sw cache');
+if (!sw.includes('./vendor/supabase/supabase.js')) throw new Error('supabase vendor not precached');
 const publicSw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-if (!publicSw.includes("const CACHE = 'avenis-techou-v29';")) throw new Error('public sw changed');
+if (!publicSw.includes("const CACHE = 'avenis-techou-v32';")) throw new Error('public sw changed');
 
 console.log('OK');
 console.log('--- freee sample ---');
