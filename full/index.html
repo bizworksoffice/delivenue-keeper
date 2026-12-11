@@ -374,7 +374,22 @@ h3 { font-size: 17px; margin: 0; }
 .cal-day .bank { display: block; font-size: 10px; line-height: 1.2; }
 #map-box { height: 320px; border-radius: 16px; background: var(--bg-2); }
 @media (max-width: 520px) { #map-box { height: 260px; } }
+#map-box.drive-map { height: 300px; }
+@media (max-width: 520px) { #map-box.drive-map { height: 280px; } }
 .map-note { background: var(--soon-bg); color: var(--text); border-radius: 12px; padding: 10px 12px; }
+.seg.map-layers button { font-size: 13px; padding: 8px 2px; }
+.map-stage { position: relative; }
+.map-locate { position: absolute; z-index: 500; top: 8px; right: 8px; min-height: 44px; padding: 8px 12px; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+.drive-km { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; color: var(--odo); font-variant-numeric: tabular-nums; }
+.drive-time { margin: 0; text-align: center; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.drive-pin-wrap, .drive-me-wrap { background: transparent !important; border: 0 !important; }
+.drive-pin { background: var(--card); color: var(--text); border: 3px solid #8a8175; border-radius: 12px; min-width: 64px; padding: 3px 6px; font-size: 11px; font-weight: 800; line-height: 1.2; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.18); white-space: nowrap; }
+.drive-pin[data-cat="wait"] { border-color: var(--accent); }
+.drive-pin[data-cat="super"] { border-color: #1f8a4c; }
+.drive-pin[data-cat="toilet"] { border-color: #1d4f91; }
+.drive-me { width: 22px; height: 22px; position: relative; }
+.drive-me::before { content: ""; position: absolute; inset: -7px; border-radius: 50%; background: var(--accent); opacity: 0.28; }
+.drive-me i { position: absolute; inset: 1px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
 .demand-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 0; margin: 0; list-style: none; }
 .demand-legend li { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; }
 .demand-legend i { width: 12px; height: 12px; border-radius: 99px; display: inline-block; }
@@ -3762,24 +3777,324 @@ function saveQuest(form) {
   toast('クエストを保存しました');
   render();
 }
+const DRIVE_KEY = 'avenis-drive-v1';
+// 要確認: 精度と最小移動の閾値は仕様未確定。仮の値で、跳ねを避けている。
+const DRIVE_MAX_ACCURACY_M = 50;
+const DRIVE_MIN_MOVE_M = 20;
+const DRIVE_CATS = [['wait', '待機'], ['super', 'スーパー'], ['toilet', 'トイレ'], ['other', 'その他']];
+let driveData = null;
+let driveWatchId = null;
+let driveFix = null;
+let driveGeoError = 0;
+let driveDidCenter = false;
+function driveCatLabel(id) {
+  const row = DRIVE_CATS.find((c) => c[0] === id);
+  return row ? row[1] : 'その他';
+}
+function driveLoad() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(DRIVE_KEY) || '');
+    const sessions = Array.isArray(raw.sessions) ? raw.sessions.filter((s) => s && s.id && s.startedAt) : [];
+    const pins = Array.isArray(raw.pins) ? raw.pins.filter((p) => p && p.id && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon))) : [];
+    sessions.forEach((s) => { if (!Array.isArray(s.points)) s.points = []; });
+    return { sessions: sessions, pins: pins };
+  } catch (err) {
+    return { sessions: [], pins: [] };
+  }
+}
+function driveState() {
+  if (!driveData) driveData = driveLoad();
+  return driveData;
+}
+function driveSave() {
+  try {
+    localStorage.setItem(DRIVE_KEY, JSON.stringify(driveState()));
+    return true;
+  } catch (err) {
+    toast('走行の記録を保存できませんでした');
+    return false;
+  }
+}
+function driveActive() {
+  return driveState().sessions.find((s) => !s.endedAt) || null;
+}
+function driveMeters(session) {
+  const pts = (session && session.points) || [];
+  let meters = 0;
+  for (let i = 1; i < pts.length; i += 1) meters += haversine(pts[i - 1], pts[i]);
+  return meters;
+}
+function driveKmText(meters) {
+  const km = (Number(meters) || 0) / 1000;
+  return km.toLocaleString('ja-JP', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' km';
+}
+function driveKmHtml(meters) {
+  const km = (Number(meters) || 0) / 1000;
+  return km.toLocaleString('ja-JP', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '<span class="unit">km</span>';
+}
+function driveDateKey(session) {
+  const d = new Date(session.startedAt);
+  if (Number.isNaN(d.getTime())) return '';
+  return toISO(d);
+}
+function driveDurationMs(session, now) {
+  const start = Date.parse(session.startedAt);
+  const end = session.endedAt ? Date.parse(session.endedAt) : now;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return 0;
+  return end - start;
+}
+function driveClock(d) {
+  if (!d || Number.isNaN(d.getTime())) return '';
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function drivePointOk(last, lat, lon, acc) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
+  if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return false;
+  if (!Number.isFinite(acc) || acc > DRIVE_MAX_ACCURACY_M) return false;
+  if (last && haversine(last, { lat: lat, lon: lon }) < DRIVE_MIN_MOVE_M) return false;
+  return true;
+}
+function driveTotals(mode) {
+  const map = new Map();
+  driveState().sessions.forEach((s) => {
+    const day = driveDateKey(s);
+    if (!day) return;
+    const key = mode === 'month' ? day.slice(0, 7) : day;
+    map.set(key, (map.get(key) || 0) + driveMeters(s));
+  });
+  return [...map.entries()].sort((a, b) => a[0] < b[0] ? 1 : -1);
+}
+function driveSumLine() {
+  const today = todayISO();
+  const month = today.slice(0, 7);
+  let day = 0;
+  let mon = 0;
+  driveState().sessions.forEach((s) => {
+    const d = driveDateKey(s);
+    const meters = driveMeters(s);
+    if (d === today) day += meters;
+    if (d.slice(0, 7) === month) mon += meters;
+  });
+  return '今日 ' + driveKmText(day) + ' · 今月 ' + driveKmText(mon);
+}
+function driveMonthLabel(ym) {
+  const parts = String(ym || '').split('-');
+  if (parts.length < 2) return ym;
+  return parts[0] + '年' + Number(parts[1]) + '月';
+}
+function driveGeoMsgHtml() {
+  if (!navigator.geolocation) return '<p class="map-note">このブラウザは位置情報に対応していません。</p>';
+  if (driveGeoError === 1) return '<p class="map-note">位置情報が拒否されています。ブラウザのサイト設定で、このページの位置情報を許可してから、下のボタンを押してください。</p><button type="button" class="btn block" data-action="drive-retry">位置情報をもう一度聞く</button>';
+  if (driveGeoError === 2 || driveGeoError === 3) return '<p class="map-note">現在地を取得できませんでした。電波の届く場所で、もう一度試してください。</p><button type="button" class="btn block" data-action="drive-retry">もう一度探す</button>';
+  if (driveFix) return '<p class="muted small">現在地を表示しています。位置はこの端末の中だけに残します。</p>';
+  return '<p class="muted small">現在地を探しています。このページへの位置情報の許可が必要です。拒否したときは、ブラウザのサイト設定から許可できます。許可した位置は、この端末の中だけに残します。</p>';
+}
+function driveTotalsBlock() {
+  const dayRows = driveTotals('day').map(([k, m]) => '<div class="split"><span>' + esc(fmtDate(k)) + '</span><strong>' + driveKmText(m) + '</strong></div>').join('') || '<p class="muted small">まだありません。</p>';
+  const monthRows = driveTotals('month').map(([k, m]) => '<div class="split"><span>' + esc(driveMonthLabel(k)) + '</span><strong>' + driveKmText(m) + '</strong></div>').join('') || '<p class="muted small">まだありません。</p>';
+  return '<h2>日別の距離</h2>' + dayRows + '<h2>月別の距離</h2>' + monthRows;
+}
+function driveSessionBlock() {
+  const sessions = driveState().sessions.slice().sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
+  return sessions.map((s) => '<article class="day-card"><strong>' + esc(fmtDate(driveDateKey(s))) + (s.endedAt ? '' : ' · 記録中') + '</strong><p>' + driveKmText(driveMeters(s)) + ' · ' + formatDuration(driveDurationMs(s, Date.now())) + '</p></article>').join('') || '<p class="muted small">記録はまだありません。</p>';
+}
+function drivePaintLists() {
+  const totals = document.getElementById('drive-totals');
+  if (totals) totals.innerHTML = driveTotalsBlock();
+  const sessions = document.getElementById('drive-sessions');
+  if (sessions) sessions.innerHTML = driveSessionBlock();
+}
+function drivePaintLive() {
+  const active = driveActive();
+  const kmEl = document.getElementById('drive-km');
+  if (kmEl) kmEl.innerHTML = driveKmHtml(active ? driveMeters(active) : 0);
+  const timeEl = document.getElementById('drive-time');
+  if (timeEl) timeEl.textContent = active ? formatDuration(driveDurationMs(active, Date.now())) : '00:00:00';
+  const sumEl = document.getElementById('drive-sums');
+  if (sumEl) sumEl.textContent = driveSumLine();
+  const msg = document.getElementById('drive-geo-msg');
+  if (msg && (driveFix || driveGeoError)) msg.innerHTML = driveGeoMsgHtml();
+}
+function driveMeIcon(L) {
+  return L.divIcon({ className: 'drive-me-wrap', html: '<div class="drive-me"><i></i></div>', iconSize: [22, 22], iconAnchor: [11, 11] });
+}
+function drivePinIcon(L, pin) {
+  return L.divIcon({
+    className: 'drive-pin-wrap',
+    html: '<div class="drive-pin" data-cat="' + esc(pin.category || 'other') + '">' + esc(driveCatLabel(pin.category)) + '</div>',
+    iconSize: [76, 26],
+    iconAnchor: [38, 26]
+  });
+}
+function onDriveFix(pos) {
+  const lat = pos.coords.latitude;
+  const lon = pos.coords.longitude;
+  const acc = Number(pos.coords.accuracy);
+  driveGeoError = 0;
+  driveFix = { lat: lat, lon: lon, acc: acc, t: Date.now() };
+  if (mapObj && ui.mapLayer === 'drive' && window.L) {
+    if (!driveMarker) driveMarker = window.L.marker([lat, lon], { icon: driveMeIcon(window.L), keyboard: false, interactive: false, zIndexOffset: 900 }).addTo(mapObj);
+    else driveMarker.setLatLng([lat, lon]);
+    if (!driveDidCenter) {
+      mapObj.setView([lat, lon], Math.max(mapObj.getZoom(), 16), { animate: false });
+      driveDidCenter = true;
+    }
+  }
+  const session = driveActive();
+  if (session) {
+    const last = session.points.length ? session.points[session.points.length - 1] : null;
+    if (drivePointOk(last, lat, lon, acc)) {
+      session.points.push({ lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, t: Date.now() });
+      driveSave();
+      drivePaintLists();
+      if (mapObj && ui.mapLayer === 'drive' && window.L) {
+        const ll = [session.points[session.points.length - 1].lat, session.points[session.points.length - 1].lon];
+        if (driveLine) driveLine.addLatLng(ll);
+        else if (session.points.length > 1) driveLine = window.L.polyline(session.points.map((p) => [p.lat, p.lon]), { color: '#c2410c', weight: 5 }).addTo(mapObj);
+      }
+    }
+  }
+  drivePaintLive();
+}
+function onDriveError(err) {
+  driveGeoError = err && err.code ? err.code : 2;
+  if (driveWatchId != null && navigator.geolocation && driveGeoError === 1) {
+    navigator.geolocation.clearWatch(driveWatchId);
+    driveWatchId = null;
+  }
+  const msg = document.getElementById('drive-geo-msg');
+  if (msg) msg.innerHTML = driveGeoMsgHtml();
+}
+function syncDriveWatch() {
+  if (!APP_FULL) return;
+  const onDrive = ui.tab === 'map' && ui.mapLayer === 'drive';
+  const need = onDrive || !!driveActive();
+  if (!need || !navigator.geolocation) {
+    if (driveWatchId != null && navigator.geolocation) navigator.geolocation.clearWatch(driveWatchId);
+    driveWatchId = null;
+    return;
+  }
+  if (driveWatchId != null) return;
+  driveWatchId = navigator.geolocation.watchPosition(onDriveFix, onDriveError, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+}
+function driveRetry() {
+  driveGeoError = 0;
+  if (driveWatchId != null && navigator.geolocation) navigator.geolocation.clearWatch(driveWatchId);
+  driveWatchId = null;
+  syncDriveWatch();
+  const msg = document.getElementById('drive-geo-msg');
+  if (msg) msg.innerHTML = driveGeoMsgHtml();
+}
+function drawDrive(L) {
+  driveDidCenter = false;
+  driveState().pins.forEach((pin) => {
+    const marker = L.marker([Number(pin.lat), Number(pin.lon)], { icon: drivePinIcon(L, pin), keyboard: true, title: pin.name || driveCatLabel(pin.category) });
+    marker.on('click', (ev) => {
+      if (ev.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent);
+      openDrivePinSheet(pin);
+    });
+    marker.addTo(mapObj);
+  });
+  const active = driveActive();
+  const pts = active ? active.points : [];
+  if (pts.length > 1) driveLine = L.polyline(pts.map((p) => [p.lat, p.lon]), { color: '#c2410c', weight: 5 }).addTo(mapObj);
+  if (driveFix) {
+    driveMarker = L.marker([driveFix.lat, driveFix.lon], { icon: driveMeIcon(L), keyboard: false, interactive: false, zIndexOffset: 900 }).addTo(mapObj);
+    mapObj.setView([driveFix.lat, driveFix.lon], 16, { animate: false });
+    driveDidCenter = true;
+  }
+  mapObj.invalidateSize();
+}
+function driveHudHtml() {
+  const active = driveActive();
+  const recording = !!active;
+  return '<section class="card stack" id="drive-hud"><div id="drive-geo-msg">' + driveGeoMsgHtml() + '</div><p class="muted small">' + (recording ? 'この記録の距離' : '記録していないときは 0 です') + '</p><p class="drive-km" id="drive-km">' + driveKmHtml(recording ? driveMeters(active) : 0) + '</p><p class="drive-time" id="drive-time">' + (recording ? formatDuration(driveDurationMs(active, Date.now())) : '00:00:00') + '</p><p class="muted small" id="drive-sums">' + esc(driveSumLine()) + '</p><button type="button" class="btn ' + (recording ? 'danger' : 'primary') + ' block" id="drive-record" data-action="drive-record">' + (recording ? '記録停止' : '記録開始') + '</button><p class="map-note"><span class="badge">要確認</span> 精度が' + DRIVE_MAX_ACCURACY_M + 'mより悪い点、精度が分からない点、直前から' + DRIVE_MIN_MOVE_M + 'm未満の点は距離に入れていません。この二つの数字は未確定です。</p></section>';
+}
+function driveListsHtml() {
+  const pins = driveState().pins.map((p) => '<article class="day-card"><div class="split"><strong>' + esc(p.name || '名称なし') + '</strong><span class="badge">' + esc(driveCatLabel(p.category)) + '</span></div>' + (p.memo ? '<p>' + esc(p.memo) + '</p>' : '') + '<div class="quick"><button type="button" class="btn small" data-action="drive-pin-edit" data-id="' + esc(p.id) + '">編集</button><button type="button" class="btn small danger" data-action="drive-pin-delete" data-id="' + esc(p.id) + '">削除</button></div></article>').join('') || '<p class="muted small">ピンはまだありません。地図をタップして追加します。</p>';
+  return '<div id="drive-totals">' + driveTotalsBlock() + '</div><p class="muted small"><span class="badge">要確認</span> 日をまたぐ記録は、始めた日の距離にまとめています。</p><h2>記録</h2><div id="drive-sessions">' + driveSessionBlock() + '</div><button type="button" class="btn block" data-action="drive-export">CSVで書き出す</button><h2>ピン</h2><p class="muted small">地図をタップして、待機・スーパー・トイレを残せます。ほかの分類は要確認です。</p>' + pins + '<p class="muted small">走行の記録とピンは、この端末のブラウザだけに残ります。設定のJSONバックアップには入りません（含めるかは要確認）。</p>';
+}
+function openDrivePinSheet(pin) {
+  const cats = DRIVE_CATS.map(([id, label]) => '<option value="' + id + '"' + ((pin && pin.category) === id || (!pin || !pin.category) && id === 'wait' ? ' selected' : '') + '>' + label + '</option>').join('');
+  const editing = !!(pin && pin.id);
+  openModal('<form class="sheet stack" id="drive-pin-form" role="dialog" aria-modal="true" aria-label="' + (editing ? 'ピンを編集' : 'ピンを追加') + '"><h2>' + (editing ? 'ピンを編集' : 'ピンを追加') + '</h2><p class="muted small"><span class="badge">要確認</span> カテゴリは待機・スーパー・トイレ・その他です。ほかの分類は未確定です。</p><input type="hidden" name="pinId" value="' + esc(pin && pin.id || '') + '"><input type="hidden" name="lat" value="' + esc(pin ? pin.lat : '') + '"><input type="hidden" name="lon" value="' + esc(pin ? pin.lon : '') + '"><label class="field">名称<input name="name" maxlength="40" value="' + esc(pin && pin.name || '') + '" data-focus></label><label class="field">メモ<textarea name="memo" maxlength="200">' + esc(pin && pin.memo || '') + '</textarea></label><label class="field">カテゴリ<select name="category">' + cats + '</select></label><button type="submit" class="btn primary block">保存</button><button type="button" class="btn ghost block" data-action="modal-cancel">キャンセル</button></form>');
+}
+function saveDrivePin(form) {
+  const name = (form.elements.name.value || '').trim();
+  if (!name) { toast('名称を入れてください'); return; }
+  const lat = Number(form.elements.lat.value);
+  const lon = Number(form.elements.lon.value);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) { toast('位置を確認してください'); return; }
+  let category = form.elements.category.value;
+  if (!DRIVE_CATS.some((c) => c[0] === category)) category = 'other';
+  const memo = (form.elements.memo.value || '').trim().slice(0, 200);
+  const data = driveState();
+  const id = form.elements.pinId.value;
+  if (id) {
+    const pin = data.pins.find((p) => p.id === id);
+    if (!pin) { toast('ピンが見つかりません'); return; }
+    pin.name = name.slice(0, 40);
+    pin.memo = memo;
+    pin.category = category;
+    pin.updatedAt = new Date().toISOString();
+  } else {
+    data.pins.push({ id: uid(), lat: lat, lon: lon, name: name.slice(0, 40), memo: memo, category: category, createdAt: new Date().toISOString() });
+  }
+  if (!driveSave()) return;
+  closeModal(true);
+  toast('ピンを保存しました');
+  render();
+}
+function exportDriveCsv() {
+  const rows = [['種別', '日付', '開始', '終了', '距離km', '所要分', '状態']];
+  driveState().sessions.slice().sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt))).forEach((s) => {
+    const start = new Date(s.startedAt);
+    const end = s.endedAt ? new Date(s.endedAt) : null;
+    rows.push(['記録', driveDateKey(s), driveClock(start), end ? driveClock(end) : '', (driveMeters(s) / 1000).toFixed(2), String(Math.round(driveDurationMs(s, Date.now()) / 60000)), s.endedAt ? '完了' : '記録中']);
+  });
+  driveTotals('day').slice().reverse().forEach(([k, m]) => { rows.push(['日別', k, '', '', (m / 1000).toFixed(2), '', '']); });
+  driveTotals('month').slice().reverse().forEach(([k, m]) => { rows.push(['月別', k, '', '', (m / 1000).toFixed(2), '', '']); });
+  const text = toCsv(rows);
+  const filename = 'delivenue-drive-' + stamp() + '.csv';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('ファイルを保存しました');
+}
 function loadLeaflet() {
   if (window.L) return Promise.resolve(window.L);
+  const base = './vendor/leaflet/';
   if (!document.querySelector('link[data-leaflet]')) {
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    css.href = base + 'leaflet.css';
     css.setAttribute('data-leaflet', '1');
     document.head.appendChild(css);
   }
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-    s.onload = () => resolve(window.L);
+    s.src = base + 'leaflet.js';
+    s.onload = () => {
+      if (!window.L) { reject(new Error('map')); return; }
+      delete window.L.Icon.Default.prototype._getIconUrl;
+      window.L.Icon.Default.mergeOptions({
+        iconRetinaUrl: base + 'images/marker-icon-2x.png',
+        iconUrl: base + 'images/marker-icon.png',
+        shadowUrl: base + 'images/marker-shadow.png'
+      });
+      resolve(window.L);
+    };
     s.onerror = () => reject(new Error('map'));
     document.head.appendChild(s);
   });
 }
 let mapObj = null;
+let driveMarker = null;
+let driveLine = null;
 function bootMap() {
   const box = document.getElementById('map-box');
   if (!box) return;
@@ -3792,23 +4107,31 @@ function bootMap() {
       mapObj.remove();
       mapObj = null;
     }
+    driveMarker = null;
+    driveLine = null;
     const place = weatherPlace();
     mapObj = L.map(box, { zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }).setView([place.lat, place.lon], 14, { animate: false });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapObj);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(mapObj);
     const layer = ui.mapLayer || (APP_FULL ? 'stores' : 'shops');
     if (layer === 'stores') drawStores(L);
     else if (layer === 'shops') drawShops(L);
+    else if (layer === 'drive') drawDrive(L);
     else drawTracks(L);
     mapObj.on('click', (ev) => {
-      if (!ui.placingStore) return;
-      const name = ui.placingStore;
-      state.shifts.forEach((s) => {
-        if ((s.storeName || '') === name) { s.storeLat = Math.round(ev.latlng.lat * 10000) / 10000; s.storeLon = Math.round(ev.latlng.lng * 10000) / 10000; }
-      });
-      ui.placingStore = '';
-      save();
-      toast(name + 'の位置を保存しました');
-      render();
+      if (ui.placingStore) {
+        const name = ui.placingStore;
+        state.shifts.forEach((s) => {
+          if ((s.storeName || '') === name) { s.storeLat = Math.round(ev.latlng.lat * 10000) / 10000; s.storeLon = Math.round(ev.latlng.lng * 10000) / 10000; }
+        });
+        ui.placingStore = '';
+        save();
+        toast(name + 'の位置を保存しました');
+        render();
+        return;
+      }
+      if (APP_FULL && ui.mapLayer === 'drive') {
+        openDrivePinSheet({ lat: Math.round(ev.latlng.lat * 1e5) / 1e5, lon: Math.round(ev.latlng.lng * 1e5) / 1e5, category: 'wait', name: '', memo: '' });
+      }
     });
   }).catch(() => {
     const panel = document.getElementById('map-panel');
@@ -3883,11 +4206,16 @@ function drawTracks(L) {
 function mapView() {
   if (!APP_FULL && ui.mapLayer === 'stores') ui.mapLayer = 'shops';
   const layer = ui.mapLayer || (APP_FULL ? 'stores' : 'shops');
-  const layers = APP_FULL ? [['stores', '自分の店'], ['shops', 'バイク店'], ['tracks', '軌跡']] : [['shops', 'バイク店'], ['tracks', '軌跡']];
+  const layers = APP_FULL ? [['stores', '自分の店'], ['shops', 'バイク店'], ['tracks', '軌跡'], ['drive', '走行']] : [['shops', 'バイク店'], ['tracks', '軌跡']];
   const seg = layers.map(([id, label]) => '<button type="button" data-action="map-layer" data-layer="' + id + '" aria-pressed="' + (layer === id ? 'true' : 'false') + '">' + label + '</button>').join('');
   const filters = layer === 'stores' ? mapFilterHtml() : '';
+  const drive = APP_FULL && layer === 'drive';
+  const mapBox = drive
+    ? '<div class="map-stage"><div id="map-box" class="drive-map"></div><button type="button" class="btn small map-locate" data-action="drive-center">現在地</button></div>'
+    : '<div id="map-box"></div>';
   const centerNote = (!APP_FULL && !hasSavedWeatherPlace()) ? '<p class="muted small">地図の中心は、仮の東京です。</p>' : '';
-  return '<section class="stack" id="map-screen"><h2>地図</h2>' + centerNote + '<div class="seg">' + seg + '</div>' + filters + '<div id="map-box"></div><p class="muted small">地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>。開いたときだけ読み、タイルはおよそ160枚まで端末に残します。</p><div id="map-panel" class="stack"></div></section>';
+  const panel = drive ? driveListsHtml() : '';
+  return '<section class="stack" id="map-screen"><h2>地図</h2>' + centerNote + '<div class="seg map-layers">' + seg + '</div>' + filters + mapBox + '<p class="muted small">地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors。開いたときだけ読み、タイルはおよそ160枚まで端末に残します。タイルの表示には通信が必要です。</p>' + (drive ? driveHudHtml() : '') + '<div id="map-panel" class="stack">' + panel + '</div></section>';
 }
 async function loadShops() {
   const place = weatherPlace();
@@ -3943,6 +4271,7 @@ function render(opts) {
   if (ui.tab === 'delivery' && ui.deliveryPane === 'form') updateShiftPreview();
   paintReceipts();
   if (ui.tab === 'map') bootMap();
+  if (APP_FULL) syncDriveWatch();
   paintTimerCap();
 }
 function setTab(tab) {
@@ -4561,6 +4890,44 @@ async function onClick(e) {
     return;
   }
   if (action === 'map-layer') { ui.mapLayer = btn.dataset.layer; render(); return; }
+  if (action === 'drive-record') {
+    if (!APP_FULL) return;
+    const active = driveActive();
+    if (active) {
+      active.endedAt = new Date().toISOString();
+      if (!driveSave()) return;
+      toast('記録を停止しました');
+    } else {
+      driveState().sessions.push({ id: uid(), startedAt: new Date().toISOString(), endedAt: null, points: [] });
+      if (!driveSave()) return;
+      toast('記録を開始しました');
+    }
+    render();
+    return;
+  }
+  if (action === 'drive-center') {
+    if (!mapObj || !driveFix) { driveRetry(); toast('現在地を探しています'); return; }
+    driveDidCenter = true;
+    mapObj.setView([driveFix.lat, driveFix.lon], Math.max(mapObj.getZoom(), 16), { animate: false });
+    return;
+  }
+  if (action === 'drive-retry') { driveRetry(); return; }
+  if (action === 'drive-export') { exportDriveCsv(); return; }
+  if (action === 'drive-pin-edit') {
+    const pin = driveState().pins.find((p) => p.id === btn.dataset.id);
+    if (pin) openDrivePinSheet(pin);
+    return;
+  }
+  if (action === 'drive-pin-delete') {
+    const ok = await confirmSheet('このピンを消します。', '消す', true);
+    if (!ok) return;
+    const data = driveState();
+    data.pins = data.pins.filter((p) => p.id !== btn.dataset.id);
+    if (!driveSave()) return;
+    toast('ピンを消しました');
+    render();
+    return;
+  }
   if (action === 'map-platform') { ui.mapPlatform = btn.dataset.platform || 'all'; render(); return; }
   if (action === 'map-time') { ui.mapTime = btn.dataset.time || 'all'; render(); return; }
   if (action === 'add-quest-tier') {
@@ -4665,7 +5032,7 @@ function saveAssetForm(form) {
 async function onSubmit(e) {
   const form = e.target;
   if (!(form instanceof HTMLFormElement)) return;
-  if (!['maint-form', 'shift-form', 'expense-form', 'fault-form', 'settings-form', 'book-form', 'asset-form', 'ocr-form', 'quest-form'].includes(form.id)) return;
+  if (!['maint-form', 'shift-form', 'expense-form', 'fault-form', 'settings-form', 'book-form', 'asset-form', 'ocr-form', 'quest-form', 'drive-pin-form'].includes(form.getAttribute('id'))) return;
   e.preventDefault();
   if (busy) return;
   busy = true;
@@ -4676,6 +5043,7 @@ async function onSubmit(e) {
     else if (form.id === 'maint-form') await saveMaint(form);
     else if (form.id === 'shift-form') await saveShift(form);
     else if (form.id === 'quest-form') saveQuest(form);
+    else if (form.id === 'drive-pin-form') saveDrivePin(form);
     else if (form.id === 'expense-form') await saveExpense(form);
     else if (form.id === 'fault-form') await saveFault(form);
     else {
@@ -4851,6 +5219,9 @@ function init() {
     const el = document.getElementById('timer-readout');
     const session = openSession();
     if (el && session) el.textContent = formatDuration(sessionOnlineMs(session, Date.now()));
+    const driveTime = document.getElementById('drive-time');
+    const driveSession = APP_FULL ? driveActive() : null;
+    if (driveTime && driveSession) driveTime.textContent = formatDuration(driveDurationMs(driveSession, Date.now()));
     paintTimerCap();
   }, 1000);
   setInterval(() => { if (openSession()) checkTimerAlerts(); }, 15000);
@@ -4859,6 +5230,9 @@ function init() {
     const el = document.getElementById('timer-readout');
     const session = openSession();
     if (el && session) el.textContent = formatDuration(sessionOnlineMs(session, Date.now()));
+    const driveTime = document.getElementById('drive-time');
+    const driveSession = APP_FULL ? driveActive() : null;
+    if (driveTime && driveSession) driveTime.textContent = formatDuration(driveDurationMs(driveSession, Date.now()));
     paintTimerCap();
     checkTimerAlerts();
   });
