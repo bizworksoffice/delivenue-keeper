@@ -1330,11 +1330,15 @@ function statsHtml(s) {
 }
 function affiliateIds() {
   const s = state && state.settings ? state.settings : {};
+  const pick = (value, fallback) => {
+    const custom = String(value == null ? '' : value).trim();
+    return custom || String(fallback || '').trim();
+  };
   return {
-    amazon: String(s.amazonTag || AFFILIATE.AMAZON_ASSOCIATE_TAG || '').trim(),
-    rakuten: String(s.rakutenId || AFFILIATE.RAKUTEN_AFFILIATE_ID || '').trim(),
-    yahooSid: String(s.yahooSid || AFFILIATE.VALUECOMMERCE_SID || '').trim(),
-    yahooPid: String(s.yahooPid || AFFILIATE.VALUECOMMERCE_PID || '').trim()
+    amazon: pick(s.amazonTag, AFFILIATE.AMAZON_ASSOCIATE_TAG),
+    rakuten: pick(s.rakutenId, AFFILIATE.RAKUTEN_AFFILIATE_ID),
+    yahooSid: pick(s.yahooSid, AFFILIATE.VALUECOMMERCE_SID),
+    yahooPid: pick(s.yahooPid, AFFILIATE.VALUECOMMERCE_PID)
   };
 }
 function yahooSearch(keyword) {
@@ -3309,7 +3313,7 @@ function settingsView() {
   const v = state.vehicle;
   const plan = APP_FULL ? '' : '<p class="muted small">一部の機能は、これからの有料プランで用意する予定です。</p>';
   const lock = APP_FULL ? '<button type="button" class="btn small" data-action="full-lock">ロック</button>' : '';
-  return '<section class="stack"><h2>設定</h2>' + plan + lock + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + '<h2>広告リンク（任意）</h2><p class="muted small">空欄ならAmazonは、ただの検索リンクです。楽天は、空欄でもこのアプリの楽天アフィリエイトIDが付きます。自分のIDを入れると、そちらを使います。購入リンクには、いつも「PR」と「広告」を出します。</p><label class="field">AmazonアソシエイトID<input name="amazonTag" value="' + esc(state.settings.amazonTag || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><label class="field">楽天アフィリエイトID<input name="rakutenId" value="' + esc(state.settings.rakutenId || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><div class="grid-2"><label class="field">バリューコマース sid<input name="yahooSid" value="' + esc(state.settings.yahooSid || '') + '" autocomplete="off" placeholder="空欄"></label><label class="field">バリューコマース pid<input name="yahooPid" value="' + esc(state.settings.yahooPid || '') + '" autocomplete="off" placeholder="空欄"></label></div><p class="muted small">sid と pid の両方があるときだけ、Yahoo!ショッピングの検索を ck.jp.ap.valuecommerce.com で包みます。片方だけでは普通の検索リンクです。</p><h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2>整備項目と間隔</h2><p class="muted small">' + (APP_FULL ? '初期値はアヴェニス125の取扱説明書（4,000kmごとの点検、オイルは4,000kmまたは12か月、Vベルトは20,000km）を基にした目安です。空欄にすると、その軸では管理しません。' : '空欄にすると、その軸では管理しません。') + '</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small">オフラインの準備を確認しています。</p><p class="muted small"><a href="./privacy.html">プライバシーポリシー</a></p><p class="muted small">ホーム画面に追加すると、アプリのように開きます。iPhoneは共有ボタンから「ホーム画面に追加」。AndroidはChromeのメニューから「ホーム画面に追加」です。記録は追加したブラウザの中に残ります。</p></section>';
+  return '<section class="stack"><h2>設定</h2>' + plan + lock + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + '<h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2>整備項目と間隔</h2><p class="muted small">' + (APP_FULL ? '初期値はアヴェニス125の取扱説明書（4,000kmごとの点検、オイルは4,000kmまたは12か月、Vベルトは20,000km）を基にした目安です。空欄にすると、その軸では管理しません。' : '空欄にすると、その軸では管理しません。') + '</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small">オフラインの準備を確認しています。</p><p class="muted small"><a href="./privacy.html">プライバシーポリシー</a></p><p class="muted small">ホーム画面に追加すると、アプリのように開きます。iPhoneは共有ボタンから「ホーム画面に追加」。AndroidはChromeのメニューから「ホーム画面に追加」です。記録は追加したブラウザの中に残ります。</p></section>';
 }
 function sourceLink(label, href) {
   return '<a class="src" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
@@ -3992,10 +3996,6 @@ function readAndSaveSettings(quiet) {
   }
   state.settings.soonKm = soonKm;
   state.settings.soonDays = soonDays;
-  if (form.amazonTag) state.settings.amazonTag = form.amazonTag.value.trim();
-  if (form.rakutenId) state.settings.rakutenId = form.rakutenId.value.trim();
-  if (form.yahooSid) state.settings.yahooSid = form.yahooSid.value.trim();
-  if (form.yahooPid) state.settings.yahooPid = form.yahooPid.value.trim();
   state.items = items;
   save();
   if (!quiet) toast('保存しました');
