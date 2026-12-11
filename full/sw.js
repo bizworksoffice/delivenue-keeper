@@ -1,10 +1,11 @@
 /* Delivenue Keeperのオフライン用。アプリのファイルと、レシート読み取りで使うCDNだけを保存する。 */
-const CACHE = 'avenis-techou-full-v32';
+const CACHE = 'avenis-techou-full-v33';
 const TILE_CACHE = 'delivenue-full-tiles-v1';
 const TILE_CAP = 160;
 const ASSETS = [
   './',
   './index.html',
+  './vendor/supabase/supabase.js',
   '../privacy.html',
   '../manifest.webmanifest',
   '../icon-192.png',
