@@ -25,6 +25,10 @@ html = html.replace('\ninit();\n', '\n' + kaikeiJs + '\ninit();\n');
 const kaikeiCss = '\n#kaikei-root{scroll-margin-top:12px;}\n.kaikei-pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;font-size:12px;line-height:1.45;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:320px;overflow:auto;}\n';
 html = html.replace('</style>', kaikeiCss + '</style>');
 if (!html.includes('会計CSV変換')) throw new Error('kaikei ui missing from full build');
+const previousFull = fs.existsSync(path.join(outDir, 'index.html')) ? fs.readFileSync(path.join(outDir, 'index.html'), 'utf8') : '';
+if (previousFull.includes('supabase') && !html.includes('supabase')) {
+  throw new Error('refusing to overwrite full/index.html because the generator would drop the Supabase login');
+}
 fs.writeFileSync(path.join(outDir, 'index.html'), html);
 
 const manifest = {
@@ -46,7 +50,7 @@ const manifest = {
 fs.writeFileSync(path.join(outDir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2) + '\n');
 
 let sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-sw = sw.replace("const CACHE = 'avenis-techou-v29';", "const CACHE = 'avenis-techou-full-v31';");
+sw = sw.replace("const CACHE = 'avenis-techou-v34';", "const CACHE = 'avenis-techou-full-v34';");
 sw = sw.replace("const TILE_CACHE = 'delivenue-tiles-v1';", "const TILE_CACHE = 'delivenue-full-tiles-v1';");
 sw = sw.replace(
   `      await Promise.all(keys.filter((key) => {
@@ -69,7 +73,7 @@ sw = sw.replace(/const ASSETS = \[([\s\S]*?)\];/, (block, body) => {
   });
   return 'const ASSETS = [' + lines.join('\n') + '];';
 });
-if (!sw.includes("const CACHE = 'avenis-techou-full-v31';")) throw new Error('full cache name missing');
+if (!sw.includes("const CACHE = 'avenis-techou-full-v34';")) throw new Error('full cache name missing');
 if (sw.includes("/full/') >= 0")) throw new Error('full SW still ignores its own path');
 fs.writeFileSync(path.join(outDir, 'sw.js'), sw);
 console.log('wrote full/index.html, full/sw.js, full/manifest.webmanifest');
