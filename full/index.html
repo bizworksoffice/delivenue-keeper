@@ -1214,6 +1214,10 @@ function activeBikeLogo() {
   const id = state.settings.logoBike || 'sport';
   return BIKE_LOGOS.find((item) => item[0] === id) || BIKE_LOGOS[0];
 }
+function bikeLogoSrc(item) {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return dark ? item[2] : item[2].replace('.png', '-ink.png');
+}
 function applyTheme() {
   const color = activeColorId();
   document.documentElement.setAttribute('data-color', color);
@@ -1350,7 +1354,7 @@ function header() {
   const id = activeVehicleId();
   const pattern = activeIcon();
   const bike = plusEnabled()
-    ? '<img class="app-mark bike-logo" alt="' + esc(activeBikeLogo()[1]) + '" src="' + activeBikeLogo()[2] + '">'
+    ? '<img class="app-mark bike-logo" alt="' + esc(activeBikeLogo()[1]) + '" src="' + bikeLogoSrc(activeBikeLogo()) + '">'
     : vehicleBadge(id);
   const settingsOn = ui.tab === 'settings' ? ' aria-current="page"' : '';
   return '<header class="head"><div class="brand"><img class="app-mark" alt="" src="' + pattern[2] + '">' + bike + '<div class="brand-text"><p class="kicker">' + esc(vehicleById(id).name) + '</p><h1>Delivenue Keeper</h1></div></div><div class="head-actions">' + annBell() + '<button type="button" class="btn small" data-action="theme" aria-label="表示の明るさを切り替え">' + themeLabel() + '</button><button type="button" class="btn small" data-action="tab" data-tab="settings"' + settingsOn + '>設定</button></div></header>';
@@ -3345,7 +3349,7 @@ function appearanceHtml() {
   const icons = iconChoices().map(([id, label, file]) => '<button type="button" class="icon-choice' + (id === chosenIcon ? ' on' : '') + '" data-action="pick-icon" data-icon="' + id + '" aria-pressed="' + (id === chosenIcon ? 'true' : 'false') + '"><img class="mark" alt="" src="' + file + '">' + esc(label) + '</button>').join('');
   const iosNote = plusEnabled() ? '<p class="muted small">ホーム画面のアイコンは、追加したときの絵のままです。変えるには、ホーム画面からこのアプリを一度削除し、Safariでこのページを開いて、共有から「ホーム画面に追加」をやり直してください。ウェブサイトデータを消去しないでください。アプリ内のロゴと、次に追加するアイコンは、今選んだ絵になります。</p>' : '<p class="muted small">絵は2種類です。見出しは画像ファイルを使っているので、あとから ./logos-delivenue/ のロゴへ差し替えられます。iPhoneのホーム画面の絵は、一度削除してから追加し直すと変わります。</p>';
   const bikeId = activeBikeLogo()[0];
-  const bikePicker = plusEnabled() ? '<section class="card stack" id="logo-settings"><h2>見出しのバイク</h2><div class="icon-grid" id="logo-picker">' + BIKE_LOGOS.map(([id, label, file]) => '<button type="button" class="icon-choice' + (id === bikeId ? ' on' : '') + '" data-action="pick-logo" data-logo="' + id + '" aria-pressed="' + (id === bikeId ? 'true' : 'false') + '"><img class="mark bike-logo" alt="" src="' + file + '">' + esc(label) + '</button>').join('') + '</div><p class="muted small">見出しのバイクは種類ごとのシルエットです。初期値はスポーツ125です。写真からの生成はしません。</p></section>' : '';
+  const bikePicker = plusEnabled() ? '<section class="card stack" id="logo-settings"><h2>見出しのバイク</h2><div class="icon-grid" id="logo-picker">' + BIKE_LOGOS.map((item) => '<button type="button" class="icon-choice' + (item[0] === bikeId ? ' on' : '') + '" data-action="pick-logo" data-logo="' + item[0] + '" aria-pressed="' + (item[0] === bikeId ? 'true' : 'false') + '"><img class="mark bike-logo" alt="" src="' + bikeLogoSrc(item) + '">' + esc(item[1]) + '</button>').join('') + '</div><p class="muted small">見出しのバイクは種類ごとのシルエットです。初期値はスポーツ125です。写真からの生成はしません。</p></section>' : '';
   const vehicles = offeredVehicles().map((v) => {
     const on = chosenVehicles().indexOf(v.id) >= 0;
     return '<button type="button" class="vehicle-pick' + (on ? ' on' : '') + '" data-action="toggle-vehicle" data-vehicle="' + v.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + vehicleBadge(v.id) + '<span>' + esc(v.name) + '</span></button>';
