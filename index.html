@@ -328,6 +328,22 @@ h3 { font-size: 17px; margin: 0; }
 :root[data-theme="dark"] .ann-chip[data-cat="日程"] { background: #3a3214; color: #ffe566; }
 :root[data-theme="dark"] .ann-chip[data-cat="セキュリティ"] { background: #3a1e28; color: #ffb4c8; }
 :root[data-theme="dark"] .ann-chip[data-cat="メンテナンス"] { background: #182338; color: #d5dcea; }
+.ann-chip[data-cat="利用規約"] { background: #fde8ee; color: #9f1239; }
+.ann-chip[data-cat="仕様"] { background: #fff1d6; color: #8a4b08; }
+.ann-chip[data-cat="設定"] { background: #e8eef8; color: #1b2a4a; }
+.ann-chip[data-cat="機能"] { background: #e7f6ee; color: #0b5c3b; }
+.ann-chip[data-cat="アップデート"] { background: #e7f1fb; color: #0b4f86; }
+.ann-chip[data-cat="改善"] { background: #f1e9fb; color: #5b2a86; }
+.ann-chip[data-cat="その他"] { background: #efefef; color: #3d3d3d; }
+:root[data-theme="dark"] .ann-chip[data-cat="利用規約"] { background: #3a1e28; color: #ffb4c8; }
+:root[data-theme="dark"] .ann-chip[data-cat="仕様"] { background: #3a2c14; color: #ffd089; }
+:root[data-theme="dark"] .ann-chip[data-cat="設定"] { background: #182338; color: #d5dcea; }
+:root[data-theme="dark"] .ann-chip[data-cat="機能"] { background: #173226; color: #9ee0bc; }
+:root[data-theme="dark"] .ann-chip[data-cat="アップデート"] { background: #162536; color: #b9d7f5; }
+:root[data-theme="dark"] .ann-chip[data-cat="改善"] { background: #2a1e3a; color: #d9c2f5; }
+:root[data-theme="dark"] .ann-chip[data-cat="その他"] { background: #2b2b2b; color: #e0e0e0; }
+.ann-cats { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+.ann-cats .chip { white-space: nowrap; }
 .ann-banner .ann-meta, .ann-row .ann-meta { display: flex; align-items: center; gap: 8px; }
 .ann-sheet { gap: 12px; }
 .ann-sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -1252,8 +1268,23 @@ function applyBrand() {
   manifestUrl = URL.createObjectURL(blob);
   if (link) link.href = manifestUrl;
 }
-const ANN_CACHE_KEY = 'delivenue-announcements-cache';
-const ANN_READ_KEY = 'delivenue-announcements-read';
+const ANN_CACHE_KEY = 'delivenue-announcements-cache-v2';
+const ANN_READ_KEY = 'delivenue-announcements-read-v2';
+const ANN_OLD_READ_KEY = 'delivenue-announcements-read';
+const ANN_REMOTE_URL = 'https://tvpfihbdyvrxovcnscqh.supabase.co/rest/v1/announcements?published=eq.true&order=published_at.desc,created_at.desc';
+const ANN_REMOTE_KEY = 'sb_publishable_645I7oMn2v8kv61aZxtJHQ_TkHba5pg';
+const ANN_CATEGORIES = ['利用規約', '仕様', '設定', '機能', 'アップデート', '改善', 'その他'];
+const ANN_OLD_CATEGORY = { '仕様追加': '機能', '仕様変更': '仕様', '修正': '改善', '日程': 'その他', 'セキュリティ': 'その他', 'メンテナンス': 'その他' };
+function annTier() { return APP_FULL ? 'free' : 'public'; }
+(function migrateAnnRead() {
+  // 既読は新しいキーに置く。avenis-techou-v1 には触らない。
+  try {
+    if (localStorage.getItem(ANN_READ_KEY) === null) {
+      const old = localStorage.getItem(ANN_OLD_READ_KEY);
+      localStorage.setItem(ANN_READ_KEY, old && old.charAt(0) === '[' ? old : '[]');
+    }
+  } catch (e) {}
+})();
 const ANN_DISMISS_KEY = 'delivenue-announcements-dismissed';
 let announcements = [];
 function annIdSet(key) {
@@ -1268,17 +1299,31 @@ function annDateLabel(iso) {
   if (!match) return iso || '';
   return Number(match[1]) + '年' + Number(match[2]) + '月' + Number(match[3]) + '日';
 }
+function annDateFromRow(item) {
+  if (item.date) return String(item.date).slice(0, 10);
+  const t = Date.parse(item.published_at || item.created_at || '');
+  return Number.isFinite(t) ? toISO(new Date(t)) : '';
+}
 function normalizeAnnouncements(data) {
   const list = Array.isArray(data) ? data : [];
-  return list.map((item) => ({
-    id: String(item && item.id || '').trim(),
-    date: String(item && item.date || ''),
-    category: String(item && item.category || ''),
-    title: String(item && item.title || ''),
-    body: String(item && item.body || ''),
-    important: !!(item && item.important === true),
-    until: item && item.until ? String(item.until) : ''
-  })).filter((item) => item.id && item.title).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.id < b.id ? 1 : -1)));
+  const tier = annTier();
+  return list.filter((item) => {
+    if (!item || item.published === false) return false;
+    const tiers = Array.isArray(item.target_tiers) ? item.target_tiers.map(String) : null;
+    return !tiers || !tiers.length || tiers.indexOf(tier) >= 0;
+  }).map((item) => {
+    const cat = String(item.category || '');
+    return {
+      id: String(item.id || '').trim(),
+      date: annDateFromRow(item),
+      sortAt: String(item.published_at || item.created_at || item.date || ''),
+      category: ANN_OLD_CATEGORY[cat] || (ANN_CATEGORIES.indexOf(cat) >= 0 ? cat : 'その他'),
+      title: String(item.title || ''),
+      body: String(item.body || ''),
+      important: item.important === true,
+      until: item.until ? String(item.until).slice(0, 10) : ''
+    };
+  }).filter((item) => item.id && item.title).sort((a, b) => (a.sortAt < b.sortAt ? 1 : a.sortAt > b.sortAt ? -1 : (a.id < b.id ? 1 : -1)));
 }
 function announcementsUrl() { return (APP_FULL ? '../' : './') + 'announcements.json'; }
 function unreadAnnouncements() {
@@ -1302,23 +1347,45 @@ function annBell() {
 }
 function showAnnouncements() {
   const openId = ui.annOpenId || '';
-  const rows = announcements.map((item) => {
+  const cat = ui.annCat || 'すべて';
+  const chips = '<div class="chips ann-cats" role="group" aria-label="カテゴリ">' + ['すべて'].concat(ANN_CATEGORIES).map((c) => '<button type="button" class="chip" data-action="ann-cat" data-cat="' + esc(c) + '" aria-pressed="' + (c === cat ? 'true' : 'false') + '">' + esc(c) + '</button>').join('') + '</div>';
+  const shown = cat === 'すべて' ? announcements : announcements.filter((item) => item.category === cat);
+  const rows = shown.map((item) => {
     const open = item.id === openId;
     const body = open ? '<p class="ann-body">' + esc(item.body) + '</p>' : '';
     return '<article class="ann-row"><button type="button" class="ann-toggle" data-action="ann-toggle" data-id="' + esc(item.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '"><span class="ann-meta">' + annChip(item.category) + '<span class="muted small">' + esc(annDateLabel(item.date)) + '</span></span><span>' + esc(item.title) + '</span></button>' + body + '</article>';
   }).join('');
-  const empty = rows ? '' : '<p class="muted">お知らせは、まだありません。</p>';
-  openModal('<div class="sheet ann-sheet" role="dialog" aria-modal="true" aria-label="お知らせ"><div class="ann-sheet-head"><h2>お知らせ</h2><button type="button" class="btn small" data-action="ann-read-all">すべて既読</button></div><div class="ann-list">' + rows + empty + '</div></div>');
+  const empty = rows ? '' : '<p class="muted">' + (cat === 'すべて' ? 'お知らせは、まだありません。' : 'このカテゴリのお知らせは、まだありません。') + '</p>';
+  openModal('<div class="sheet ann-sheet" role="dialog" aria-modal="true" aria-label="お知らせ"><div class="ann-sheet-head"><h2>お知らせ</h2><button type="button" class="btn small" data-action="ann-read-all">すべて既読</button></div>' + chips + '<div class="ann-list">' + rows + empty + '</div></div>');
+}
+async function fetchRemoteAnnouncements() {
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+  try {
+    const res = await fetch(ANN_REMOTE_URL, { headers: { apikey: ANN_REMOTE_KEY, Accept: 'application/json' }, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+    if (!res.ok) throw new Error('announcements remote');
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error('announcements remote');
+    return data;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 async function refreshAnnouncements() {
   let next = announcements;
-  try {
-    const res = await fetch(announcementsUrl(), { cache: 'no-cache' });
-    if (!res.ok) throw new Error('announcements');
-    const data = await res.json();
-    localStorage.setItem(ANN_CACHE_KEY, JSON.stringify(data));
+  let data = null;
+  try { data = await fetchRemoteAnnouncements(); }
+  catch (e) {
+    try {
+      const res = await fetch(announcementsUrl(), { cache: 'no-cache' });
+      if (!res.ok) throw new Error('announcements');
+      data = await res.json();
+    } catch (e2) { data = null; }
+  }
+  if (data) {
+    try { localStorage.setItem(ANN_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
     next = normalizeAnnouncements(data);
-  } catch (e) {
+  } else {
     try { next = normalizeAnnouncements(JSON.parse(localStorage.getItem(ANN_CACHE_KEY) || '[]')); }
     catch (err) { next = announcements; }
   }
@@ -4271,6 +4338,7 @@ async function onClick(e) {
     return;
   }
   if (action === 'announcements') { showAnnouncements(); return; }
+  if (action === 'ann-cat') { ui.annCat = btn.dataset.cat || 'すべて'; showAnnouncements(); return; }
   if (action === 'ann-toggle') {
     const id = btn.dataset.id || '';
     ui.annOpenId = ui.annOpenId === id ? '' : id;
