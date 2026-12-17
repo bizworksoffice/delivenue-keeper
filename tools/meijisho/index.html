@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e5f">
+<meta name="description" content="取引条件の下書きと、給付を受領した日から60日目の支払期限の目安。この端末の中だけに保存します。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="明示書">
+<title>取引条件の明示と支払期日</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="../icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../common.css">
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header class="bar noprint">
+  <a href="../index.html">一覧</a>
+  <h1>取引条件の明示と支払期日</h1>
+</header>
+<main id="main">
+  <div class="noprint">
+    <p class="lead">取引条件の下書きを作り、給付を受領した日から数えた60日目を、支払期限の上限の目安として残します。</p>
+    <div class="note">
+      <p>法令の正確な要件は原典・専門家で確認してください。</p>
+      <p>支払期日は、給付を受領した日から起算して60日以内（受領した日を1日目に数えます）で、かつできる限り短い期間内の、特定の日にするとされています。この画面の60日目は上限の目安です。その日でよい、という意味ではありません（要確認）。</p>
+      <p>「近い」は、60日目まで7日以内という表示です。法令上の通知期限ではありません。</p>
+    </div>
+    <form class="card" id="form">
+      <h2>明示書の下書き</h2>
+      <label for="client">発注者名</label>
+      <input id="client" type="text" autocomplete="organization" maxlength="200">
+      <label for="contractor">受注者名</label>
+      <input id="contractor" type="text" autocomplete="name" maxlength="200">
+      <label for="work">業務の内容</label>
+      <textarea id="work" maxlength="2000"></textarea>
+      <label for="reward">報酬額</label>
+      <input id="reward" type="text" inputmode="text" autocomplete="off" maxlength="200" placeholder="例: 金120,000円（税込）">
+      <label for="payDate">支払期日</label>
+      <input id="payDate" type="date">
+      <p class="hint">特定の日にしてください。「まで」「以内」だけでは、いつ払うのかが決まりません（要確認）。</p>
+      <label for="payMethod">支払方法</label>
+      <input id="payMethod" type="text" maxlength="200" placeholder="例: 銀行振込">
+      <p class="hint">現金以外の方法で支払う場合は、支払方法の明示が必要と案内されています。この欄が空だと警告します。</p>
+      <label for="other">その他条件（任意）</label>
+      <textarea id="other" maxlength="2000"></textarea>
+      <h2>案内に挙がっている追加の明示事項（任意）</h2>
+      <p class="hint">公正取引委員会の案内では、下の事項も取引条件として明示するとされています。空欄のままだと、下の書面で要確認と出します。検査完了期日は、検査をする場合だけです。</p>
+      <label for="orderDate">業務委託をした日</label>
+      <input id="orderDate" type="date">
+      <label for="due">給付を受領する期日・役務の提供を受ける期日</label>
+      <input id="due" type="text" maxlength="200" placeholder="例: 2026年12月25日">
+      <label for="place">給付を受領する場所・役務の提供を受ける場所</label>
+      <input id="place" type="text" maxlength="200">
+      <label for="inspect">検査完了期日（検査をする場合）</label>
+      <input id="inspect" type="date">
+      <h2>支払期日の管理</h2>
+      <label for="receivedDate">給付を受領した日</label>
+      <input id="receivedDate" type="date">
+      <p class="hint">実際に給付を受け取った日です。上の「受領する期日」（納品の予定）とは別です。ここを入れると、その日を1日目とした60日目を出します。</p>
+      <div class="actions">
+        <button type="submit" id="save">この内容をこの端末に保存</button>
+        <button type="button" class="secondary" id="fresh">新しい下書きにする</button>
+      </div>
+      <p class="hint" id="save-state"></p>
+    </form>
+    <section id="warnings" aria-live="polite"></section>
+  </div>
+  <section class="sheet" id="sheet" aria-live="polite"></section>
+  <section class="noprint" id="list-section">
+    <h2>保存した案件</h2>
+    <p class="hint">期限が近い案件と、60日目を過ぎた案件は色を変えます。削除も、この端末の中だけです。</p>
+    <div id="list"></div>
+  </section>
+  <section class="note noprint" aria-label="要確認">
+    <p><span class="tag">要確認</span>法令の正確な要件は原典・専門家で確認してください。</p>
+    <ul class="sources">
+      <li>フリーランス法（特定受託事業者に係る取引の適正化等に関する法律）の案内では、明示すべき事項に、双方の名称、業務委託をした日、給付の内容、受領する期日、受領する場所、検査をする場合の検査完了期日、報酬の額と支払期日、金銭以外で支払う場合の支払方法、が含まれます。空欄は明示したことになりません。</li>
+      <li>取適法（下請法の改正。令和8年1月1日施行）の記載事項は、フリーランス法と完全には同じではありません。どちらが自分の取引に当たるかは要確認です。</li>
+      <li>60日目は、受領した日を1日目として59日を足した日です。フリーランス法の条文は「60日を経過する日」、取適法の案内は「60日を経過した日の前日」という書き方です。1日のずれがないかは要確認です。</li>
+      <li>再委託のときの30日の例外、月単位の締切、役務が複数日にわたるときの起算日は、計算していません。要確認です。</li>
+      <li>「近い」は60日目まで7日以内、というこの画面の表示です。法令の期限ではありません。</li>
+    </ul>
+    <ul class="sources">
+      <li><a href="https://www.jftc.go.jp/fllaw.html">公正取引委員会「特定受託事業者に係る取引の適正化等に関する法律」</a></li>
+      <li><a href="https://www.jftc.go.jp/freelancelaw_2025/">公正取引委員会 フリーランス法特設サイト</a></li>
+    </ul>
+  </section>
+</main>
+<script src="./dates.js"></script>
+<script src="./doc.js"></script>
+<script>
+(function () {
+  var CASES = 'tools.meijisho.cases.v1';
+  var DRAFT = 'tools.meijisho.draft.v1';
+  var dates = window.MeijishoDates;
+  var doc = window.MeijishoDoc;
+  var FIELDS = ['client', 'contractor', 'work', 'reward', 'payDate', 'payMethod', 'other', 'orderDate', 'due', 'place', 'inspect', 'receivedDate'];
+  var form = document.getElementById('form');
+  var sheet = document.getElementById('sheet');
+  var warnings = document.getElementById('warnings');
+  var listEl = document.getElementById('list');
+  var saveState = document.getElementById('save-state');
+  var editing = '';
+
+  function els() {
+    var out = {};
+    FIELDS.forEach(function (key) { out[key] = document.getElementById(key); });
+    return out;
+  }
+  var inputs = els();
+
+  function read() {
+    var out = { id: editing };
+    FIELDS.forEach(function (key) { out[key] = inputs[key].value; });
+    return out;
+  }
+
+  function write(fields) {
+    FIELDS.forEach(function (key) { inputs[key].value = fields && fields[key] ? fields[key] : ''; });
+  }
+
+  function loadCases() {
+    try {
+      var parsed = JSON.parse(localStorage.getItem(CASES) || '[]');
+      return Array.isArray(parsed) ? parsed.filter(function (item) { return item && typeof item.id === 'string'; }) : [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function storeCases(items) {
+    localStorage.setItem(CASES, JSON.stringify(items));
+  }
+
+  function todayISO() {
+    var now = new Date();
+    var m = String(now.getMonth() + 1);
+    var d = String(now.getDate());
+    if (m.length < 2) m = '0' + m;
+    if (d.length < 2) d = '0' + d;
+    return now.getFullYear() + '-' + m + '-' + d;
+  }
+
+  function uid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function addText(parent, tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  }
+
+  function renderSheet() {
+    var fields = read();
+    var view = doc.model(fields, dates);
+    warnings.textContent = '';
+    sheet.textContent = '';
+    if (view.missingCore.length) {
+      var box = addText(warnings, 'div', 'callout', '');
+      box.textContent = '明示すべき事項が空です: ' + view.missingCore.join('、') + '。このまま渡すと、下書きとして足りません。';
+    }
+    if (view.missingExtra.length || view.inspectEmpty) {
+      var extra = document.createElement('div');
+      extra.className = 'warnbox';
+      var extraText = '要確認: 公正取引委員会の案内では、業務委託をした日、受領する期日、受領する場所も明示事項です。';
+      if (view.missingExtra.length) extraText += '未入力: ' + view.missingExtra.join('、') + '。';
+      if (view.inspectEmpty) extraText += '検査をする場合は、検査完了期日も必要です。';
+      extra.textContent = extraText;
+      warnings.appendChild(extra);
+    }
+    if (view.payDateIssue) addText(warnings, 'div', 'callout', view.payDateIssue);
+    if (view.missingCore.length) {
+      addText(sheet, 'div', 'callout', '未入力: ' + view.missingCore.join('、') + '。法令の正確な要件は原典・専門家で確認してください。');
+    }
+    if (view.payDateIssue) addText(sheet, 'div', 'callout', view.payDateIssue);
+    addText(sheet, 'h2', '', '取引条件明示書（下書き）');
+    var dl = document.createElement('dl');
+    view.rows.forEach(function (row) {
+      var wrap = document.createElement('div');
+      wrap.className = 'row';
+      addText(wrap, 'dt', '', row[0]);
+      var dd = addText(wrap, 'dd', row[1] ? '' : 'empty', row[1] || '（未入力）');
+      if (view.missingCore.indexOf(row[0]) >= 0) dd.className = 'empty';
+      dl.appendChild(wrap);
+    });
+    sheet.appendChild(dl);
+    addText(sheet, 'h3', '', '支払期日の管理メモ');
+    var memo = document.createElement('dl');
+    var receivedRow = document.createElement('div');
+    receivedRow.className = 'row';
+    addText(receivedRow, 'dt', '', '給付を受領した日');
+    addText(receivedRow, 'dd', view.receivedLabel ? '' : 'empty', view.receivedLabel || '（未入力）');
+    memo.appendChild(receivedRow);
+    if (view.capLabel) {
+      var capRow = document.createElement('div');
+      capRow.className = 'row';
+      addText(capRow, 'dt', '', '受領日を1日目とした60日目（上限の目安）');
+      addText(capRow, 'dd', '', view.capLabel);
+      memo.appendChild(capRow);
+    }
+    sheet.appendChild(memo);
+    addText(sheet, 'p', 'hint', '支払期日は、60日目以前で、できる限り短い特定の日にしてください。この60日目は上限の目安です（要確認）。');
+    addText(sheet, 'p', 'hint', '法令の正確な要件は原典・専門家で確認してください。この文章は下書きです。');
+    var actions = document.createElement('div');
+    actions.className = 'actions noprint';
+    var printBtn = document.createElement('button');
+    printBtn.type = 'button';
+    printBtn.textContent = 'この下書きを印刷';
+    printBtn.addEventListener('click', function () { window.print(); });
+    var copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'secondary';
+    copyBtn.textContent = '文面をコピー';
+    copyBtn.addEventListener('click', function () {
+      var plain = view.plain;
+      var done = function (ok) { copyBtn.textContent = ok ? 'コピーしました' : 'コピーできませんでした'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(plain).then(function () { done(true); }).catch(function () { done(fallbackCopy(plain)); });
+      } else done(fallbackCopy(plain));
+    });
+    actions.appendChild(printBtn);
+    actions.appendChild(copyBtn);
+    sheet.appendChild(actions);
+  }
+
+  function fallbackCopy(plain) {
+    var area = document.createElement('textarea');
+    area.value = plain;
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    area.remove();
+    return ok;
+  }
+
+  function statusText(item, today) {
+    if (!item.receivedDate) return { level: 'none', text: '給付を受領した日が未入力です。' };
+    var cap = dates.day60(item.receivedDate);
+    var status = dates.deadlineStatus(cap, today);
+    if (!status) return { level: 'none', text: '受領日を読み取れません。' };
+    if (status.level === 'over') return { level: 'over', cap: cap, text: '60日目（' + dates.formatJa(cap) + '）を' + (-status.days) + '日過ぎています。' };
+    if (status.level === 'soon') return { level: 'soon', cap: cap, text: '60日目（' + dates.formatJa(cap) + '）まで残り' + status.days + '日です。' };
+    return { level: 'ok', cap: cap, text: '60日目（上限の目安）は' + dates.formatJa(cap) + 'です。残り' + status.days + '日。' };
+  }
+
+  function renderList() {
+    var items = loadCases();
+    var today = todayISO();
+    listEl.textContent = '';
+    if (!items.length) {
+      addText(listEl, 'p', 'hint', '保存した案件はまだありません。');
+      return;
+    }
+    var ranked = items.map(function (item) {
+      var status = statusText(item, today);
+      var group = status.level === 'over' ? 0 : status.level === 'soon' ? 1 : status.level === 'ok' ? 2 : 3;
+      return { item: item, status: status, group: group };
+    });
+    ranked.sort(function (a, b) {
+      if (a.group !== b.group) return a.group - b.group;
+      if (a.status.cap && b.status.cap && a.status.cap !== b.status.cap) return a.status.cap < b.status.cap ? -1 : 1;
+      return String(b.item.updatedAt || '').localeCompare(String(a.item.updatedAt || ''));
+    });
+    ranked.forEach(function (entry) {
+      var item = entry.item;
+      var card = document.createElement('article');
+      card.className = 'case card ' + (entry.status.level === 'none' ? '' : entry.status.level);
+      card.dataset.id = item.id;
+      var head = document.createElement('div');
+      head.className = 'card-head';
+      addText(head, 'h3', '', item.work ? item.work : '（業務の内容が空）');
+      card.appendChild(head);
+      addText(card, 'p', 'who', (item.client || '（発注者未入力）') + ' → ' + (item.contractor || '（受注者未入力）'));
+      addText(card, 'p', 'meta', '報酬: ' + (item.reward || '（未入力）'));
+      addText(card, 'p', 'status', entry.status.text);
+      var issue = doc.payDateIssue(item, dates);
+      if (issue) addText(card, 'p', 'status', issue);
+      var label = document.createElement('label');
+      label.setAttribute('for', 'received-' + item.id);
+      label.textContent = '給付を受領した日';
+      card.appendChild(label);
+      var date = document.createElement('input');
+      date.type = 'date';
+      date.id = 'received-' + item.id;
+      date.value = item.receivedDate || '';
+      date.addEventListener('change', function () {
+        var next = loadCases().map(function (row) {
+          if (row.id !== item.id) return row;
+          row.receivedDate = date.value;
+          row.updatedAt = new Date().toISOString();
+          return row;
+        });
+        try { storeCases(next); } catch (err) { return; }
+        if (editing === item.id) inputs.receivedDate.value = date.value;
+        renderSheet();
+        renderList();
+      });
+      card.appendChild(date);
+      var actions = document.createElement('div');
+      actions.className = 'actions';
+      var edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'secondary';
+      edit.textContent = 'この案件を下書きに開く';
+      edit.addEventListener('click', function () {
+        editing = item.id;
+        write(item);
+        saveState.textContent = 'この案件を編集しています。保存すると上書きします。';
+        renderSheet();
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'quiet';
+      del.textContent = '削除';
+      del.addEventListener('click', function () {
+        if (del.dataset.confirm !== '1') {
+          del.dataset.confirm = '1';
+          del.className = 'danger';
+          del.textContent = 'この案件を削除する';
+          return;
+        }
+        try { storeCases(loadCases().filter(function (row) { return row.id !== item.id; })); } catch (err) { return; }
+        if (editing === item.id) {
+          editing = '';
+          saveState.textContent = '';
+        }
+        renderList();
+      });
+      actions.appendChild(edit);
+      actions.appendChild(del);
+      card.appendChild(actions);
+      listEl.appendChild(card);
+    });
+  }
+
+  function persistDraft() {
+    try { localStorage.setItem(DRAFT, JSON.stringify(read())); } catch (err) {}
+  }
+
+  form.addEventListener('input', function () {
+    persistDraft();
+    renderSheet();
+  });
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var fields = read();
+    var items = loadCases();
+    var now = new Date().toISOString();
+    if (!editing) editing = uid();
+    var next = {
+      id: editing,
+      updatedAt: now,
+      client: fields.client,
+      contractor: fields.contractor,
+      work: fields.work,
+      reward: fields.reward,
+      payDate: fields.payDate,
+      payMethod: fields.payMethod,
+      other: fields.other,
+      orderDate: fields.orderDate,
+      due: fields.due,
+      place: fields.place,
+      inspect: fields.inspect,
+      receivedDate: fields.receivedDate
+    };
+    var found = false;
+    items = items.map(function (row) {
+      if (row.id !== editing) return row;
+      found = true;
+      return next;
+    });
+    if (!found) items.push(next);
+    try {
+      storeCases(items);
+      saveState.textContent = 'この端末に保存しました。';
+    } catch (err) {
+      saveState.textContent = '保存できませんでした。ブラウザの保存領域を確認してください。';
+    }
+    renderList();
+  });
+  document.getElementById('fresh').addEventListener('click', function () {
+    editing = '';
+    write({});
+    saveState.textContent = '新しい下書きです。まだ保存していません。';
+    persistDraft();
+    renderSheet();
+  });
+
+  try {
+    var draft = JSON.parse(localStorage.getItem(DRAFT) || 'null');
+    if (draft && typeof draft === 'object') {
+      editing = typeof draft.id === 'string' ? draft.id : '';
+      write(draft);
+    }
+  } catch (err) {}
+  renderSheet();
+  renderList();
+
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    var swUrl = new URL('../sw.js', location.href);
+    navigator.serviceWorker.register(swUrl, { scope: new URL('./', swUrl).href }).then(function (reg) {
+      if (reg.active) reg.active.postMessage({ type: 'claim' });
+    }).catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>

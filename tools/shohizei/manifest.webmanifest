@@ -1,0 +1,16 @@
+{
+  "name": "消費税の方式判定",
+  "short_name": "方式判定",
+  "description": "3割特例・簡易課税・本則課税の納税額を概算して比べます。この端末の中だけで計算します。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f4f6",
+  "theme_color": "#1f4e5f",
+  "lang": "ja",
+  "icons": [
+    { "src": "../icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
