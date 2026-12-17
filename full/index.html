@@ -525,6 +525,8 @@ html[data-locked] #full-lock {
     <label class="field">パスワード<input id="full-auth-password" type="password" autocomplete="current-password" enterkeyhint="go" required></label>
     <p id="full-auth-error" class="full-lock-error" hidden></p>
     <button type="submit" class="btn primary block" id="full-auth-submit">ログイン</button>
+    <p class="muted small">Uber Technologies, Inc.および関連会社とは関係のない非公式アプリです。Uber、Uber Eatsは同社の商標です。</p>
+    <p class="muted small"><a href="../privacy.html">プライバシーポリシー</a></p>
   </form>
 </div>
 <div id="app"></div>
@@ -1485,7 +1487,7 @@ function appChoices(selected) {
   return list.map(([id, label]) => '<option value="' + esc(id) + '"' + (id === selected ? ' selected' : '') + '>' + esc(label) + '</option>').join('');
 }
 function earnPickHtml() {
-  return '<button type="button" class="btn block" data-action="earn-pick">売上画面を読み取る</button><p class="muted small">Uber Eats や出前館の売上画面です。初回だけ、読み取り用のデータおよそ9MBをこの端末に保存します。2回目からは使い回します。画像はこの端末の中だけで読み、送りません。保存は、内容を確認してから押してください。</p><input id="earn-file" type="file" accept="image/*" hidden>';
+  return '<button type="button" class="btn block" data-action="earn-pick">売上画面を読み取る</button><p class="muted small">Uber Eats や出前館の売上画面です。初回だけ、読み取り用のデータおよそ9MBをこの端末に保存します。2回目からは使い回します。画像はこの端末の中だけで読み、送りません。保存は、内容を確認してから押してください。読み込むのは、ご自身の売上データだけにしてください。このアプリはUberに接続せず、Uberのログイン情報も使いません。</p><input id="earn-file" type="file" accept="image/*" hidden>';
 }
 function timerExtra() {
   const every = state.settings.notifyEveryMin || 60;
@@ -1837,7 +1839,7 @@ function payoutBase() {
   };
 }
 const PAYOUT_INFO = {
-  uber: { name: 'Uber Eats', platform: 'uber', asof: '2026-12-08', source: 'https://help.uber.com/ja-JP/driving-and-delivering/article/%E3%83%91%E3%83%BC%E3%83%881--uber%E6%8A%80%E8%A1%93%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E5%A5%91%E7%B4%84%EF%BC%88%E9%85%8D%E9%81%94%E3%83%91%E3%83%BC%E3%83%88%E3%83%8A%E3%83%BC%EF%BC%89?nodeId=6133a9a8-d427-4a50-be8b-8e67680e88c3', note: '配達パートナー向け技術サービス契約。毎週月曜午前4時（日本時間）に週を締め、翌日の火曜に送金処理。その火曜が日本の祝日なら翌営業日。事務処理で火曜が難しいときはその次の火曜、と契約にある。印は火曜（祝日なら設定した営業日）です。' },
+  uber: { name: 'Uber Eats', platform: 'uber', asof: '2026-12-08', source: 'https://help.uber.com/ja-JP/driving-and-delivering/article/part-1--uber-technology-services-agreement-delivery-partners?nodeId=6133a9a8-d427-4a50-be8b-8e67680e88c3', note: '配達パートナー向け技術サービス契約。毎週月曜午前4時（日本時間）に週を締め、翌日の火曜に送金処理。その火曜が日本の祝日なら翌営業日。事務処理で火曜が難しいときはその次の火曜、と契約にある。印は火曜（祝日なら設定した営業日）です。' },
   demae: { name: '出前館', platform: 'demae', asof: '2026-12-08', source: 'https://service.demae-can.co.jp/gig_personal/', source2: 'https://cdn.demae-can.com/contents/pdf/RewardCalendar.pdf', note: '募集ページは15日と末日締め、各締め日から5営業日以内（土日祝は営業日に含まない）。報酬支払日カレンダー（2026年分は2026-04-23時点、2027年分は2026-07-21時点）は「5営業日後」。印は5営業日後の計算です。2023-12-31締めの公式例は2024-01-12払いで、この計算より遅いので、12月31日締めには印を出さずカレンダーを見てください。' },
   rocket: { name: 'ロケットナウ', platform: 'rocket', asof: '2026-12-08', source: 'https://www.rocketnow.co.jp/rdp-tnc/', note: '独立ドライバー利用規約（付則の改定日は2026-11-05）。水曜から翌週火曜までの完了分を、例示では最終日の火曜+3営業日に支払う。本文は「翌週の火曜から3営業日後」とも書く。印は例示の数え方です。アプリの支払スケジュールと違うときは直してください。' },
   wolt: { name: 'Wolt', platform: 'wolt', asof: '2026-02-25', source: 'https://press.wolt.com/ja-JP/262095-wolt/', note: 'Woltニュースルーム（2026-02-25）は、日本のサービスを2026-03-04までとし、その後終了すると発表しています。現行の入金日は載せていません。' },
@@ -2715,7 +2717,7 @@ function homeView() {
   const scooterHome = hasScooter() ? '<section class="card">' + (APP_FULL ? '<p class="kicker">' + esc(v.displacement) + ' · ' + esc(v.cooling) + ' · ' + esc(fmtDateLong(todayISO())) + '</p>' : '<p class="kicker">' + esc(fmtDateLong(todayISO())) + '</p>') + '<p class="muted small">いまの走行距離</p><p class="odo-num"><span id="odo-value">' + fmt(v.odometerKm) + '</span><span class="unit">km</span></p><button type="button" class="btn block" data-action="open-odo">距離を更新</button></section><div class="quick no-print"><button type="button" class="btn primary" data-action="tab" data-tab="maint">整備を記録</button><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + monthCard + '<div class="chips">' + pills + '</div><div id="due-list" class="stack">' + sections + '</div>' : '<div class="quick no-print"><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + (hasMotor() ? '<p class="muted small">' + (APP_FULL ? '燃料は配達の画面から記録できます。整備の間隔と故障コードは、スクーター/バイクを選ぶと出ます。' : '燃料は配達の画面から記録できます。整備の間隔は、スクーター/バイクを選ぶと出ます。') + '</p>' : '<p class="muted small">自転車と徒歩では、整備と燃料の欄は出しません。</p>') + monthCard;
   const syncText = cloud.error || cloud.message || '';
   const syncNote = '<p data-sync-status class="' + (cloud.error ? 'full-lock-error' : 'muted small') + '"' + (syncText ? '' : ' hidden') + '>' + esc(syncText) + '</p>';
-  return annBanner() + timerCard() + weatherCard() + welcome + backup + scooterHome + syncNote + '<p class="muted small">データはこの端末に残り、ログイン中のアカウントへ同期されます。<a href="../privacy.html">プライバシーポリシー</a></p>';
+  return annBanner() + timerCard() + weatherCard() + welcome + backup + scooterHome + syncNote + '<p class="muted small">データはこの端末に残り、ログイン中のアカウントへ同期されます。<a href="../privacy.html">プライバシーポリシー</a></p><p class="muted small">Uber Technologies, Inc.および関連会社とは関係のない非公式アプリです。Uber、Uber Eatsは同社の商標です。</p>';
 }
 function maintOptions(selectedId, snapshot) {
   const items = state.items.filter((i) => i.enabled || i.id === selectedId);
@@ -2900,7 +2902,7 @@ function uberRows(draft) {
 function uberPane() {
   const draft = ui.uberDraft;
   if (!draft) {
-    return '<section class="card stack"><h2>Uberの明細CSV</h2><p class="muted small">drivers.uber.com の収益（Earnings）→ 明細（Statements）から落とした週次CSVを、iPhoneのファイルアプリから選べます。日本語・英語のどちらの列名でも、近い列を自動で選びます。</p><p class="muted small">UberのCSVは国や時期で列名が変わり、公式の列一覧は確認できていません。保存前に下の対応を直してください。既存の配達記録は変えず、同じ行の再取り込みだけ飛ばします。距離は配達の走行距離で、メーターは動かしません。</p><button type="button" class="btn primary block" data-action="pick-uber">ファイルから選ぶ</button><input id="uber-file" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden></section>';
+    return '<section class="card stack"><h2>Uberの明細CSV</h2><p class="muted small">読み込むのは、ご自身の売上データだけにしてください。このアプリはUberに接続せず、Uberのログイン情報も使いません。</p><p class="muted small">drivers.uber.com の収益（Earnings）→ 明細（Statements）から落とした週次CSVを、iPhoneのファイルアプリから選べます。日本語・英語のどちらの列名でも、近い列を自動で選びます。</p><p class="muted small">UberのCSVは国や時期で列名が変わり、公式の列一覧は確認できていません。保存前に下の対応を直してください。既存の配達記録は変えず、同じ行の再取り込みだけ飛ばします。距離は配達の走行距離で、メーターは動かしません。</p><button type="button" class="btn primary block" data-action="pick-uber">ファイルから選ぶ</button><input id="uber-file" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden></section>';
   }
   const rows = uberRows(draft);
   const counts = { add: 0, dup: 0, nodate: 0, bad: 0, empty: 0 };
@@ -3336,7 +3338,7 @@ function appearanceHtml() {
   const modes = [['light', 'ライト'], ['dark', 'ダーク'], ['system', '自動']].map(([id, label]) => '<button type="button" data-action="set-theme" data-theme="' + id + '" aria-pressed="' + (mode === id ? 'true' : 'false') + '">' + label + '</button>').join('');
   const chosenIcon = activeIcon()[0];
   const icons = iconChoices().map(([id, label, file]) => '<button type="button" class="icon-choice' + (id === chosenIcon ? ' on' : '') + '" data-action="pick-icon" data-icon="' + id + '" aria-pressed="' + (id === chosenIcon ? 'true' : 'false') + '"><img class="mark" alt="" src="' + file + '">' + esc(label) + '</button>').join('');
-  const iosNote = plusEnabled() ? '<p class="muted small">ホーム画面のアイコンは、追加したときの絵のままです。変えるには、ホーム画面からこのアプリを一度削除し、Safariでこのページを開いて、共有から「ホーム画面に追加」をやり直してください。ウェブサイトデータを消去しないでください。アプリ内のロゴと、次に追加するアイコンは、今選んだ絵になります。</p>' : '<p class="muted small">絵は2種類です。見出しは画像ファイルを使っているので、あとから ./logos-delivenue/ のロゴへ差し替えられます。iPhoneのホーム画面の絵は、一度削除してから追加し直すと変わります。</p>';
+  const iosNote = plusEnabled() ? '<p class="muted small">ホーム画面のアイコンは、追加したときの絵のままです。変えるには、ホーム画面からこのアプリを一度削除し、Safariでこのページを開いて、共有から「ホーム画面に追加」をやり直してください。ウェブサイトデータを消去しないでください。アプリ内のロゴと、次に追加するアイコンは、今選んだ絵になります。</p>' : '<p class="muted small">絵は2種類です。iPhoneのホーム画面の絵は、一度削除してから追加し直すと変わります。</p>';
   const bikeId = activeBikeLogo()[0];
   const bikePicker = plusEnabled() ? '<section class="card stack" id="logo-settings"><h2>見出しのバイク</h2><div class="icon-grid" id="logo-picker">' + BIKE_LOGOS.map((item) => '<button type="button" class="icon-choice' + (item[0] === bikeId ? ' on' : '') + '" data-action="pick-logo" data-logo="' + item[0] + '" aria-pressed="' + (item[0] === bikeId ? 'true' : 'false') + '"><img class="mark bike-logo" alt="" src="' + bikeLogoSrc(item) + '">' + esc(item[1]) + '</button>').join('') + '</div><p class="muted small">見出しのバイクは種類ごとのシルエットです。初期値はスポーツ125です。写真からの生成はしません。</p></section>' : '';
   const vehicles = offeredVehicles().map((v) => {
@@ -3359,7 +3361,7 @@ function accountHtml() {
 function settingsView() {
   const v = state.vehicle;
   const plan = APP_FULL ? '' : '<p class="muted small">一部の機能は、これからの有料プランで用意する予定です。</p>';
-  return '<section class="stack"><h2>設定</h2>' + plan + accountHtml() + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + (APP_FULL ? '<h2>広告リンク（任意）</h2><p class="muted small">空欄ならAmazonは、ただの検索リンクです。楽天は、空欄でもこのアプリの楽天アフィリエイトIDが付きます。自分のIDを入れると、そちらを使います。購入リンクには、いつも「PR」と「広告」を出します。</p><label class="field">AmazonアソシエイトID<input name="amazonTag" value="' + esc(state.settings.amazonTag || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><label class="field">楽天アフィリエイトID<input name="rakutenId" value="' + esc(state.settings.rakutenId || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label>' : '') + '<h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2>整備項目と間隔</h2><p class="muted small">' + (APP_FULL ? '初期値はスクーターの取扱説明書（4,000kmごとの点検、オイルは4,000kmまたは12か月、Vベルトは20,000km）を基にした目安です。空欄にすると、その軸では管理しません。' : '空欄にすると、その軸では管理しません。') + '</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small">オフラインの準備を確認しています。</p><p class="muted small"><a href="../privacy.html">プライバシーポリシー</a></p><p class="muted small">ホーム画面に追加すると、アプリのように開きます。iPhoneは共有ボタンから「ホーム画面に追加」。AndroidはChromeのメニューから「ホーム画面に追加」です。記録はこの端末と、ログイン中のアカウントに残ります。</p></section>';
+  return '<section class="stack"><h2>設定</h2>' + plan + accountHtml() + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + (APP_FULL ? '<h2>広告リンク（任意）</h2><p class="muted small">空欄ならAmazonは、ただの検索リンクです。楽天は、空欄でもこのアプリの楽天アフィリエイトIDが付きます。自分のIDを入れると、そちらを使います。購入リンクには、いつも「PR」と「広告」を出します。</p><label class="field">AmazonアソシエイトID<input name="amazonTag" value="' + esc(state.settings.amazonTag || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label><label class="field">楽天アフィリエイトID<input name="rakutenId" value="' + esc(state.settings.rakutenId || '') + '" autocomplete="off" placeholder="空欄のままにできます"></label>' : '') + '<h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2>整備項目と間隔</h2><p class="muted small">' + (APP_FULL ? '初期値はスクーターの取扱説明書（4,000kmごとの点検、オイルは4,000kmまたは12か月、Vベルトは20,000km）を基にした目安です。空欄にすると、その軸では管理しません。' : '空欄にすると、その軸では管理しません。') + '</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small">オフラインの準備を確認しています。</p><p class="muted small"><a href="../privacy.html">プライバシーポリシー</a></p><p class="muted small">Uber Technologies, Inc.および関連会社とは関係のない非公式アプリです。Uber、Uber Eatsは同社の商標です。</p><p class="muted small">ホーム画面に追加すると、アプリのように開きます。iPhoneは共有ボタンから「ホーム画面に追加」。AndroidはChromeのメニューから「ホーム画面に追加」です。記録はこの端末と、ログイン中のアカウントに残ります。</p></section>';
 }
 function sourceLink(label, href) {
   return '<a class="src" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
