@@ -4121,7 +4121,7 @@ let mapObj = null;
 function bootMap() {
   const box = document.getElementById('map-box');
   if (!box) return;
-  if ((!APP_FULL || !paidAllowed()) && (ui.mapLayer || 'stores') === 'stores') ui.mapLayer = 'shops';
+  if (!APP_FULL && (ui.mapLayer || 'stores') === 'stores') ui.mapLayer = 'shops';
   loadLeaflet().then((L) => {
     if (!document.getElementById('map-box')) return;
     if (mapObj) {
@@ -4133,7 +4133,7 @@ function bootMap() {
     const place = weatherPlace();
     mapObj = L.map(box, { zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }).setView([place.lat, place.lon], 14, { animate: false });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapObj);
-    const layer = ui.mapLayer || (APP_FULL && paidAllowed() ? 'stores' : 'shops');
+    const layer = ui.mapLayer || (APP_FULL ? 'stores' : 'shops');
     if (layer === 'stores') drawStores(L);
     else if (layer === 'shops') drawShops(L);
     else drawTracks(L);
@@ -4219,9 +4219,9 @@ function drawTracks(L) {
   });
 }
 function mapView() {
-  if ((!APP_FULL || !paidAllowed()) && (ui.mapLayer || 'stores') === 'stores') ui.mapLayer = 'shops';
-  const layer = ui.mapLayer || (APP_FULL && paidAllowed() ? 'stores' : 'shops');
-  const layers = APP_FULL ? [['stores', paidAllowed() ? '自分の店' : '自分の店🔒'], ['shops', 'バイク店'], ['tracks', '軌跡']] : [['shops', 'バイク店'], ['tracks', '軌跡']];
+  if (!APP_FULL && (ui.mapLayer || 'stores') === 'stores') ui.mapLayer = 'shops';
+  const layer = ui.mapLayer || (APP_FULL ? 'stores' : 'shops');
+  const layers = APP_FULL ? [['stores', '自分の店'], ['shops', 'バイク店'], ['tracks', '軌跡']] : [['shops', 'バイク店'], ['tracks', '軌跡']];
   const seg = layers.map(([id, label]) => '<button type="button" data-action="map-layer" data-layer="' + id + '" aria-pressed="' + (layer === id ? 'true' : 'false') + '">' + label + '</button>').join('');
   const filters = layer === 'stores' ? mapFilterHtml() : '';
   const centerNote = (!APP_FULL && !hasSavedWeatherPlace()) ? '<p class="muted small">地図の中心は、仮の東京です。</p>' : '';
@@ -4921,7 +4921,6 @@ async function onClick(e) {
     return;
   }
   if (action === 'map-layer') {
-    if (btn.dataset.layer === 'stores' && !paidAllowed()) { toast('自分の店の単価は、' + PAID_LOCK_TEXT + 'の機能です', 3200); return; }
     ui.mapLayer = btn.dataset.layer; render(); return;
   }
   if (action === 'map-platform') { ui.mapPlatform = btn.dataset.platform || 'all'; render(); return; }
