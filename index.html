@@ -342,11 +342,11 @@ h3 { font-size: 17px; margin: 0; }
 :root[data-theme="dark"] .ann-chip[data-cat="アップデート"] { background: #162536; color: #b9d7f5; }
 :root[data-theme="dark"] .ann-chip[data-cat="改善"] { background: #2a1e3a; color: #d9c2f5; }
 :root[data-theme="dark"] .ann-chip[data-cat="その他"] { background: #2b2b2b; color: #e0e0e0; }
-.ann-cats { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
-.ann-cats .chip { white-space: nowrap; }
+.ann-cats { flex-wrap: nowrap; flex-shrink: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+.ann-cats .chip { white-space: nowrap; flex-shrink: 0; }
 .ann-banner .ann-meta, .ann-row .ann-meta { display: flex; align-items: center; gap: 8px; }
 .ann-sheet { gap: 12px; }
-.ann-sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ann-sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0; }
 .ann-sheet-head h2 { margin: 0; }
 .ann-list { display: flex; flex-direction: column; gap: 8px; }
 .ann-row { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 10px 12px; }
