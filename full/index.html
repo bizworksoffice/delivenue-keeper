@@ -626,9 +626,9 @@ const PLUS_THEMES = [
 const KNOWN_ICONS = APP_ICONS.map((item) => item[0]).concat(PLUS_ICONS.map((item) => item[0]), ['avenis-box', 'avenis-plain']);
 const KNOWN_THEMES = PLUS_THEMES.map((item) => item[0]);
 function plusEnabled() {
-  // Plus is on in the full build. A later account can unlock it on the public build
-  // without writing the plan into avenis-techou-v1, which both pages share.
-  return APP_FULL;
+  // 追加のテーマ・アイコンは、開発者版（/dev/）と開発者アカウントだけ。無料のメール会員は公開版と同じテーマ4色・アイコン2種。
+  // 保存済みの設定は avenis-techou-v1 に残したまま、表示だけ既定に戻す。
+  return APP_FULL && (APP_DEV || isAdmin());
 }
 const ICONS = {
   home: '<path d="M12 4 3 11h2v8h5v-5h4v5h5v-8h2z"/>',
@@ -698,8 +698,8 @@ let adminState = { userId: '', admin: false };
 function isAdmin() {
   return !!(adminState.admin && authSession && authSession.user && adminState.userId === authSession.user.id);
 }
-// 有料プランは次の段階。いまはメール会員もクラウド同期・故障コード・車種登録・自分の店の単価を使える（v39の制限を解除）。
-function paidAllowed() { return true; }
+// クラウド同期・故障コード・車種登録・自分の店の単価は、開発者版（/dev/）と開発者アカウントだけ。無料のメール会員には「有料プラン（準備中）」を出す。
+function paidAllowed() { return APP_DEV || isAdmin(); }
 function receiptCapApplies() { return !isAdmin(); }
 async function checkAdmin(user) {
   adminState = { userId: user ? user.id : '', admin: false };
@@ -3628,6 +3628,7 @@ function vehMakerChanged(sel) {
 }
 function bikeIdentityFields(v) {
   if (!APP_FULL) return '';
+  if (!paidAllowed()) return '<div id="vehicle-identity"><h2>車種登録</h2><p class="lock-badge">🔒 ' + PAID_LOCK_TEXT + '</p><p class="muted small">車種登録（メーカー・車種など）は、これからの有料プランで使えるようにする予定です。入力済みの内容は消していません。</p></div>';
   const makerKey = vehMakerKey(v);
   const model = String(v.model || '').trim();
   const makerOpts = '<option value=""' + (!makerKey ? ' selected' : '') + '>未登録</option>' + VEHICLE_MAKERS.map(([k, label]) => '<option value="' + k + '"' + (makerKey === k ? ' selected' : '') + '>' + label + '</option>').join('');
@@ -4258,7 +4259,7 @@ function view() {
   if (ui.tab === 'map') return mapView();
   if (ui.tab === 'stats') return statsView();
   if (ui.tab === 'books') return booksView();
-    if (ui.tab === 'fault') return APP_FULL ? faultViewForVehicle() : homeView();
+    if (ui.tab === 'fault') return APP_FULL ? (paidAllowed() ? faultViewForVehicle() : lockedHtml('故障コード', '故障コードの検索は、これからの有料プランで使えるようにする予定です。いまの無料会員では使えません。')) : homeView();
   if (ui.tab === 'guide') return guideView();
   if (ui.tab === 'gear') return gearView();
   return settingsView();
