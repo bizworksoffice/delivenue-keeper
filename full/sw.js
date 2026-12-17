@@ -1,5 +1,5 @@
 /* Delivenue Keeperのオフライン用。アプリのファイルと、レシート読み取りで使うCDNだけを保存する。 */
-const CACHE = 'avenis-techou-full-v35';
+const CACHE = 'avenis-techou-full-v36';
 const TILE_CACHE = 'delivenue-full-tiles-v1';
 const TILE_CAP = 160;
 const ASSETS = [
@@ -21,19 +21,19 @@ const ASSETS = [
   '../icons/delivenue-light-180.png',
   '../icons/delivenue-light-32.png',
   '../sns_scooters.json',
-  '../icons/orange.svg', './icons/orange-192.png', './icons/orange-512.png',
-  '../icons/mint.svg', './icons/mint-192.png', './icons/mint-512.png',
-  '../icons/badge.svg', './icons/badge-192.png', './icons/badge-512.png',
-  '../icons/mono.svg', './icons/mono-192.png', './icons/mono-512.png',
-  '../icons/bicycle.svg', './icons/bicycle-192.png', './icons/bicycle-512.png',
-  '../icons/kei.svg', './icons/kei-192.png', './icons/kei-512.png',
-  '../icons/avenis-box-32.png', './icons/avenis-box-180.png', './icons/avenis-box-192.png', './icons/avenis-box-512.png',
-  '../icons/avenis-plain-32.png', './icons/avenis-plain-180.png', './icons/avenis-plain-192.png', './icons/avenis-plain-512.png',
+  '../icons/orange.svg', '../icons/orange-192.png', '../icons/orange-512.png',
+  '../icons/mint.svg', '../icons/mint-192.png', '../icons/mint-512.png',
+  '../icons/badge.svg', '../icons/badge-192.png', '../icons/badge-512.png',
+  '../icons/mono.svg', '../icons/mono-192.png', '../icons/mono-512.png',
+  '../icons/bicycle.svg', '../icons/bicycle-192.png', '../icons/bicycle-512.png',
+  '../icons/kei.svg', '../icons/kei-192.png', '../icons/kei-512.png',
+  '../icons/avenis-box-32.png', '../icons/avenis-box-180.png', '../icons/avenis-box-192.png', '../icons/avenis-box-512.png',
+  '../icons/avenis-plain-32.png', '../icons/avenis-plain-180.png', '../icons/avenis-plain-192.png', '../icons/avenis-plain-512.png',
   '../icons/avenis-standard-32.png', '../icons/avenis-standard-180.png', '../icons/avenis-standard-192.png', '../icons/avenis-standard-512.png',
   '../icons/avenis-large-32.png', '../icons/avenis-large-180.png', '../icons/avenis-large-192.png', '../icons/avenis-large-512.png',
   '../icons/avenis-band-32.png', '../icons/avenis-band-180.png', '../icons/avenis-band-192.png', '../icons/avenis-band-512.png',
-  '../icons/logo-sport.png', './icons/logo-step.png', './icons/logo-bicycle.png', './icons/logo-kei.png',
-  '../icons/logo-sport-ink.png', './icons/logo-step-ink.png', './icons/logo-bicycle-ink.png', './icons/logo-kei-ink.png'
+  '../icons/logo-sport.png', '../icons/logo-step.png', '../icons/logo-bicycle.png', '../icons/logo-kei.png',
+  '../icons/logo-sport-ink.png', '../icons/logo-step-ink.png', '../icons/logo-bicycle-ink.png', '../icons/logo-kei-ink.png'
 ];
 
 self.addEventListener('install', (event) => {
