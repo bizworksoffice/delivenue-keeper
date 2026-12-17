@@ -524,6 +524,7 @@ html[data-locked] #full-lock {
     <label class="field">メールアドレス<input id="full-auth-email" type="email" autocomplete="username" inputmode="email" enterkeyhint="next" required></label>
     <label class="field">パスワード<input id="full-auth-password" type="password" autocomplete="current-password" enterkeyhint="go" required></label>
     <p id="full-auth-error" class="full-lock-error" hidden></p>
+    <p id="full-auth-notice" class="muted" role="status" hidden></p>
     <button type="submit" class="btn primary block" id="full-auth-submit">ログイン</button>
     <p class="muted small">Uber Technologies, Inc.および関連会社とは関係のない非公式アプリです。Uber、Uber Eatsは同社の商標です。</p>
     <p class="muted small"><a href="../privacy.html">プライバシーポリシー</a></p>
@@ -658,6 +659,7 @@ let appBooted = false;
 let cloudTimer = null;
 let cloudFlight = null;
 let cloudAgain = false;
+let accountDeleting = false;
 const cloud = { error: '', message: '' };
 let busy = false;
 const ui = {
@@ -3356,7 +3358,7 @@ function accountHtml() {
   const mail = authSession && authSession.user && authSession.user.email ? esc(authSession.user.email) : '';
   const syncText = cloud.error || cloud.message || '記録はこの端末に残り、ログイン中のアカウントへ同期されます。';
   const status = '<p data-sync-status class="' + (cloud.error ? 'full-lock-error' : 'muted small') + '">' + esc(syncText) + '</p>';
-  return '<section class="card stack" id="account-settings"><h2>アカウント</h2><p>' + (mail ? 'ログイン中: ' + mail : 'ログイン中') + '</p>' + status + '<button type="button" class="btn block" data-action="cloud-sync">同期</button><button type="button" class="btn block" data-action="sign-out">ログアウト</button></section>';
+  return '<section class="card stack" id="account-settings"><h2>アカウント</h2><p>' + (mail ? 'ログイン中: ' + mail : 'ログイン中') + '</p>' + status + '<button type="button" class="btn block" data-action="cloud-sync">同期</button><button type="button" class="btn block" data-action="sign-out">ログアウト</button><button type="button" class="btn danger block" data-action="delete-account">アカウントを削除</button><p class="muted small">削除すると、アカウントと、アカウントに同期した記録を消します。この端末の記録、レシートの写真、走行の軌跡も消します。ほかの端末に残っているコピーは自動では消えないので、その端末でもアプリを開いて削除するか、記録を消してください。</p></section>';
 }
 function settingsView() {
   const v = state.vehicle;
@@ -4216,6 +4218,7 @@ async function onClick(e) {
     setTab(tab); return;
   }
   if (action === 'sign-out') { await signOutApp(); return; }
+  if (action === 'delete-account') { openDeleteAccountSheet(); return; }
   if (action === 'cloud-sync') { await syncNow(); return; }
   if (action === 'announcements') { showAnnouncements(); return; }
   if (action === 'ann-toggle') {
@@ -4707,6 +4710,11 @@ function saveAssetForm(form) {
 }
 async function onSubmit(e) {
   const form = e.target;
+  if (form instanceof HTMLFormElement && form.id === 'delete-account-form') {
+    e.preventDefault();
+    await submitDeleteAccount(form);
+    return;
+  }
   if (!(form instanceof HTMLFormElement)) return;
   if (!['maint-form', 'shift-form', 'expense-form', 'fault-form', 'settings-form', 'book-form', 'asset-form', 'ocr-form', 'quest-form'].includes(form.id)) return;
   e.preventDefault();
@@ -4864,6 +4872,144 @@ function timeMs(value) {
   const n = Date.parse(value || '');
   return Number.isFinite(n) ? n : 0;
 }
+function showAuthNotice(message) {
+  const el = document.getElementById('full-auth-notice');
+  if (!el) return;
+  el.textContent = message || '';
+  el.hidden = !message;
+}
+function openDeleteAccountSheet() {
+  if (!authSession || !authSession.user) return;
+  openModal('<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="delete-account-title"><h2 id="delete-account-title">アカウントを削除</h2>' +
+    '<p>アカウントと、アカウントに同期した記録を消します。元に戻せません。</p>' +
+    '<p class="muted small">この端末の記録、レシートの写真、走行の軌跡も消します。ほかの端末に残っているコピーは自動では消えません。</p>' +
+    '<form id="delete-account-form" class="stack" novalidate>' +
+    '<label class="field">確認のため、パスワードをもう一度入力してください<input id="delete-account-password" name="password" type="password" autocomplete="current-password" data-focus></label>' +
+    '<p id="delete-account-error" class="full-lock-error" role="alert" hidden></p>' +
+    '<button type="submit" class="btn danger block" id="delete-account-submit">アカウントを削除</button>' +
+    '<button type="button" class="btn ghost block" data-action="modal-cancel">キャンセル</button>' +
+    '</form></div>');
+}
+function showDeleteAccountError(message) {
+  const el = document.getElementById('delete-account-error');
+  if (!el) return;
+  el.textContent = message || '';
+  el.hidden = !message;
+}
+function deleteAccountErrorMessage(kind) {
+  if (kind === 'network') return '通信できませんでした。電波を確認してもう一度試してください。アカウントは消えていません。';
+  if (kind === 'auth') return 'ログインの期限が切れているようです。一度ログアウトして、ログインし直してからもう一度試してください。';
+  return 'アカウントを削除できませんでした。しばらくしてからもう一度試すか、プライバシーポリシーの連絡先へご連絡ください。';
+}
+function clearLocalFiles() {
+  return new Promise((resolve) => {
+    let req;
+    try { req = indexedDB.open('avenis-techou-files', 2); } catch (e) { resolve(); return; }
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains('receipts')) req.result.createObjectStore('receipts');
+      if (!req.result.objectStoreNames.contains('tracks')) req.result.createObjectStore('tracks');
+    };
+    req.onerror = () => resolve();
+    req.onsuccess = () => {
+      const db = req.result;
+      const stores = ['receipts', 'tracks'].filter((n) => db.objectStoreNames.contains(n));
+      if (!stores.length) { db.close(); resolve(); return; }
+      try {
+        const tx = db.transaction(stores, 'readwrite');
+        stores.forEach((n) => tx.objectStore(n).clear());
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); resolve(); };
+        tx.onabort = () => { db.close(); resolve(); };
+      } catch (e) { db.close(); resolve(); }
+    };
+  });
+}
+async function submitDeleteAccount(form) {
+  if (accountDeleting) return;
+  const user = authSession && authSession.user;
+  if (!user || !user.email) { showDeleteAccountError(deleteAccountErrorMessage('auth')); return; }
+  const pwEl = form.querySelector('#delete-account-password');
+  const password = pwEl ? pwEl.value : '';
+  if (!password) { showDeleteAccountError('パスワードを入力してください。'); return; }
+  const submit = form.querySelector('#delete-account-submit');
+  if (submit) { submit.disabled = true; submit.textContent = '削除しています…'; }
+  showDeleteAccountError('');
+  const sb = supabaseClient();
+  try {
+    const check = await sb.auth.signInWithPassword({ email: user.email, password: password });
+    if (check.error) {
+      const msg = String(check.error.message || '');
+      if (!navigator.onLine || /Failed to fetch|NetworkError|network|Load failed|timeout/i.test(msg)) {
+        showDeleteAccountError(deleteAccountErrorMessage('network'));
+      } else if (/rate limit|too many/i.test(msg)) {
+        showDeleteAccountError('試しすぎました。しばらくしてからもう一度試してください。');
+      } else {
+        showDeleteAccountError('パスワードが違います。もう一度入力してください。');
+      }
+      return;
+    }
+    if (check.data && check.data.session) authSession = check.data.session;
+    accountDeleting = true;
+    clearTimeout(cloudTimer);
+    cloudTimer = null;
+    cloudAgain = false;
+    if (cloudFlight) { try { await cloudFlight; } catch (e) {} }
+    clearTimeout(cloudTimer);
+    cloudTimer = null;
+    const sessionRes = await sb.auth.getSession();
+    const token = sessionRes && sessionRes.data && sessionRes.data.session && sessionRes.data.session.access_token;
+    if (!token) {
+      accountDeleting = false;
+      showDeleteAccountError(deleteAccountErrorMessage('auth'));
+      return;
+    }
+    let res;
+    try {
+      res = await fetch(SUPABASE_URL + '/functions/v1/delete-account', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: '{}'
+      });
+    } catch (e) {
+      accountDeleting = false;
+      showDeleteAccountError(deleteAccountErrorMessage('network'));
+      return;
+    }
+    let body = null;
+    try { body = await res.json(); } catch (e) { body = null; }
+    if (!res.ok || !body || body.ok !== true) {
+      accountDeleting = false;
+      showDeleteAccountError(deleteAccountErrorMessage(res.status === 401 ? 'auth' : 'server'));
+      return;
+    }
+    clearTimeout(cloudTimer);
+    cloudTimer = null;
+    try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+    try { localStorage.removeItem(SUPABASE_AUTH_STORAGE_KEY); } catch (e) {}
+    authSession = null;
+    state = seed();
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    await clearLocalFiles();
+    closeModal(false);
+    cloud.error = '';
+    cloud.message = '';
+    document.documentElement.setAttribute('data-locked', '1');
+    setAuthMode('login');
+    const loginPw = document.getElementById('full-auth-password');
+    if (loginPw) loginPw.value = '';
+    const loginMail = document.getElementById('full-auth-email');
+    if (loginMail) loginMail.value = '';
+    showAuthError('');
+    showAuthNotice('アカウントを削除しました。ほかの端末に残っているコピーは自動では消えないので、その端末でも記録を消してください。');
+    accountDeleting = false;
+  } catch (err) {
+    accountDeleting = false;
+    showDeleteAccountError(deleteAccountErrorMessage('server'));
+  } finally {
+    const s2 = document.getElementById('delete-account-submit');
+    if (s2) { s2.disabled = false; s2.textContent = 'アカウントを削除'; }
+  }
+}
 function showAuthError(message) {
   const err = document.getElementById('full-auth-error');
   if (!err) return;
@@ -4935,9 +5081,10 @@ function setAuthMode(mode) {
   if (submit) submit.textContent = authMode === 'signup' ? '新規登録' : 'ログイン';
   if (password) password.setAttribute('autocomplete', authMode === 'signup' ? 'new-password' : 'current-password');
   showAuthError('');
+  showAuthNotice('');
 }
 function scheduleCloudSync() {
-  if (!authSession) return;
+  if (!authSession || accountDeleting) return;
   clearTimeout(cloudTimer);
   cloudTimer = setTimeout(() => {
     cloudTimer = null;
@@ -4973,6 +5120,7 @@ function applyRemote(row) {
 }
 async function pushCloud(opts) {
   opts = opts || {};
+  if (accountDeleting) return false;
   if (!authSession || !authSession.user || !state) return false;
   if (cloudFlight) {
     cloudAgain = true;
@@ -5120,6 +5268,7 @@ async function submitAuth(event) {
   const submit = document.getElementById('full-auth-submit');
   if (submit) submit.disabled = true;
   try {
+    showAuthNotice('');
     const sb = supabaseClient();
     let session = null;
     if (authMode === 'signup') {
