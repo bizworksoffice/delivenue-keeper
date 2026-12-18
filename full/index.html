@@ -238,7 +238,9 @@ h3 { font-size: 17px; margin: 0; }
   font-weight: 500;
 }
 .field textarea, .sheet textarea { min-height: 96px; resize: vertical; }
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+input[type=date] { min-width: 0; width: 100%; }
+@media (max-width: 379px) { .grid-2 input[type=date] { padding-left: 8px; padding-right: 6px; } }
 .grid-3 { display: grid; grid-template-columns: 1fr 1fr 0.9fr; gap: 8px; }
 .stack { display: flex; flex-direction: column; gap: 10px; }
 .btn {
@@ -1663,7 +1665,7 @@ function armTimer() {
   else worker.postMessage({ type: 'timer-arm', at: next.at, title: next.title, body: next.body, tag: next.tag });
 }
 function showLocalNotification(title, body, tag) {
-  const opts = { body: body, tag: tag, renotify: true, lang: 'ja', icon: './icon-192.png' };
+  const opts = { body: body, tag: tag, renotify: true, lang: 'ja', icon: '../icon-192.png' };
   if (navigator.serviceWorker) {
     navigator.serviceWorker.ready.then((reg) => {
       if (typeof Notification === 'function' && Notification.permission === 'granted' && reg.showNotification) reg.showNotification(title, opts).catch(() => {});
@@ -5513,7 +5515,7 @@ function setAuthMode(mode) {
   const password = document.getElementById('full-auth-password');
   if (title) title.textContent = authMode === 'signup' ? '新規登録' : 'ログイン';
   if (lead) lead.textContent = authMode === 'signup'
-    ? 'メールアドレスとパスワードを登録すると、すぐにフル版を使えます。'
+    ? '登録後に届く確認メールのリンクを開くと、フル版を使えます。'
     : 'メールアドレスとパスワードで、フル版に入ります。';
   if (submit) submit.textContent = authMode === 'signup' ? '新規登録' : 'ログイン';
   if (password) password.setAttribute('autocomplete', authMode === 'signup' ? 'new-password' : 'current-password');
