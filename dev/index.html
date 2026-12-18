@@ -543,6 +543,10 @@ html[data-locked] #full-lock {
 
 #kaikei-root{scroll-margin-top:12px;}
 .kaikei-pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;font-size:12px;line-height:1.45;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:320px;overflow:auto;}
+.offer-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.offer-row .checkline { margin: 0; }
+.offer-row .field input { width: 100%; min-width: 0; box-sizing: border-box; }
+.offer-dup { color: var(--soon, #b26a00); }
 </style>
 </head>
 <body>
@@ -1612,6 +1616,433 @@ function appChoices(selected) {
   const list = PLATFORMS.filter((p) => p[0] !== 'other').concat(custom).concat([['other', 'その他（新しい名前）']]);
   return list.map(([id, label]) => '<option value="' + esc(id) + '"' + (id === selected ? ' selected' : '') + '>' + esc(label) + '</option>').join('');
 }
+// ===== オファー画面スクショの読み込み（端末内OCR） =====
+let offerEngWorkerPromise = null;
+function getOfferEngWorker() {
+  if (offerEngWorkerPromise) return offerEngWorkerPromise;
+  offerEngWorkerPromise = (async () => {
+    const Tesseract = await loadTesseract();
+    const root = new URL('./', location.href);
+    return Tesseract.createWorker('eng', 1, {
+      workerPath: new URL('ocr-proxy/worker.min.js', root).href,
+      workerBlobURL: false,
+      corePath: new URL('ocr-proxy/core', root).href,
+    });
+  })().catch((err) => { offerEngWorkerPromise = null; throw err; });
+  return offerEngWorkerPromise;
+}
+function offerLoadBitmap(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      resolve(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+    img.src = url;
+  });
+}
+function offerMedian(arr) {
+  const a = Array.from(arr).sort((x, y) => x - y);
+  const m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+function offerDetectCard(canvas) {
+  const W = canvas.width, H = canvas.height;
+  const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  const lum = new Float32Array(W * H);
+  for (let i = 0, p = 0; i < lum.length; i++, p += 4) lum[i] = (d[p] + d[p + 1] + d[p + 2]) / 3;
+  const k = W / 1179;
+  const xin0 = Math.floor(58 * k), xin1 = Math.floor(88 * k);
+  const strip = new Float32Array(H);
+  const buf = new Float32Array(Math.max(1, xin1 - xin0));
+  for (let y = 0; y < H; y++) {
+    for (let x = xin0; x < xin1; x++) buf[x - xin0] = lum[y * W + x];
+    strip[y] = offerMedian(buf);
+  }
+  let bot = -1, kind = '';
+  const span = Math.max(10, Math.round(40 * k));
+  for (let y = Math.floor(H * 0.965); y > Math.floor(H * 0.86); y--) {
+    const v = strip[y];
+    let dark = v <= 40, light = v >= 248;
+    for (let j = y - span; j < y && (dark || light); j++) {
+      if (strip[j] > 40) dark = false;
+      if (strip[j] < 248) light = false;
+    }
+    if (dark) { bot = y; kind = 'dark'; break; }
+    if (light) { bot = y; kind = 'light'; break; }
+  }
+  if (bot < 0) return null;
+  const ok = kind === 'dark' ? (v) => v <= 40 : (v) => v >= 248;
+  let top = bot, gap = 0;
+  const maxGap = Math.max(2, Math.round(6 * k));
+  for (let y = bot - 1; y > Math.floor(H * 0.2); y--) {
+    if (ok(strip[y])) { top = y; gap = 0; }
+    else { gap++; if (gap > maxGap) break; }
+  }
+  const rows = [];
+  for (let y = top + Math.round(20 * k); y < bot - Math.round(20 * k); y += 3) rows.push(y);
+  const frac = new Float32Array(W);
+  for (let x = 0; x < W; x++) {
+    let n = 0;
+    for (const y of rows) if (Math.abs(lum[y * W + x] - strip[y]) <= 22) n++;
+    frac[x] = rows.length ? n / rows.length : 0;
+  }
+  const c = W >> 1;
+  let l = c, r = c;
+  while (l > 0 && frac[l - 1] > 0.3) l--;
+  while (r < W - 1 && frac[r + 1] > 0.3) r++;
+  if (r - l < W * 0.5 || bot - top < H * 0.15) return null;
+  // green components (2x downsample)
+  const dw = Math.ceil(W / 2), dh = Math.ceil(H / 2);
+  const mask = new Uint8Array(dw * dh);
+  for (let y = top; y <= bot; y += 2) for (let x = l; x <= r; x += 2) {
+    const p = (y * W + x) * 4, rr = d[p], gg = d[p + 1], bb = d[p + 2];
+    if (gg > rr + 35 && gg > bb + 25 && gg > 90) mask[(y >> 1) * dw + (x >> 1)] = 1;
+  }
+  const seen = new Uint8Array(dw * dh);
+  const comps = [];
+  const stack = [];
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i] || seen[i]) continue;
+    let x0 = dw, y0 = dh, x1 = 0, y1 = 0, n = 0;
+    stack.push(i); seen[i] = 1;
+    while (stack.length) {
+      const q = stack.pop();
+      const qx = q % dw, qy = (q / dw) | 0;
+      n++;
+      if (qx < x0) x0 = qx; if (qx > x1) x1 = qx; if (qy < y0) y0 = qy; if (qy > y1) y1 = qy;
+      const nb = [qx > 0 ? q - 1 : -1, qx < dw - 1 ? q + 1 : -1, qy > 0 ? q - dw : -1, qy < dh - 1 ? q + dw : -1];
+      for (const t of nb) if (t >= 0 && mask[t] && !seen[t]) { seen[t] = 1; stack.push(t); }
+    }
+    if (n * 4 > 1200 * k * k) comps.push([x0 * 2, y0 * 2, x1 * 2 + 1, y1 * 2 + 1]);
+  }
+  comps.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  const ch = bot - top + 1, cw = r - l + 1;
+  const badge = comps.find((g) => g[1] - top < ch * 0.2 && g[0] - l < cw * 0.3) || null;
+  // button colour
+  const bx = l + Math.round(cw * 0.30), by = bot - Math.round(110 * k);
+  const bp = (by * W + bx) * 4;
+  const buttonGreen = d[bp + 1] > d[bp] + 35 && d[bp + 1] > d[bp + 2] + 25;
+  return { W, H, k, l, top, r, bot, dark: kind === 'dark', badge, buttonGreen, data: d };
+}
+function offerCrop(src, x0, y0, x1, y1, opt) {
+  opt = opt || {};
+  const pad = opt.pad || 0, scale = opt.scale || 1;
+  x0 = Math.max(0, Math.round(x0)); y0 = Math.max(0, Math.round(y0));
+  x1 = Math.min(src.width, Math.round(x1)); y1 = Math.min(src.height, Math.round(y1));
+  const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+  const c = document.createElement('canvas');
+  c.width = Math.round((w + pad * 2) * scale); c.height = Math.round((h + pad * 2) * scale);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  if (pad) {
+    const px = src.getContext('2d', { willReadFrequently: true }).getImageData(Math.min(src.width - 1, x0 + 2), Math.min(src.height - 1, y0 + 2), 1, 1).data;
+    ctx.fillStyle = 'rgb(' + px[0] + ',' + px[1] + ',' + px[2] + ')';
+    ctx.fillRect(0, 0, c.width, c.height);
+  }
+  ctx.drawImage(src, x0, y0, w, h, pad * scale, pad * scale, w * scale, h * scale);
+  return c;
+}
+function offerCardCanvas(src, det, maskIcons) {
+  const c = offerCrop(src, det.l, det.top, det.r + 1, det.bot + 1);
+  if (maskIcons) {
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    const W = c.width, H = c.height;
+    const img = ctx.getImageData(0, 0, W, H).data;
+    const rs = [], gs = [], bs = [];
+    for (let y = 5; y < 25 && y < H; y++) for (let x = Math.round(W * 0.28); x < Math.round(W * 0.65); x += 3) {
+      const p = (y * W + x) * 4; rs.push(img[p]); gs.push(img[p + 1]); bs.push(img[p + 2]);
+    }
+    ctx.fillStyle = 'rgb(' + Math.round(offerMedian(rs)) + ',' + Math.round(offerMedian(gs)) + ',' + Math.round(offerMedian(bs)) + ')';
+    ctx.fillRect(0, 0, Math.round(150 * det.k), H);
+    ctx.fillRect(0, H - Math.round(230 * det.k), W, Math.round(230 * det.k));
+  }
+  return c;
+}
+function offerLines(data) {
+  const out = [];
+  for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) {
+    const t = String(l.text || '').trim();
+    if (!t) continue;
+    out.push({ t, x0: l.bbox.x0, y0: l.bbox.y0, x1: l.bbox.x1, y1: l.bbox.y1, words: (l.words || []).map((w) => ({ t: w.text, x0: w.bbox.x0, x1: w.bbox.x1 })) });
+  }
+  return out.sort((a, b) => a.y0 - b.y0);
+}
+function offerJoinWrapped(lines) {
+  let s = '';
+  for (const raw of lines) {
+    const t = String(raw).replace(/\s+/g, ' ').trim();
+    if (!t) continue;
+    if (!s) { s = t; continue; }
+    const a = s[s.length - 1], b = t[0];
+    const latin = (ch) => /[A-Za-z0-9'\-.]/.test(ch);
+    if (a === '-' && /[A-Za-z]/.test(b)) s += t;
+    else if (latin(a) && latin(b)) s += ' ' + t;
+    else if (latin(a) !== latin(b) && /[A-Za-z]/.test(a + b)) s += (/[A-Za-z]/.test(b) && !/[\]】)」]/.test(a) ? ' ' : '') + t;
+    else s += t;
+  }
+  return s.replace(/\s+/g, ' ').replace(/([^\x00-\x7f]) (?=[^\x00-\x7f])/g, '$1').replace(/ +/g, ' ').replace(/ *& */g, '&').trim();
+}
+function offerTownArea(addr) {
+  const s = normalizeDigits(String(addr || '')).replace(/\s+/g, '').replace(/[ー−–—]/g, '-');
+  const m = s.match(/^(.*?[市区町村])(.*)$/);
+  if (!m) return '';
+  const t = m[2].match(/^([^0-9]*?)(?=[0-9]|丁目|$)/);
+  const town = (t ? t[1] : '').replace(/(大字|字)$/, '');
+  return (m[1] + town).slice(0, 40);
+}
+async function readOfferScreenshot(file) {
+  const out = { ok: false, count: null, amount: null, minutes: null, km: null, store: '', area: '', cash: false, limited: false, button: '', dark: null, message: '' };
+  const src = await offerLoadBitmap(file);
+  const det = offerDetectCard(src);
+  if (!det) { out.message = 'オファーのカードが見つかりませんでした'; return out; }
+  out.dark = det.dark;
+  const worker = await getOcrWorker();
+  await worker.setParameters({ tessedit_pageseg_mode: '3' });
+  const card = offerCardCanvas(src, det, false);
+  const cardRes = await worker.recognize(card, {}, { text: true, blocks: true });
+  const cardLines = offerLines(cardRes.data);
+  const cardText = normalizeDigits(String(cardRes.data.text || '')).replace(/\s+/g, '');
+  const ni = offerCardCanvas(src, det, true);
+  const niRes = await worker.recognize(ni, {}, { text: true, blocks: true });
+  const niLines = offerLines(niRes.data);
+  const niText = normalizeDigits(String(niRes.data.text || '')).replace(/\s+/g, '');
+  let badgeText = '', tagText = '';
+  if (det.badge) {
+    const g = det.badge, pad = Math.round(4 * det.k);
+    badgeText = String((await worker.recognize(offerCrop(src, g[0] - pad, g[1] - pad, g[2] + pad + 1, g[3] + pad + 1))).data.text || '').replace(/\s+/g, '');
+    await worker.setParameters({ tessedit_pageseg_mode: '7' });
+    tagText = String((await worker.recognize(offerCrop(src, g[2] + pad + 1, g[1] - pad, det.r - Math.round(110 * det.k), g[3] + pad + 1))).data.text || '').replace(/\s+/g, '');
+    await worker.setParameters({ tessedit_pageseg_mode: '3' });
+  }
+  for (const l of cardLines) {
+    const m = normalizeDigits(l.t).replace(/\s+/g, '').match(/[¥￥]([0-9,]+)/);
+    if (m) { out.amount = Number(m[1].replace(/,/g, '')); break; }
+  }
+  if (out.amount == null) {
+    const m = cardText.match(/[¥￥]([0-9,]{2,})/);
+    if (m) out.amount = Number(m[1].replace(/,/g, ''));
+  }
+  badgeText = normalizeDigits(badgeText).replace(/[（]/g, '(').replace(/[）]/g, ')');
+  if (/配達/.test(badgeText)) {
+    const bm = badgeText.match(/配達\(?([0-9]+)/);
+    out.count = bm ? Number(bm[1]) : 1;
+  }
+  out.limited = /限定/.test(tagText) || /限定/.test(cardText);
+  const ti = cardLines.findIndex((l) => /合計/.test(l.t.replace(/\s+/g, '')));
+  if (ti >= 0) {
+    const tl = cardLines[ti];
+    const tt = normalizeDigits(tl.t).replace(/\s+/g, '');
+    const mm = tt.match(/合計(\d{1,3})/);
+    if (mm) out.minutes = Number(mm[1]);
+    const kw = tl.words.find((w) => /km/i.test(w.t));
+    const pw = tl.words.find((w) => /[\(（]/.test(w.t));
+    const x0 = pw ? pw.x0 - 8 : (kw ? kw.x0 - 120 * det.k : tl.x0);
+    const x1 = kw ? kw.x1 + 12 : tl.x1 + 12;
+    try {
+      const eng = await getOfferEngWorker();
+      await eng.setParameters({ tessedit_pageseg_mode: '7' });
+      const dt = String((await eng.recognize(offerCrop(card, x0, tl.y0 - 12, x1, tl.y1 + 12, { pad: 20, scale: 2 }))).data.text || '').replace(/\s+/g, '');
+      const dm = normalizeDigits(dt).match(/([0-9]+(?:\.[0-9]+)?)k/i);
+      if (dm) out.km = Number(dm[1]);
+    } catch (err) { console.error('offer-eng', err && err.message); }
+    if (out.km == null) {
+      const dm = tt.match(/[\(（]([0-9]+(?:\.[0-9]+)?)k/i);
+      if (dm) out.km = Number(dm[1]);
+    }
+  }
+  out.cash = /現金でのお支払い/.test(niText) || /現金でのお支払い/.test(cardText);
+  const nti = niLines.findIndex((l) => /km/i.test(l.t) && /計/.test(l.t));
+  const after = nti >= 0 ? niLines.slice(nti + 1) : [];
+  const ai = after.findIndex((l) => {
+    const s = normalizeDigits(l.t).replace(/\s+/g, '');
+    return /市|区/.test(s) && /丁目|番|[0-9]/.test(s);
+  });
+  out.store = offerJoinWrapped((ai >= 0 ? after.slice(0, ai) : after).map((l) => l.t)).slice(0, 80);
+  const address = offerJoinWrapped((ai >= 0 ? after.slice(ai) : []).map((l) => l.t));
+  out.area = offerTownArea(address);
+  const btnText = /承諾/.test(cardText) ? '承諾' : /申し込み/.test(cardText) ? '申し込み' : '';
+  out.button = det.buttonGreen ? '承諾' : (btnText || '');
+  out.ok = out.amount != null || out.minutes != null || !!out.store;
+  if (!out.ok) out.message = 'オファーの内容を読み取れませんでした';
+  return out;
+}
+function offerKeyOf(date, row) {
+  return ['offer', date, row.amount == null ? '' : row.amount, row.minutes == null ? '' : row.minutes, row.km == null ? '' : row.km, String(row.store || '').replace(/\s+/g, '')].join('|');
+}
+function offerRowNotes(row) {
+  const parts = ['オファー画面から読み取り'];
+  if (row.minutes != null) parts.push('オファー予想 ' + row.minutes + '分');
+  if (row.cash) parts.push('現金払い');
+  if (row.limited) parts.push('限定');
+  return parts.join(' / ');
+}
+let offerDraft = null;
+function offerPickHtml() {
+  return '<button type="button" class="btn block" data-action="offer-pick">オファーのスクショから読み込む</button><p class="muted small">Uber Eats のオファー画面（申し込み・承諾のカード）のスクショです。複数枚まとめて選べます。読み取りはこの端末の中だけで行い、画像は送りません。配達先の番地は保存せず、町名までをエリアに入れます。保存は、内容を確認してから押してください。</p><input id="offer-file" type="file" accept="image/*" multiple hidden>';
+}
+function offerProgressHtml(i, n) {
+  return '<div class="sheet" role="dialog" aria-modal="true"><h2>オファーのスクショを読み取っています</h2><p id="offer-progress" class="muted small">' + i + '/' + n + '枚 読み取り中...</p><p class="muted small">初回は読み取り用のデータ（日本語・英語）をこの端末に保存します。画像は送りません。</p><div class="ocr-bar" aria-hidden="true"><i id="ocr-bar"></i></div><p id="ocr-status" class="muted small">準備しています</p></div>';
+}
+function offerIsDup(date, row, ignoreIndex) {
+  const key = offerKeyOf(date, row);
+  if (state.shifts.some((s) => s.offerKey === key)) return true;
+  return offerDraft.rows.some((r, i) => i !== ignoreIndex && offerKeyOf(date, r) === key && i < ignoreIndex);
+}
+function offerRefreshDups() {
+  if (!offerDraft) return;
+  const date = offerDraft.date;
+  offerDraft.rows.forEach((row, i) => {
+    const dup = offerIsDup(date, row, i);
+    if (dup && !row.dup) row.checked = false;
+    if (!dup && row.dup && !row.touched) row.checked = true;
+    row.dup = dup;
+  });
+}
+function offerReviewHtml() {
+  const d = offerDraft;
+  const rows = d.rows.map((row, i) => {
+    const v = (x) => esc(x == null ? '' : String(x));
+    return '<article class="day-card stack offer-row" data-offer-row="' + i + '">'
+      + '<div class="offer-row-head"><label class="checkline"><input type="checkbox" class="offer-check" data-i="' + i + '"' + (row.checked ? ' checked' : '') + '> ' + (i + 1) + '枚目' + (row.limited ? ' <span class="badge">限定</span>' : '') + (row.cash ? ' <span class="badge">現金払い</span>' : '') + '</label><span class="badge offer-dup"' + (row.dup ? '' : ' hidden') + '>保存済みと同じ内容</span></div>'
+      + (row.message ? '<p class="map-note">' + esc(row.message) + '。画像を見ながら入れてください。</p>' : '')
+      + '<div class="grid-2"><label class="field">金額（円）<input class="offer-in" data-i="' + i + '" data-k="amount" inputmode="numeric" value="' + v(row.amount) + '"></label><label class="field">チップ（円）<input class="offer-in" data-i="' + i + '" data-k="tips" inputmode="numeric" value="' + v(row.tips) + '"></label></div>'
+      + '<div class="grid-2"><label class="field">件数<input class="offer-in" data-i="' + i + '" data-k="count" inputmode="numeric" value="' + v(row.count == null ? 1 : row.count) + '"></label><label class="field">距離（km）<input class="offer-in" data-i="' + i + '" data-k="km" inputmode="decimal" value="' + v(row.km) + '"></label></div>'
+      + '<label class="field">店名<input class="offer-in" data-i="' + i + '" data-k="store" value="' + v(row.store) + '"></label>'
+      + '<label class="field">エリア（町名まで）<input class="offer-in" data-i="' + i + '" data-k="area" value="' + v(row.area) + '"></label>'
+      + '<label class="field">メモ<textarea class="offer-in" data-i="' + i + '" data-k="notes" rows="2">' + v(row.notes) + '</textarea></label>'
+      + '</article>';
+  }).join('');
+  const n = d.rows.filter((r) => r.checked).length;
+  return '<div class="sheet" role="dialog" aria-modal="true" id="offer-review"><h2>オファーの読み取り結果</h2><p class="muted small">読み取った内容です。違っていたら直してください。自動では保存しません。断ったオファーはチェックを外してください。金額はオファーの提示額なので、確定した報酬やチップはあとで直せます。予想の分数はメモに残し、稼働時間には入れません。</p>'
+    + '<label class="field">日付<input type="date" id="offer-date" value="' + esc(d.date) + '"></label>'
+    + rows
+    + '<button type="button" class="btn primary block" data-action="offer-save"' + (n ? '' : ' disabled') + '>選択した' + n + '件を保存</button><button type="button" class="btn ghost block" data-action="modal-cancel">やめる</button></div>';
+}
+function offerUpdateSaveButton() {
+  const btn = document.querySelector('#offer-review [data-action="offer-save"]');
+  if (!btn || !offerDraft) return;
+  const n = offerDraft.rows.filter((r) => r.checked).length;
+  btn.textContent = '選択した' + n + '件を保存';
+  btn.disabled = !n;
+}
+function offerUpdateDupBadges() {
+  document.querySelectorAll('#offer-review .offer-row').forEach((el) => {
+    const i = Number(el.dataset.offerRow);
+    const badge = el.querySelector('.offer-dup');
+    const check = el.querySelector('.offer-check');
+    if (badge && offerDraft.rows[i]) badge.hidden = !offerDraft.rows[i].dup;
+    if (check && offerDraft.rows[i]) check.checked = !!offerDraft.rows[i].checked;
+  });
+  offerUpdateSaveButton();
+}
+async function runOfferOcr(files) {
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  openModal(offerProgressHtml(1, list.length));
+  const rows = [];
+  for (let i = 0; i < list.length; i++) {
+    const label = document.getElementById('offer-progress');
+    if (label) label.textContent = (i + 1) + '/' + list.length + '枚 読み取り中...';
+    let r;
+    try { r = await readOfferScreenshot(list[i]); }
+    catch (err) {
+      console.error('offer-ocr', err && (err.stack || err.message || String(err)));
+      r = { ok: false, count: null, amount: null, minutes: null, km: null, store: '', area: '', cash: false, limited: false, message: '読み取れませんでした' };
+    }
+    const row = { amount: r.amount, tips: 0, count: r.count == null ? 1 : r.count, km: r.km, store: r.store || '', area: r.area || '', minutes: r.minutes, cash: !!r.cash, limited: !!r.limited, checked: true, dup: false, touched: false, message: r.ok ? '' : (r.message || '読み取れませんでした') };
+    row.notes = offerRowNotes(row);
+    rows.push(row);
+  }
+  offerDraft = { date: businessDate(), rows };
+  offerRefreshDups();
+  openModal(offerReviewHtml());
+}
+function saveOfferDraft() {
+  if (!offerDraft) return;
+  const dateEl = document.getElementById('offer-date');
+  const date = dateEl ? dateEl.value : offerDraft.date;
+  if (!dateOk(date)) { toast('日付を確認してください'); return; }
+  offerDraft.date = date;
+  const picked = [];
+  for (let i = 0; i < offerDraft.rows.length; i++) {
+    const row = offerDraft.rows[i];
+    if (!row.checked) continue;
+    const amount = parseYen(String(row.amount == null ? '' : row.amount));
+    const tips = parseYen(String(row.tips == null || row.tips === '' ? '0' : row.tips));
+    const count = parseYen(String(row.count == null || row.count === '' ? '1' : row.count));
+    const km = row.km == null || String(row.km).trim() === '' ? 0 : parseDecimal(String(row.km));
+    if (amount == null || tips == null || count == null) { toast((i + 1) + '枚目の金額・チップ・件数は0以上の整数で入れてください'); return; }
+    if (km == null || Number.isNaN(km) || km < 0 || km > 1000) { toast((i + 1) + '枚目の距離を確認してください'); return; }
+    picked.push({ row, amount, tips, count, km });
+  }
+  if (!picked.length) { toast('保存する行にチェックを入れてください'); return; }
+  const session = typeof openSession === 'function' ? openSession() : null;
+  const vehicle = session && session.vehicle ? session.vehicle : activeVehicleId();
+  const now = new Date().toISOString();
+  const seen = new Set();
+  let added = 0, skipped = 0;
+  for (const p of picked) {
+    const key = offerKeyOf(date, p.row);
+    if (seen.has(key) || state.shifts.some((s) => s.offerKey === key)) { skipped++; continue; }
+    seen.add(key);
+    const area = String(p.row.area || '').trim();
+    if (area) rememberArea(area);
+    state.shifts.push({
+      id: uid(), date, platform: 'uber', platformName: '',
+      earningsYen: p.amount, tipsYen: p.tips, deliveries: p.count, hours: 0,
+      distanceKm: Math.round(p.km * 10) / 10, odoStart: null, odoEnd: null,
+      notes: String(p.row.notes || '').trim().slice(0, 4000), uberKey: '', offerKey: key,
+      occurredAt: '', area, vehicle,
+      storeName: String(p.row.store || '').trim(), storeLat: null, storeLon: null, waitMin: null,
+      weather: attachWeather(now), createdAt: now, updatedAt: now
+    });
+    added++;
+  }
+  if (!added) { toast('同じ内容がすでに保存されています'); return; }
+  if (!save()) return;
+  offerDraft = null;
+  closeModal(false);
+  ui.deliveryPane = 'list';
+  setTab('delivery');
+  toast(added + '件を保存しました' + (skipped ? '（同じ内容の' + skipped + '件は飛ばしました）' : ''));
+}
+function offerOnInput(e) {
+  const t = e.target;
+  if (!offerDraft || !t || !t.classList) return;
+  if (t.id === 'offer-date') {
+    if (dateOk(t.value)) { offerDraft.date = t.value; offerRefreshDups(); offerUpdateDupBadges(); }
+    return;
+  }
+  if (!t.classList.contains('offer-in')) return;
+  const row = offerDraft.rows[Number(t.dataset.i)];
+  if (!row) return;
+  row[t.dataset.k] = t.value;
+  if (['amount', 'km', 'store'].includes(t.dataset.k)) { offerRefreshDups(); offerUpdateDupBadges(); }
+}
+function offerOnChange(e) {
+  const t = e.target;
+  if (!t) return false;
+  if (t.id === 'offer-file') {
+    const files = Array.from(t.files || []);
+    t.value = '';
+    if (files.length) runOfferOcr(files).catch(() => toast('読み取りに失敗しました'));
+    return true;
+  }
+  if (offerDraft && t.classList && t.classList.contains('offer-check')) {
+    const row = offerDraft.rows[Number(t.dataset.i)];
+    if (row) { row.checked = t.checked; row.touched = true; }
+    offerUpdateSaveButton();
+    return true;
+  }
+  if (offerDraft && t.id === 'offer-date') { offerOnInput(e); return true; }
+  return false;
+}
 function earnPickHtml() {
   return '<button type="button" class="btn block" data-action="earn-pick">売上画面を読み取る</button><p class="muted small">Uber Eats や出前館の売上画面です。初回だけ、読み取り用のデータおよそ9MBをこの端末に保存します。2回目からは使い回します。画像はこの端末の中だけで読み、送りません。保存は、内容を確認してから押してください。読み込むのは、ご自身の売上データだけにしてください。このアプリはUberに接続せず、Uberのログイン情報も使いません。</p><input id="earn-file" type="file" accept="image/*" hidden>';
 }
@@ -1623,7 +2054,7 @@ function timerCard() {
   const s = openSession();
   const ocr = '<button type="button" class="btn block timer-side" data-action="ocr-pick">レシートを撮る</button>' + (receiptCapApplies() ? '<p class="lock-badge">無料会員のレシート保存 ' + receiptCount() + ' / ' + FREE_RECEIPT_CAP + '枚</p>' : '') + '<p class="muted small">初回だけ、読み取り用のデータをダウンロードします。読み取りはこの端末の中で行い、写真は外に送りません。</p><input id="ocr-file" type="file" accept="image/*" hidden>' + earnPickHtml();
   const selected = chosenVehicles().indexOf(ui.pendingVehicle) >= 0 ? ui.pendingVehicle : activeVehicleId();
-  if (!s) return '<section class="card stack" id="timer-card"><div class="timer-vehicle">' + vehicleBadge(selected, true) + '<div><p class="muted">配達手段</p><p><strong>' + esc(vehicleById(selected).name) + '</strong></p></div></div>' + vehiclePickHtml(selected, 'pick-vehicle') + '<button type="button" class="btn primary timer-go" data-action="work-start">稼働開始</button>' + timerExtra() + ocr + '</section>';
+  if (!s) return '<section class="card stack" id="timer-card"><div class="timer-vehicle">' + vehicleBadge(selected, true) + '<div><p class="muted">配達手段</p><p><strong>' + esc(vehicleById(selected).name) + '</strong></p></div></div>' + vehiclePickHtml(selected, 'pick-vehicle') + '<button type="button" class="btn primary timer-go" data-action="work-start">稼働開始</button>' + timerExtra() + ocr + '<button type="button" class="btn block timer-side" data-action="offer-pick">オファーのスクショから読み込む</button>' + '</section>';
   const onBreak = !!s.breakStartedAt;
   const delivering = !!s.deliveryStartedAt && !onBreak;
   const label = onBreak ? '休憩中' : delivering ? '配達中' : '待機中';
@@ -1631,7 +2062,7 @@ function timerCard() {
     ? '<button type="button" class="btn primary timer-go" data-action="work-break">再開</button>'
     : '<button type="button" class="btn primary timer-go" data-action="work-break">休憩</button>';
   const toggle = onBreak ? '' : '<button type="button" class="btn block timer-side" data-action="work-toggle" aria-pressed="' + (delivering ? 'true' : 'false') + '">' + (delivering ? '配達中' : '待機中') + '</button>';
-  return '<section class="card stack" id="timer-card"><div class="timer-vehicle">' + vehicleBadge(s.vehicle || selected, true) + '<div><p class="muted">' + label + '</p><p><strong>' + esc(vehicleById(s.vehicle || selected).name) + '</strong></p></div></div><p class="timer-readout" id="timer-readout">' + formatDuration(sessionOnlineMs(s, Date.now())) + '</p><div class="timer-bar two">' + primary + '<button type="button" class="btn danger timer-end" data-action="work-end">終了</button></div>' + toggle + '<button type="button" class="btn block timer-side" data-action="quick-drop">配達1件</button><label class="field">エリア（任意）<input id="session-area" value="' + esc(s.area) + '" placeholder="' + areaPlaceholder() + '"></label><div class="chips">' + areaChips() + '</div>' + timerExtra() + ocr + '</section>';
+  return '<section class="card stack" id="timer-card"><div class="timer-vehicle">' + vehicleBadge(s.vehicle || selected, true) + '<div><p class="muted">' + label + '</p><p><strong>' + esc(vehicleById(s.vehicle || selected).name) + '</strong></p></div></div><p class="timer-readout" id="timer-readout">' + formatDuration(sessionOnlineMs(s, Date.now())) + '</p><div class="timer-bar two">' + primary + '<button type="button" class="btn danger timer-end" data-action="work-end">終了</button></div>' + toggle + '<button type="button" class="btn block timer-side" data-action="quick-drop">配達1件</button><label class="field">エリア（任意）<input id="session-area" value="' + esc(s.area) + '" placeholder="' + areaPlaceholder() + '"></label><div class="chips">' + areaChips() + '</div>' + timerExtra() + ocr + '<button type="button" class="btn block timer-side" data-action="offer-pick">オファーのスクショから読み込む</button>' + '</section>';
 }
 function notifyEveryMs() {
   const n = Number(state.settings.notifyEveryMin) || 60;
@@ -2628,7 +3059,7 @@ function ocrLogger(m) {
 function getOcrWorker() {
   if (ocrWorkerPromise) return ocrWorkerPromise;
   ocrWorkerPromise = (async () => {
-    if ('serviceWorker' in navigator) {
+    if ('serviceWorker' in navigator && (await navigator.serviceWorker.getRegistrations()).length) {
       await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller) {
         await new Promise((resolve) => {
@@ -2643,7 +3074,6 @@ function getOcrWorker() {
       workerPath: new URL('ocr-proxy/worker.min.js', root).href,
       workerBlobURL: false,
       corePath: new URL('ocr-proxy/core', root).href,
-      langPath: new URL('ocr-proxy/tessdata', root).href,
       logger: ocrLogger
     });
   })().catch((err) => { ocrWorkerPromise = null; throw err; });
@@ -3110,7 +3540,7 @@ function shiftForm() {
   const mode = ui.distMode;
   const platform = rec ? rec.platform : 'uber';
   const draftNote = (!saved && ui.shiftDraft) ? '<p class="map-note">読み取った内容です。違っていたら直して、保存するボタンを押してください。自動では保存しません。</p>' : '';
-  return '<form id="shift-form" class="stack" novalidate><h2>' + (saved ? '配達を修正' : '配達を記録') + '</h2>' + draftNote + earnPickHtml() + '<p id="form-error" class="form-error" hidden></p><p class="muted small">朝5時前は、日付を前日にしてあります。深夜に帰ったときは、出発した日に直してください。1日に何件でも記録できます。</p><label class="field">日付<input type="date" name="date" value="' + esc(rec ? rec.date : businessDate()) + '"></label><label class="field">媒体<select name="platform">' + PLATFORMS.map((p) => '<option value="' + p[0] + '"' + (p[0] === platform ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select></label><label class="field" id="platform-other"' + (platform === 'other' ? '' : ' hidden') + '>媒体名<input name="platformName" value="' + esc(rec ? rec.platformName : '') + '"></label><label class="field">配達手段<select name="vehicle">' + vehicleOptions(rec && rec.vehicle).map((id) => '<option value="' + id + '"' + (id === (rec && rec.vehicle ? rec.vehicle : activeVehicleId()) ? ' selected' : '') + '>' + esc(vehicleById(id).name) + '</option>').join('') + '</select></label><label class="field">店名（任意）<input name="storeName" value="' + esc(rec && rec.storeName ? rec.storeName : '') + '"></label><div class="grid-2"><label class="field">待ち（分）<input name="waitMin" inputmode="numeric" value="' + esc(rec && rec.waitMin != null ? rec.waitMin : '') + '"></label><label class="field">店の緯度<input name="storeLat" inputmode="decimal" value="' + esc(rec && rec.storeLat != null ? rec.storeLat : '') + '"></label></div><label class="field">店の経度<input name="storeLon" inputmode="decimal" value="' + esc(rec && rec.storeLon != null ? rec.storeLon : '') + '"></label><button type="button" class="btn block" data-action="store-here">いまの位置を店にする</button><label class="field">エリア（任意）<input id="shift-area" name="area" value="' + esc(rec && rec.area ? rec.area : '') + '" placeholder="' + areaPlaceholder() + '"></label><div class="chips">' + areaChips() + '</div><div class="grid-2"><label class="field">売上（チップを除く）<input name="earnings" inputmode="numeric" value="' + esc(rec ? rec.earningsYen : '') + '"></label><label class="field">チップ<input name="tips" inputmode="numeric" value="' + esc(rec ? rec.tipsYen : '') + '"></label></div><div class="grid-2"><label class="field">配達件数<input name="deliveries" inputmode="numeric" value="' + esc(rec ? rec.deliveries : '') + '"></label><label class="field">稼働時間<input name="hours" inputmode="decimal" placeholder="6.5" value="' + esc(rec && rec.hours != null && rec.hours !== '' ? rec.hours : '') + '"></label></div><div class="seg"><button type="button" data-action="dist-mode" data-mode="odo" aria-pressed="' + (mode === 'odo' ? 'true' : 'false') + '">メーターから</button><button type="button" data-action="dist-mode" data-mode="manual" aria-pressed="' + (mode === 'manual' ? 'true' : 'false') + '">距離を直接</button></div><div id="dist-odo" class="grid-2"' + (mode === 'odo' ? '' : ' hidden') + '><label class="field">出発km<input name="odoStart" inputmode="numeric" value="' + esc(rec && rec.odoStart != null ? rec.odoStart : state.vehicle.odometerKm) + '"></label><label class="field">帰着km<input name="odoEnd" inputmode="numeric" value="' + esc(rec && rec.odoEnd != null ? rec.odoEnd : '') + '"></label></div><div id="dist-manual"' + (mode === 'manual' ? '' : ' hidden') + '><label class="field">走行距離（km）<input name="distance" inputmode="decimal" value="' + esc(rec && mode === 'manual' ? rec.distanceKm : '') + '"></label></div><p id="shift-preview" class="muted"></p><p class="muted small">帰着がいまの距離より大きいときだけ、整備用の距離を自動で上げます。</p><label class="field">メモ<textarea name="notes">' + esc(rec ? rec.notes : '') + '</textarea></label><button type="submit" class="btn primary block">保存する</button>' + (saved ? '<button type="button" class="btn danger block" data-action="delete-shift" data-id="' + esc(saved.id) + '">削除する</button>' : '') + '</form>';
+  return '<form id="shift-form" class="stack" novalidate><h2>' + (saved ? '配達を修正' : '配達を記録') + '</h2>' + draftNote + earnPickHtml() + offerPickHtml() + '<p id="form-error" class="form-error" hidden></p><p class="muted small">朝5時前は、日付を前日にしてあります。深夜に帰ったときは、出発した日に直してください。1日に何件でも記録できます。</p><label class="field">日付<input type="date" name="date" value="' + esc(rec ? rec.date : businessDate()) + '"></label><label class="field">媒体<select name="platform">' + PLATFORMS.map((p) => '<option value="' + p[0] + '"' + (p[0] === platform ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select></label><label class="field" id="platform-other"' + (platform === 'other' ? '' : ' hidden') + '>媒体名<input name="platformName" value="' + esc(rec ? rec.platformName : '') + '"></label><label class="field">配達手段<select name="vehicle">' + vehicleOptions(rec && rec.vehicle).map((id) => '<option value="' + id + '"' + (id === (rec && rec.vehicle ? rec.vehicle : activeVehicleId()) ? ' selected' : '') + '>' + esc(vehicleById(id).name) + '</option>').join('') + '</select></label><label class="field">店名（任意）<input name="storeName" value="' + esc(rec && rec.storeName ? rec.storeName : '') + '"></label><div class="grid-2"><label class="field">待ち（分）<input name="waitMin" inputmode="numeric" value="' + esc(rec && rec.waitMin != null ? rec.waitMin : '') + '"></label><label class="field">店の緯度<input name="storeLat" inputmode="decimal" value="' + esc(rec && rec.storeLat != null ? rec.storeLat : '') + '"></label></div><label class="field">店の経度<input name="storeLon" inputmode="decimal" value="' + esc(rec && rec.storeLon != null ? rec.storeLon : '') + '"></label><button type="button" class="btn block" data-action="store-here">いまの位置を店にする</button><label class="field">エリア（任意）<input id="shift-area" name="area" value="' + esc(rec && rec.area ? rec.area : '') + '" placeholder="' + areaPlaceholder() + '"></label><div class="chips">' + areaChips() + '</div><div class="grid-2"><label class="field">売上（チップを除く）<input name="earnings" inputmode="numeric" value="' + esc(rec ? rec.earningsYen : '') + '"></label><label class="field">チップ<input name="tips" inputmode="numeric" value="' + esc(rec ? rec.tipsYen : '') + '"></label></div><div class="grid-2"><label class="field">配達件数<input name="deliveries" inputmode="numeric" value="' + esc(rec ? rec.deliveries : '') + '"></label><label class="field">稼働時間<input name="hours" inputmode="decimal" placeholder="6.5" value="' + esc(rec && rec.hours != null && rec.hours !== '' ? rec.hours : '') + '"></label></div><div class="seg"><button type="button" data-action="dist-mode" data-mode="odo" aria-pressed="' + (mode === 'odo' ? 'true' : 'false') + '">メーターから</button><button type="button" data-action="dist-mode" data-mode="manual" aria-pressed="' + (mode === 'manual' ? 'true' : 'false') + '">距離を直接</button></div><div id="dist-odo" class="grid-2"' + (mode === 'odo' ? '' : ' hidden') + '><label class="field">出発km<input name="odoStart" inputmode="numeric" value="' + esc(rec && rec.odoStart != null ? rec.odoStart : state.vehicle.odometerKm) + '"></label><label class="field">帰着km<input name="odoEnd" inputmode="numeric" value="' + esc(rec && rec.odoEnd != null ? rec.odoEnd : '') + '"></label></div><div id="dist-manual"' + (mode === 'manual' ? '' : ' hidden') + '><label class="field">走行距離（km）<input name="distance" inputmode="decimal" value="' + esc(rec && mode === 'manual' ? rec.distanceKm : '') + '"></label></div><p id="shift-preview" class="muted"></p><p class="muted small">帰着がいまの距離より大きいときだけ、整備用の距離を自動で上げます。</p><label class="field">メモ<textarea name="notes">' + esc(rec ? rec.notes : '') + '</textarea></label><button type="submit" class="btn primary block">保存する</button>' + (saved ? '<button type="button" class="btn danger block" data-action="delete-shift" data-id="' + esc(saved.id) + '">削除する</button>' : '') + '</form>';
 }
 function expenseForm() {
   const rec = editing('expense');
@@ -4890,6 +5320,17 @@ async function onClick(e) {
     if (input) input.click();
     return;
   }
+  if (action === 'offer-pick') {
+    let input = document.getElementById('offer-file');
+    if (!input) {
+      input = document.createElement('input');
+      input.type = 'file'; input.id = 'offer-file'; input.accept = 'image/*'; input.multiple = true; input.hidden = true;
+      document.body.appendChild(input);
+    }
+    input.click();
+    return;
+  }
+  if (action === 'offer-save') { saveOfferDraft(); return; }
   if (action === 'earn-pick') {
     const input = document.getElementById('earn-file');
     if (input) input.click();
@@ -5077,6 +5518,7 @@ async function onSubmit(e) {
   } finally { busy = false; }
 }
 function onChange(e) {
+  if (offerOnChange(e)) return;
   if (e.target.classList && e.target.classList.contains('payout-field')) {
     const id = e.target.dataset.id;
     const key = e.target.dataset.key;
@@ -5179,6 +5621,7 @@ function onChange(e) {
   }
 }
 function onInput(e) {
+  offerOnInput(e);
   if (e.target.id === 'book-desc') {
     const sel = document.getElementById('book-account');
     if (sel && sel.dataset.touched !== '1') sel.value = suggestAccount(e.target.value);
@@ -5890,7 +6333,7 @@ function init() {
   document.addEventListener('input', onInput);
   document.getElementById('modal').addEventListener('click', (e) => { if (e.target.classList.contains('sheet-back')) closeModal(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('modal').hidden) closeModal(false); });
-  if (!APP_DEV && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
   window.addEventListener('focus', () => { if (appBooted) refreshAnnouncements(); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && cloudTimer) {
