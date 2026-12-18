@@ -391,7 +391,7 @@ input[type=date] { min-width: 0; width: 100%; }
 .wx-pop { font-size: 13px; font-weight: 700; }
 .wx-row strong { font-size: 15px; letter-spacing: -0.03em; }
 .cal-day .bank { display: block; font-size: 10px; line-height: 1.2; }
-#map-box { height: 320px; border-radius: 16px; background: var(--bg-2); }
+#map-box { height: 320px; border-radius: 16px; background: var(--bg-2); position: relative; overflow: hidden; }
 @media (max-width: 520px) { #map-box { height: 260px; } }
 .map-note { background: var(--soon-bg); color: var(--text); border-radius: 12px; padding: 10px 12px; }
 .demand-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 0; margin: 0; list-style: none; }
@@ -400,6 +400,21 @@ input[type=date] { min-width: 0; width: 100%; }
 .store-pin-wrap { background: transparent !important; border: 0 !important; }
 .store-pin { background: var(--card); color: var(--text); border: 3px solid #8a8175; border-radius: 12px; min-width: 72px; padding: 3px 6px; font-size: 11px; font-weight: 800; line-height: 1.25; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
 .store-pin b, .store-pin span { display: block; }
+#map-box { position: relative; overflow: hidden; }
+#map-box .map-holder { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-locate { position: absolute; right: 10px; bottom: 28px; z-index: 5; width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,.3); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.map-locate[disabled] { opacity: .5; }
+.map-me { width: 18px; height: 18px; border-radius: 50%; background: #1a73e8; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(26,115,232,.25); }
+.shop-pin { width: 18px; height: 18px; border-radius: 50%; background: #7eb6ff; border: 2px solid #1b2a4a; padding: 0; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.map-msg { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; background: var(--bg-2); color: var(--text); font-size: 13px; }
+.map-msg p { margin: 0; }
+.map-pop-links { margin-top: 6px; }
+.gmaps-link { display: inline-block; text-decoration: none; }
+.maplibregl-popup-content { color: #1b1b1b; border-radius: 12px; font-size: 13px; }
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { float: none; margin: 0 0 8px 8px; }
+#map-box .maplibregl-ctrl-attrib-button { width: 24px; height: 24px; min-height: 24px; }
+#map-box .maplibregl-ctrl-bottom-right { right: auto; left: 0; }
+.maplibregl-marker .store-pin { cursor: pointer; }
 .ocr-bar { height: 10px; background: var(--bg-2); border-radius: 99px; overflow: hidden; }
 .ocr-bar > i { display: block; height: 100%; width: 0; background: var(--accent); }
 .app-mark { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; }
@@ -4448,8 +4463,9 @@ function shiftsInSummary(shifts) {
   const area = ui.mapArea || 'bounds';
   if (area !== 'bounds') return shifts.filter((s) => (s.area || '').trim() === area);
   if (!mapObj) return [];
+  if (!mapAlive()) return [];
   const b = mapObj.getBounds();
-  return shifts.filter((s) => s.storeLat != null && s.storeLon != null && b.contains([Number(s.storeLat), Number(s.storeLon)]));
+  return shifts.filter((s) => s.storeLat != null && s.storeLon != null && b.contains([Number(s.storeLon), Number(s.storeLat)]));
 }
 function questAmount(q) {
   if (!q.achieved || !(q.tiers || []).length) return 0;
@@ -4472,7 +4488,7 @@ function areaSummaryHtml() {
   const names = summaryQuestNames(areaShifts);
   const quests = (state.quests || []).filter((q) => names.indexOf((q.area || '').trim()) >= 0);
   const questYen = quests.reduce((sum, q) => sum + questAmount(q), 0);
-  const scope = (ui.mapArea || 'bounds') === 'bounds' ? (mapObj ? 'いまの地図の範囲' : '地図の範囲（読み込み後）') : ui.mapArea;
+  const scope = (ui.mapArea || 'bounds') === 'bounds' ? (mapAlive() ? 'いまの地図の範囲' : '地図の範囲（読み込み後）') : ui.mapArea;
   const noTime = (ui.mapTime || 'all') !== 'all' ? state.shifts.filter((s) => (ui.mapPlatform === 'all' || s.platform === ui.mapPlatform) && shiftHour(s) == null).length : 0;
   const questCards = quests.length ? quests.map((q) => {
     const tiers = (q.tiers || []).map((t) => fmt(t.count) + '件で' + yen(t.bonusYen)).join('、');
@@ -4511,7 +4527,7 @@ function showStoreDetail(row) {
   if (!panel) return;
   const rateText = row.rate > 0 ? (Math.round(row.rate * 10) / 10) + '件/時' : '0件/時';
   const levelName = row.level === 'high' ? '高' : row.level === 'mid' ? '中' : row.level === 'low' ? '低' : '0件/時';
-  panel.innerHTML = '<article class="card stack"><h2>' + esc(row.name) + '</h2><p>平均単価 ' + (row.unit == null ? '—' : yen(Math.round(row.unit))) + '</p><p>自分のUber件数 ' + fmt(row.uberCount) + '件</p><p>需要 ' + levelName + ' · ' + rateText + ' · ' + trendLabel(row.trend) + '</p><p class="muted small">直近4週と、その前の4週を、自分の記録で比べています。</p><button type="button" class="btn block" data-action="place-store" data-store="' + esc(row.name) + '">地図をタップして位置を直す</button></article>';
+  panel.innerHTML = '<article class="card stack"><h2>' + esc(row.name) + '</h2><p>平均単価 ' + (row.unit == null ? '—' : yen(Math.round(row.unit))) + '</p><p>自分のUber件数 ' + fmt(row.uberCount) + '件</p><p>需要 ' + levelName + ' · ' + rateText + ' · ' + trendLabel(row.trend) + '</p><p class="muted small">直近4週と、その前の4週を、自分の記録で比べています。</p>' + (row.lat != null && row.lon != null ? '<p>' + gmapsLink(row.lat, row.lon) + '</p>' : '') + '<button type="button" class="btn block" data-action="place-store" data-store="' + esc(row.name) + '">地図をタップして位置を直す</button></article>';
   panel.scrollIntoView({ block: 'nearest' });
 }
 function saveQuest(form) {
@@ -4541,58 +4557,246 @@ function saveQuest(form) {
   toast('クエストを保存しました');
   render();
 }
-function loadLeaflet() {
-  if (window.L) return Promise.resolve(window.L);
-  if (!document.querySelector('link[data-leaflet]')) {
+const MAPLIBRE_VER = '5.24.2';
+const MAP_STYLE_URL = { light: 'https://tiles.openfreemap.org/styles/bright', dark: 'https://tiles.openfreemap.org/styles/fiord' };
+// ダークは OpenFreeMap の fiord を土台に、Uber風のダークネイビーへ塗り替える。
+const MAP_NAVY = {
+  background: '#16213a', water: '#0c1426', wood: '#172a33', park: '#183040', grass: '#183040', sand: '#2a3148', ice: '#1d2942',
+  residential: '#1a2540', landuse: '#1c2844', building: '#22304f', buildingOutline: '#2b3a5c',
+  roadMinor: '#3a4a6e', roadMajor: '#4c5f8a', roadMotorway: '#5a6f9e', roadCasing: '#121b30', path: '#33436a', rail: '#2a3756', aeroway: '#263453',
+  boundary: '#5b6c96', text: '#c9d4ea', textSoft: '#9fb0d0', halo: '#0f1830', waterText: '#6f86b8', ref: '#dbe4f5', refBg: '#2c3c60'
+};
+function loadMapLibre() {
+  if (window.maplibregl) return Promise.resolve(window.maplibregl);
+  if (loadMapLibre.pending) return loadMapLibre.pending;
+  if (!document.querySelector('link[data-maplibre]')) {
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-    css.setAttribute('data-leaflet', '1');
+    css.href = 'https://unpkg.com/maplibre-gl@' + MAPLIBRE_VER + '/dist/maplibre-gl.css';
+    css.setAttribute('data-maplibre', '1');
     document.head.appendChild(css);
   }
-  return new Promise((resolve, reject) => {
+  loadMapLibre.pending = new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-    s.onload = () => resolve(window.L);
-    s.onerror = () => reject(new Error('map'));
+    s.src = 'https://unpkg.com/maplibre-gl@' + MAPLIBRE_VER + '/dist/maplibre-gl.js';
+    s.onload = () => window.maplibregl ? resolve(window.maplibregl) : reject(new Error('map'));
+    s.onerror = () => { s.remove(); loadMapLibre.pending = null; reject(new Error('map')); };
     document.head.appendChild(s);
   });
+  return loadMapLibre.pending;
+}
+const mapStyleCache = {};
+function mapThemeKey() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+function navyStyle(style) {
+  const N = MAP_NAVY;
+  (style.layers || []).forEach((layer) => {
+    const id = layer.id || '';
+    const sl = layer['source-layer'] || '';
+    const p = layer.paint = layer.paint || {};
+    if (layer.type === 'background') { p['background-color'] = N.background; return; }
+    if (layer.type === 'fill') {
+      if (sl === 'water') p['fill-color'] = N.water;
+      else if (sl === 'building') { p['fill-color'] = N.building; if (p['fill-outline-color']) p['fill-outline-color'] = N.buildingOutline; }
+      else if (sl === 'park') p['fill-color'] = N.park;
+      else if (sl === 'aeroway') p['fill-color'] = N.aeroway;
+      else if (sl === 'landcover') p['fill-color'] = /wood/.test(id) ? N.wood : /sand/.test(id) ? N.sand : /ice/.test(id) ? N.ice : N.grass;
+      else if (sl === 'landuse') p['fill-color'] = /residential/.test(id) ? N.residential : N.landuse;
+      else if (sl === 'transportation') p['fill-color'] = N.roadMinor;
+      if (id === 'landcover_wetland') layer.layout = Object.assign({}, layer.layout, { visibility: 'none' });
+    } else if (layer.type === 'line') {
+      if (sl === 'waterway') p['line-color'] = N.water;
+      else if (sl === 'boundary') p['line-color'] = N.boundary;
+      else if (sl === 'park') p['line-color'] = N.park;
+      else if (sl === 'aeroway') p['line-color'] = N.aeroway;
+      else if (sl === 'transportation') {
+        if (/rail/.test(id)) p['line-color'] = N.rail;
+        else if (/casing/.test(id)) p['line-color'] = N.roadCasing;
+        else if (/path|pedestrian/.test(id)) p['line-color'] = N.path;
+        else if (/motorway/.test(id)) p['line-color'] = N.roadMotorway;
+        else if (/major|trunk|primary/.test(id)) p['line-color'] = N.roadMajor;
+        else p['line-color'] = N.roadMinor;
+      }
+    } else if (layer.type === 'symbol') {
+      if (/ref/.test(id)) { p['text-color'] = N.ref; if (p['icon-color']) p['icon-color'] = N.refBg; }
+      else if (sl === 'water_name' || sl === 'waterway') p['text-color'] = N.waterText;
+      else if (/suburb|village|other|state|country/.test(id)) p['text-color'] = N.textSoft;
+      else p['text-color'] = N.text;
+      p['text-halo-color'] = N.halo;
+    }
+  });
+  return style;
+}
+function loadMapStyle(theme) {
+  if (mapStyleCache[theme]) return Promise.resolve(mapStyleCache[theme]);
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+  return fetch(MAP_STYLE_URL[theme], ctrl ? { signal: ctrl.signal } : undefined).then((res) => {
+    if (!res.ok) throw new Error('style');
+    return res.json();
+  }).then((style) => {
+    if (!style || !Array.isArray(style.layers)) throw new Error('style');
+    const out = theme === 'dark' ? navyStyle(style) : style;
+    mapStyleCache[theme] = out;
+    return out;
+  }).catch(() => MAP_STYLE_URL[theme]).finally(() => { if (timer) clearTimeout(timer); });
 }
 let mapObj = null;
+let mapHolder = null;
+let mapMarkers = [];
+let mapLocMarker = null;
+let mapThemeApplied = '';
+let mapDrawnKey = '';
+let mapDrawSeq = 0;
+let mapStyleSeq = 0;
+let mapFitted = false;
+let mapLoadedOnce = false;
+function mapAlive() { return !!(mapObj && mapObj.getContainer() && mapObj.getContainer().isConnected); }
+function mapMessage(text, retry) {
+  const box = document.getElementById('map-box');
+  if (!box) return;
+  let msg = box.querySelector('.map-msg');
+  if (!text) { if (msg) msg.remove(); return; }
+  if (!msg) { msg = document.createElement('div'); msg.className = 'map-msg'; box.appendChild(msg); }
+  msg.innerHTML = '<p>' + esc(text) + '</p>' + (retry ? '<button type="button" class="btn small" data-action="map-retry">もう一度読み込む</button>' : '');
+}
+function detachMapHolder() {
+  if (mapHolder && mapHolder.parentNode) mapHolder.parentNode.removeChild(mapHolder);
+}
+function clearMapMarkers() {
+  mapMarkers.forEach((m) => { try { m.remove(); } catch (e) {} });
+  mapMarkers = [];
+}
+function gmapsLink(lat, lon, label) {
+  const q = Number(lat).toFixed(6) + ',' + Number(lon).toFixed(6);
+  return '<a class="btn small gmaps-link" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) + '" target="_blank" rel="noopener noreferrer">' + esc(label || 'Google Mapsで開く') + '</a>';
+}
 function bootMap() {
   const box = document.getElementById('map-box');
   if (!box) return;
-  if (!APP_FULL && (ui.mapLayer || 'stores') === 'stores') ui.mapLayer = 'shops';
-  loadLeaflet().then((L) => {
-    if (!document.getElementById('map-box')) return;
+  if (!APP_FULL && ui.mapLayer === 'stores') ui.mapLayer = 'shops';
+  loadMapLibre().then((ml) => {
+    const liveBox = document.getElementById('map-box');
+    if (!liveBox || ui.tab !== 'map') return;
+    if (!mapHolder) {
+      mapHolder = document.createElement('div');
+      mapHolder.className = 'map-holder';
+    }
+    if (mapHolder.parentNode !== liveBox) liveBox.insertBefore(mapHolder, liveBox.firstChild);
     if (mapObj) {
-      mapObj.off();
-      mapObj.stop();
-      mapObj.remove();
-      mapObj = null;
+      try { mapObj.resize(); } catch (e) {}
+      syncMapTheme(ml, false);
+      return;
     }
     const place = weatherPlace();
-    mapObj = L.map(box, { zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }).setView([place.lat, place.lon], 14, { animate: false });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapObj);
-    const layer = ui.mapLayer || (APP_FULL ? 'stores' : 'shops');
-    if (layer === 'stores') drawStores(L);
-    else if (layer === 'shops') drawShops(L);
-    else drawTracks(L);
-    mapObj.on('click', (ev) => {
-      if (!ui.placingStore) return;
-      const name = ui.placingStore;
-      state.shifts.forEach((s) => {
-        if ((s.storeName || '') === name) { s.storeLat = Math.round(ev.latlng.lat * 10000) / 10000; s.storeLon = Math.round(ev.latlng.lng * 10000) / 10000; }
+    const theme = mapThemeKey();
+    return loadMapStyle(theme).then((style) => {
+      if (mapObj || !mapHolder.isConnected) return;
+      try {
+        mapObj = new ml.Map({ container: mapHolder, style: style, center: [Number(place.lon), Number(place.lat)], zoom: 14, attributionControl: { compact: true }, fadeDuration: 0 });
+      } catch (e) {
+        mapObj = null;
+        mapMessage('この端末では地図を表示できませんでした。', false);
+        return;
+      }
+      window.__dkMap = mapObj;
+      mapThemeApplied = theme;
+      mapFitted = false;
+      mapLoadedOnce = false;
+      addLocateButton();
+      mapObj.on('styleimagemissing', () => {});
+      mapObj.on('load', () => { mapLoadedOnce = true; mapMessage(''); });
+      const collapseAttrib = () => { const at = mapHolder && mapHolder.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show'); if (at) { at.classList.remove('maplibregl-compact-show'); at.removeAttribute('open'); } };
+      mapObj.once('idle', collapseAttrib); setTimeout(collapseAttrib, 3000);
+      mapObj.on('error', (ev) => {
+        const err = ev && ev.error;
+        if (!mapLoadedOnce && err && /style/i.test(String(err.message || ''))) mapMessage('地図の見た目を読み込めませんでした。電波があるときに開き直してください。', true);
       });
-      ui.placingStore = '';
-      save();
-      toast(name + 'の位置を保存しました');
-      render();
+      mapObj.on('click', (ev) => {
+        if (!ui.placingStore || !ev.lngLat) return;
+        const name = ui.placingStore;
+        state.shifts.forEach((s) => {
+          if ((s.storeName || '') === name) { s.storeLat = Math.round(ev.lngLat.lat * 10000) / 10000; s.storeLon = Math.round(ev.lngLat.lng * 10000) / 10000; }
+        });
+        ui.placingStore = '';
+        save();
+        toast(name + 'の位置を保存しました');
+        render();
+      });
+      mapObj.on('moveend', () => {
+        if (!mapAlive()) return;
+        const summary = document.getElementById('area-summary');
+        if (summary && APP_FULL && (ui.mapLayer || 'stores') === 'stores' && (ui.mapArea || 'bounds') === 'bounds') summary.innerHTML = areaSummaryHtml();
+      });
+      setTimeout(() => {
+        if (mapObj && !mapLoadedOnce && !navigator.onLine) mapMessage('地図を読み込めませんでした。電波があるときに開き直してください。', true);
+      }, 15000);
+      drawMapLayer(ml, true);
     });
   }).catch(() => {
-    const panel = document.getElementById('map-panel');
-    if (panel) panel.textContent = '地図を読み込めませんでした。電波があるときに開き直してください。';
+    mapMessage('地図を読み込めませんでした。電波があるときに開き直してください。', true);
   });
+}
+function syncMapTheme(ml, force) {
+  if (!mapObj) return;
+  const theme = mapThemeKey();
+  if (!force && theme === mapThemeApplied) { drawMapLayer(ml, false); return; }
+  const seq = ++mapStyleSeq;
+  loadMapStyle(theme).then((style) => {
+    if (!mapObj || seq !== mapStyleSeq) return;
+    mapThemeApplied = theme;
+    mapObj.once('style.load', () => { if (mapObj && seq === mapStyleSeq) { mapDrawnKey = ''; drawMapLayer(ml, false); } });
+    try { mapObj.setStyle(style); } catch (e) {}
+  });
+}
+function drawMapLayer(ml, fresh) {
+  if (!mapObj) return;
+  const layer = ui.mapLayer || (APP_FULL ? 'stores' : 'shops');
+  const key = layer + '|' + (ui.mapPlatform || 'all') + '|' + (ui.mapTime || 'all') + '|' + (ui.mapArea || 'bounds') + '|' + state.shifts.length + '|' + ((state.settings.shopCache && state.settings.shopCache.at) || '');
+  mapDrawnKey = key;
+  clearMapMarkers();
+  if (layer === 'stores') drawStores(ml);
+  else if (layer === 'shops') drawShops(ml);
+  else drawTracks(ml);
+}
+function addLocateButton() {
+  if (!mapHolder || mapHolder.querySelector('.map-locate')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'map-locate';
+  btn.setAttribute('aria-label', '現在地へ移動');
+  btn.title = '現在地へ移動';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  btn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); locateMe(btn); });
+  mapHolder.appendChild(btn);
+}
+function locateMe(btn) {
+  if (!navigator.geolocation) { toast('この端末では現在地を使えません'); return; }
+  if (btn) btn.disabled = true;
+  try {
+    navigator.geolocation.getCurrentPosition((pos) => {
+      if (btn) btn.disabled = false;
+      if (!mapObj || !pos || !pos.coords) return;
+      const ll = [pos.coords.longitude, pos.coords.latitude];
+      try {
+        if (!mapLocMarker) {
+          const dot = document.createElement('div');
+          dot.className = 'map-me';
+          mapLocMarker = new maplibregl.Marker({ element: dot }).setLngLat(ll).addTo(mapObj);
+        } else {
+          mapLocMarker.setLngLat(ll);
+          if (!mapLocMarker.getElement().parentNode) mapLocMarker.addTo(mapObj);
+        }
+        mapObj.easeTo({ center: ll, zoom: Math.max(mapObj.getZoom(), 15), duration: 500 });
+      } catch (e) {}
+    }, (err) => {
+      if (btn) btn.disabled = false;
+      const code = err && err.code;
+      toast(code === 1 ? '位置情報が許可されていません。端末の設定で位置情報を許可してください' : code === 3 ? '現在地の取得に時間がかかっています。もう一度お試しください' : '現在地を取得できませんでした');
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    toast('現在地を取得できませんでした');
+  }
 }
 function yenColor(value) {
   if (value == null) return '#8a8175';
@@ -4600,26 +4804,23 @@ function yenColor(value) {
   if (value >= 1200) return '#c2410c';
   return '#9f1d1d';
 }
-function drawStores(L) {
+function drawStores(ml) {
+  setTrackData(null);
   const rows = paintMapStats();
-  mapObj.on('moveend', () => {
-    if (!mapObj || !mapObj.getContainer() || !mapObj.getContainer().isConnected) return;
-    const summary = document.getElementById('area-summary');
-    if (summary && (ui.mapLayer || 'stores') === 'stores' && (ui.mapArea || 'bounds') === 'bounds') summary.innerHTML = areaSummaryHtml();
-  });
   rows.forEach((row) => {
     if (row.lat == null) return;
     const color = DEMAND_COLOR[row.level] || DEMAND_COLOR.zero;
     const unit = row.unit == null ? '—' : yen(Math.round(row.unit));
-    const icon = L.divIcon({
-      className: 'store-pin-wrap',
-      html: '<div class="store-pin" style="border-color:' + color + '"><b>' + esc(unit) + '</b><span>Uber ' + fmt(row.uberCount) + '件</span><span>' + trendLabel(row.trend) + '</span></div>',
-      iconSize: [108, 58],
-      iconAnchor: [54, 58]
-    });
-    const marker = L.marker([row.lat, row.lon], { icon: icon, keyboard: true, title: row.name });
-    marker.on('click', () => showStoreDetail(row));
-    marker.addTo(mapObj);
+    const el = document.createElement('div');
+    el.className = 'store-pin-wrap';
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-label', row.name);
+    el.innerHTML = '<div class="store-pin" style="border-color:' + color + '"><b>' + esc(unit) + '</b><span>Uber ' + fmt(row.uberCount) + '件</span><span>' + trendLabel(row.trend) + '</span></div>';
+    const open = (ev) => { ev.stopPropagation(); showStoreDetail(row); };
+    el.addEventListener('click', open);
+    el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(ev); } });
+    mapMarkers.push(new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat([row.lon, row.lat]).addTo(mapObj));
   });
   const missing = rows.filter((row) => row.lat == null);
   const panel = document.getElementById('map-panel');
@@ -4628,10 +4829,16 @@ function drawStores(L) {
     panel.innerHTML = '<div id="store-focus"></div>' + (list || '<p class="muted small">この条件の店はまだありません。配達の店名と位置を残すと、ここに出ます。</p>') + (missing.length ? missing.map((row) => '<button type="button" class="btn block" data-action="place-store" data-store="' + esc(row.name) + '">' + esc(row.name) + 'の位置を付ける</button>').join('') : '');
   }
   const located = rows.filter((row) => row.lat != null);
-  mapObj.invalidateSize();
-  if (located.length && mapObj) mapObj.fitBounds(L.latLngBounds(located.map((row) => [row.lat, row.lon])).pad(0.4), { maxZoom: 15, animate: false });
+  try { mapObj.resize(); } catch (e) {}
+  if (located.length && mapObj && !mapFitted) {
+    const b = new ml.LngLatBounds();
+    located.forEach((row) => b.extend([row.lon, row.lat]));
+    mapObj.fitBounds(b, { padding: 60, maxZoom: 15, animate: false });
+    mapFitted = true;
+  }
 }
-function drawShops(L) {
+function drawShops(ml) {
+  setTrackData(null);
   const cache = state.settings.shopCache;
   const panel = document.getElementById('map-panel');
   if (!cache || !cache.places) {
@@ -4639,25 +4846,51 @@ function drawShops(L) {
     return;
   }
   cache.places.forEach((shop) => {
-    const marker = L.circleMarker([shop.lat, shop.lon], { radius: 8, color: '#1b2a4a', fillColor: '#7eb6ff', fillOpacity: 0.9 });
-    marker.bindPopup('<strong>' + esc(shop.name) + '</strong><br>' + esc(shop.dist) + '<br>' + esc(shop.hours || '') + '<br>' + esc(shop.phone || ''));
-    marker.addTo(mapObj);
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'shop-pin';
+    el.setAttribute('aria-label', shop.name || 'バイク店');
+    const html = '<strong>' + esc(shop.name) + '</strong><br>' + esc(shop.dist) + (shop.hours ? '<br>' + esc(shop.hours) : '') + (shop.phone ? '<br>' + esc(shop.phone) : '') + '<div class="map-pop-links">' + gmapsLink(shop.lat, shop.lon) + '</div>';
+    const popup = new ml.Popup({ offset: 12, closeButton: true, maxWidth: '260px' }).setHTML(html);
+    mapMarkers.push(new ml.Marker({ element: el }).setLngLat([shop.lon, shop.lat]).setPopup(popup).addTo(mapObj));
   });
   if (panel) panel.innerHTML = '<button type="button" class="btn block" data-action="load-shops">もう一度探す</button>' + cache.places.map((shop) => '<article class="day-card"><strong>' + esc(shop.name) + '</strong><p>' + esc(shop.dist) + (shop.hours ? ' · ' + esc(shop.hours) : '') + (shop.phone ? ' · ' + esc(shop.phone) : '') + '</p><p><a href="https://www.google.com/maps/dir/?api=1&destination=' + shop.lat + ',' + shop.lon + '">Googleマップ</a> · <a href="https://maps.apple.com/?daddr=' + shop.lat + ',' + shop.lon + '">Appleマップ</a></p></article>').join('') + '<p class="muted small">店の情報は OpenStreetMap の Overpass です。取得 ' + esc(new Date(cache.at).toLocaleString('ja-JP')) + '</p>';
 }
-function drawTracks(L) {
+let mapTrackFeatures = [];
+function setTrackData(features) {
+  if (features) mapTrackFeatures = features;
+  if (!mapObj) return;
+  if (!mapObj.getStyle() || !mapObj.isStyleLoaded()) {
+    if (!setTrackData.waiting) {
+      setTrackData.waiting = true;
+      mapObj.once('idle', () => { setTrackData.waiting = false; try { setTrackData(null); } catch (e) {} });
+    }
+    return;
+  }
+  const data = { type: 'FeatureCollection', features: mapTrackFeatures };
+  const src = mapObj.getSource('dk-tracks');
+  if (src) { src.setData(data); return; }
+  if (!mapTrackFeatures.length) return;
+  mapObj.addSource('dk-tracks', { type: 'geojson', data: data });
+  mapObj.addLayer({ id: 'dk-tracks-line', type: 'line', source: 'dk-tracks', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ff8a3d', 'line-width': 4, 'line-opacity': 0.9 } });
+}
+function drawTracks(ml) {
+  const seq = ++mapDrawSeq;
   trackAll().then((rows) => {
-    if (!mapObj) return;
+    if (!mapObj || seq !== mapDrawSeq || (ui.mapLayer || '') !== 'tracks') return;
     let meters = 0;
+    const features = [];
     rows.forEach((row) => {
-      const latlngs = (row.points || []).map((p) => [p.lat, p.lon]);
-      if (latlngs.length > 1) L.polyline(latlngs, { color: '#c2410c', weight: 4 }).addTo(mapObj);
+      const coords = (row.points || []).filter((p) => p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon))).map((p) => [Number(p.lon), Number(p.lat)]);
+      if (coords.length > 1) features.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } });
       for (let i = 1; i < (row.points || []).length; i += 1) meters += haversine(row.points[i - 1], row.points[i]);
     });
+    mapTrackFeatures = features;
+    try { setTrackData(features); } catch (e) {}
     const panel = document.getElementById('map-panel');
     const home = state.settings.homeArea || {};
-    if (panel) panel.innerHTML = '<p>記録した軌跡 ' + rows.length + '本 · 合計 ' + (Math.round(meters / 100) / 10) + ' km</p><p class="muted small">iPhoneのホーム画面アプリは、この画面を開いている間だけ位置を記録します。背面に回すと止まります。軌跡はこの端末だけに残します。</p><label class="field">家の周辺を記録しない半径（m）<input id="home-radius" inputmode="numeric" value="' + esc(home.radiusM || 200) + '"></label><button type="button" class="btn block" data-action="set-home">いまの場所を家にする</button>' + rows.map((row) => '<div class="split"><span>' + esc(row.date || '') + ' · ' + ((row.points || []).length) + '点</span><button type="button" class="btn small danger" data-action="delete-track" data-id="' + esc(row.id) + '">削除</button></div>').join('');
-  });
+    if (panel) panel.innerHTML = '<p>記録した軌跡 ' + rows.length + '本 · 合計 ' + (Math.round(meters / 100) / 10) + ' km</p><p class="muted small">iPhoneのホーム画面アプリは、この画面を開いている間だけ位置を記録します。背面に回すと止まります。軌跡はこの端末だけに残します。</p><label class="field">家の周辺を記録しない半径（m）<input id="home-radius" inputmode="numeric" value="' + esc(home.radiusM || 200) + '"></label><button type="button" class="btn block" data-action="set-home">いまの場所を家にする</button>' + rows.map((row) => '<div class="split"><span>' + esc(row.date || '') + ' · ' + ((row.points || []).length) + '点</span><button type="button" class="btn small" data-action="delete-track" data-id="' + esc(row.id) + '">削除</button></div>').join('');
+  }).catch(() => {});
 }
 function mapView() {
   if (!APP_FULL && (ui.mapLayer || 'stores') === 'stores') ui.mapLayer = 'shops';
@@ -4666,7 +4899,7 @@ function mapView() {
   const seg = layers.map(([id, label]) => '<button type="button" data-action="map-layer" data-layer="' + id + '" aria-pressed="' + (layer === id ? 'true' : 'false') + '">' + label + '</button>').join('');
   const filters = layer === 'stores' ? mapFilterHtml() : '';
   const centerNote = (!APP_FULL && !hasSavedWeatherPlace()) ? '<p class="muted small">地図の中心は、仮の東京です。</p>' : '';
-  return '<section class="stack" id="map-screen"><h2>地図</h2>' + centerNote + '<div class="seg">' + seg + '</div>' + filters + '<div id="map-box"></div><p class="muted small">地図 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>。開いたときだけ読み、タイルはおよそ160枚まで端末に残します。</p><div id="map-panel" class="stack"></div></section>';
+  return '<section class="stack" id="map-screen"><h2>地図</h2>' + centerNote + '<div class="seg">' + seg + '</div>' + filters + '<div id="map-box"></div><p class="muted small">地図 <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors。開いたときだけ読み込みます。</p><div id="map-panel" class="stack"></div></section>';
 }
 async function loadShops() {
   const place = weatherPlace();
@@ -4709,6 +4942,7 @@ function render(opts) {
   const top = opts && opts.top;
   const y = top ? 0 : window.scrollY;
   applyTheme();
+  detachMapHolder();
   document.getElementById('app').innerHTML = header() + '<main>' + view() + '</main>' + nav();
   window.scrollTo(0, y);
   const sw = document.getElementById('sw-status');
@@ -5403,11 +5637,12 @@ async function onClick(e) {
     const row = storeRows().find((item) => item.key === btn.dataset.store);
     if (row) {
       showStoreDetail(row);
-      if (row.lat != null && mapObj) mapObj.panTo([row.lat, row.lon]);
+      if (row.lat != null && mapAlive()) mapObj.panTo([row.lon, row.lat]);
     }
     return;
   }
   if (action === 'place-store') { ui.placingStore = btn.dataset.store || ''; toast('地図をタップして店の位置を保存します'); return; }
+  if (action === 'map-retry') { mapMessage(''); if (mapObj && !mapLoadedOnce) { try { mapObj.remove(); } catch (e) {} mapObj = null; if (mapHolder) mapHolder.innerHTML = ''; } bootMap(); return; }
   if (action === 'load-shops') { loadShops().catch(() => toast('バイク店を取れませんでした')); return; }
   if (action === 'delete-track') { trackDrop(btn.dataset.id).then(() => render()); return; }
   if (action === 'set-home') {
