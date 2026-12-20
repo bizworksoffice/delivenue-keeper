@@ -146,6 +146,10 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* EDE-56: stop iOS Safari horizontal pan/shift of the whole page */
+html, body { width: 100%; max-width: 100%; overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; }
+#app { width: 100%; overflow-x: hidden; overflow-x: clip; }
+.chips, .ann-cats, .hour-rain { max-width: 100%; touch-action: pan-x pan-y; }
 body {
   background: var(--bg-2);
   color: var(--text);

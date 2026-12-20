@@ -1,5 +1,5 @@
 /* 開発者版（/dev/）用。レシート・売上画面・オファー画面の読み取りで使う ocr-proxy だけを CDN から取り次ぐ。ほかの通信はそのまま通す。 */
-const CACHE = 'avenis-techou-dev-ocr-v2';
+const CACHE = 'avenis-techou-dev-ocr-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
