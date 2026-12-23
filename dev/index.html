@@ -1235,8 +1235,8 @@ const TUTORIAL_STEPS = [
   },
   {
     chars: ['wanko', 'robo'],
-    title: '確定申告＆4つのプラン区分',
-    body: '☰メニューの「確定申告関連」で事業割合・家事按分％を設定できる。プランは 無料公開版(demo) / 無料会員登録版(member) / 有料登録版(premium) / 開発者専用版(developer) の4区分だ！'
+    title: '確定申告＆3つのプラン区分',
+    body: '☰メニューの「確定申告関連」で事業割合・家事按分％を設定できる。プランは 無料公開版(demo) / 無料会員登録版(member) / 有料登録版(premium) の3区分だ！'
   }
 ];
 
@@ -1306,11 +1306,10 @@ function mascotReply(charId, q) {
   }
   if (/プラン|無料|有料|開発者|区分/.test(text)) {
     return '現在のプランは「' + currentEditionLabel() + '」だ。\n'
-      + '4区分：\n'
+      + 'プラン区分：\n'
       + '1. 無料公開版(demo)\n'
       + '2. 無料会員登録版(member)\n'
-      + '3. 有料登録版(premium)\n'
-      + '4. 開発者専用版(developer)';
+      + '3. 有料登録版(premium)';
   }
   if (/地図|マップ/.test(text)) {
     return isWanko ? '地図は左上の☰メニューの下の方にある「地図を開く」からすぐ見られるぜ！' : '左上☰メニューの「地図」からMapLibre地図画面を開ける。';
@@ -1399,8 +1398,7 @@ function openAccountPlanModal() {
   const tiers = [
     ['demo', EDITION_LABELS.demo, '基本記録（端末保存）'],
     ['member', EDITION_LABELS.member, 'メール登録・レシート5枚まで'],
-    ['premium', EDITION_LABELS.premium, 'クラウド同期・故障コード・車種登録・店舗単価'],
-    ['developer', EDITION_LABELS.developer, '全機能＋開発者検証ツール']
+    ['premium', EDITION_LABELS.premium, 'クラウド同期・故障コード・車種登録・店舗単価']
   ].map(([k, name, feat]) => '<div class="plan-tier-row' + (cur === k ? ' active' : '') + '"><div><strong>' + esc(name) + '</strong><p class="muted small">' + esc(feat) + '</p></div>' + (cur === k ? '<span class="badge">現在</span>' : '') + '</div>').join('');
   openModal('<div class="sheet stack" id="account-plan-modal">'
     + '<div class="split"><h2>アカウント・契約プラン</h2><button type="button" class="btn small" data-action="close-modal">閉じる</button></div>'
@@ -2261,6 +2259,13 @@ const ANN_REMOTE_KEY = 'sb_publishable_645I7oMn2v8kv61aZxtJHQ_TkHba5pg';
 const ANN_CATEGORIES = ['利用規約', '仕様', '設定', '機能', 'アップデート', '改善', 'その他'];
 const ANN_OLD_CATEGORY = { '仕様追加': '機能', '仕様変更': '仕様', '修正': '改善', '日程': 'その他', 'セキュリティ': 'その他', 'メンテナンス': 'その他' };
 function annTier() { return APP_FULL ? 'free' : 'public'; }
+function announcementMatchesTier(item) {
+  const tiers = Array.isArray(item.target_tiers) ? item.target_tiers.map(String) : null;
+  if (!tiers || !tiers.length) return true;
+  // /dev/ は利用者向けプランではない。3つの利用者向けの版あてのお知らせと、以前の dev あてのお知らせを出す。
+  if (APP_DEV) return tiers.some((tier) => tier === 'public' || tier === 'free' || tier === 'paid' || tier === 'dev');
+  return tiers.indexOf(annTier()) >= 0;
+}
 (function migrateAnnRead() {
   // 既読は新しいキーに置く。avenis-techou-v1 には触らない。
   try {
@@ -2291,11 +2296,9 @@ function annDateFromRow(item) {
 }
 function normalizeAnnouncements(data) {
   const list = Array.isArray(data) ? data : [];
-  const tier = annTier();
   return list.filter((item) => {
     if (!item || item.published === false) return false;
-    const tiers = Array.isArray(item.target_tiers) ? item.target_tiers.map(String) : null;
-    return !tiers || !tiers.length || tiers.indexOf(tier) >= 0;
+    return announcementMatchesTier(item);
   }).map((item) => {
     const cat = String(item.category || '');
     return {
@@ -7106,7 +7109,14 @@ function hideDevGate() {
   if (form) form.hidden = false;
 }
 const devAnn = { rows: null, loading: false, error: '', message: '', cat: 'すべて' };
-const DEV_TIERS = [['public', '無料公開版(demo)'], ['free', '無料会員登録版(member)'], ['paid', '有料登録版(premium)'], ['dev', '開発者専用版(developer)']];
+const DEV_TIERS = [['public', '無料公開版(demo)'], ['free', '無料会員登録版(member)'], ['paid', '有料登録版(premium)']];
+function devTierLabel(id) {
+  const hit = DEV_TIERS.find((x) => x[0] === id);
+  if (hit) return hit[1];
+  // 以前の保存分だけ。表示する版の選択肢には出さない。
+  if (id === 'dev') return '開発者専用版(developer)';
+  return id;
+}
 async function loadDevAnn() {
   if (!APP_DEV || !isAdmin() || devAnn.loading) return;
   devAnn.loading = true;
@@ -7129,7 +7139,7 @@ function devAnnHtml() {
   const chips = '<div class="chips ann-cats">' + ['すべて'].concat(ANN_CATEGORIES).map((c) => '<button type="button" class="chip" data-action="dev-ann-cat" data-cat="' + esc(c) + '" aria-pressed="' + (c === cat ? 'true' : 'false') + '">' + esc(c) + '</button>').join('') + '</div>';
   const rows = (devAnn.rows || []).filter((r) => cat === 'すべて' || r.category === cat);
   const list = devAnn.rows === null ? '<p class="muted small">読み込み中…</p>' : (rows.length ? rows.map((r) => {
-    const tiers = (Array.isArray(r.target_tiers) ? r.target_tiers : []).map((t) => (DEV_TIERS.find((x) => x[0] === t) || [t, t])[1]).join('・') || '全員';
+    const tiers = (Array.isArray(r.target_tiers) ? r.target_tiers : []).map(devTierLabel).join('・') || '全員';
     const when = r.published && r.published_at ? '公開 ' + esc(annDateLabel(annDateFromRow({ published_at: r.published_at }))) : '下書き';
     const del = r.published ? '' : '<button type="button" class="btn danger small" data-action="dev-ann-delete" data-id="' + esc(r.id) + '">下書きを削除</button>';
     return '<article class="day-card dev-ann-row"><label class="dev-ann-check"><input type="checkbox" data-dev-ann-pub="' + esc(r.id) + '"' + (r.published ? ' checked' : '') + '><span>☑️ 利用者に知らせる</span></label><div class="dev-ann-meta">' + annChip(r.category) + '<span class="muted small">' + when + ' · ' + esc(tiers) + (r.important ? ' · 重要' : '') + '</span></div><strong>' + esc(r.title) + '</strong><p class="dev-ann-body muted small">' + esc(r.body) + '</p>' + del + '</article>';
