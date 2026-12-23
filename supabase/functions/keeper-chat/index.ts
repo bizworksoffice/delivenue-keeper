@@ -1,14 +1,28 @@
 // 問い合わせチャット。秘密鍵は Supabase の環境変数 AI_API_KEY と AI_API_URL だけに置く。
-// ブラウザには鍵を渡さない。鍵が無いときは 503 を返す。
+// ログイン済みユーザーだけが呼べる。anon キーや未認証の呼び出しでは、有料APIを呼ばない。
+
+function jwtPayload(token) {
+  try {
+    const part = token.split('.')[1] || '';
+    const padded = part.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((part.length + 3) % 4);
+    return JSON.parse(atob(padded));
+  } catch (_e) {
+    return null;
+  }
+}
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type' } });
+  const cors = { 'content-type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type' };
+  if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+  if (req.method !== 'POST') return new Response('method', { status: 405, headers: cors });
+  const auth = req.headers.get('Authorization') || '';
+  const token = auth.replace(/^Bearer\s+/i, '');
+  const payload = jwtPayload(token);
+  if (!payload || payload.role !== 'authenticated' || !payload.sub) {
+    return new Response(JSON.stringify({ error: 'login required' }), { status: 401, headers: cors });
   }
-  if (req.method !== 'POST') return new Response('method', { status: 405 });
   const key = Deno.env.get('AI_API_KEY') || '';
   const url = Deno.env.get('AI_API_URL') || '';
-  const cors = { 'content-type': 'application/json', 'Access-Control-Allow-Origin': '*' };
   if (!key || !url) return new Response(JSON.stringify({ error: 'not configured' }), { status: 503, headers: cors });
   let question = '';
   try {
