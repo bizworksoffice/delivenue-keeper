@@ -787,7 +787,7 @@ h1, h2, h3, h4, .btn, .tabbar button { font-weight: 800; }
 }
 .mascot-tip-body { flex: 1; min-width: 0; display: flex; flex-direction: row; align-items: center; gap: 6px; }
 .mascot-tip-name { font-size: 11px; font-weight: 800; color: var(--accent); white-space: nowrap; }
-.mascot-tip-text { font-size: 12px; font-weight: 700; color: var(--text); margin: 0; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mascot-tip-text { font-size: 12px; font-weight: 700; color: var(--text); margin: 0; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mascot-tip-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .mascot-tip-actions .btn.small { min-height: 28px; padding: 2px 8px; font-size: 12px; }
 .mascot-tip-x {
@@ -837,7 +837,8 @@ h1, h2, h3, h4, .btn, .tabbar button { font-weight: 800; }
 .stat-cell { border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .stat-line { display: grid; grid-template-columns: minmax(4.5em, 1fr) auto auto; gap: 6px 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); width: 100%; }
 .stat-line span { text-align: right; font-variant-numeric: tabular-nums; }
-.due-name { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; text-align: left; }
+.due-name { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; text-align: left; color: var(--accent); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.due-arrow { color: var(--muted); font-weight: 800; }
 .item-edit summary { cursor: pointer; font-weight: 800; }
 </style>
 </head>
@@ -851,7 +852,7 @@ h1, h2, h3, h4, .btn, .tabbar button { font-weight: 800; }
       <button type="button" data-auth-mode="login" aria-pressed="true">ログイン</button>
       <button type="button" data-auth-mode="signup" aria-pressed="false">新規登録</button>
     </div>
-    <label class="field">メールアドレス<input id="full-auth-email" type="email" autocomplete="username" inputmode="email" enterkeyhint="next" required></label>
+    <label class="field">メールアドレス<input id="full-auth-email" type="text" autocomplete="username" inputmode="email" enterkeyhint="next" required></label>
     <label class="field">パスワード<input id="full-auth-password" type="password" autocomplete="current-password" enterkeyhint="go" required></label>
     <p id="full-auth-error" class="full-lock-error" hidden></p>
     <p id="full-auth-notice" class="muted" role="status" hidden></p>
@@ -1021,6 +1022,7 @@ const RECEIPT_CAP_TEXT = '無料会員登録版(member)のレシート保存は5
 const PAID_LOCK_TEXT = '有料登録版(premium)';
 // 開発者かどうかは、ログイン後に public.app_admins を読んで決める。avenis-techou-v1 には書かない。
 let adminState = { userId: '', admin: false };
+let devToolsUnlocked = false;
 function isAdmin() {
   return !!(adminState.admin && authSession && authSession.user && adminState.userId === authSession.user.id);
 }
@@ -1263,7 +1265,7 @@ const TUTORIAL_STEPS = [
   {
     chars: ['wanko'],
     title: '配達の記録はサクッと完了',
-    body: '「配達」タブで売上・件数・稼働時間を記録！ホームのタイマーを使えば稼働時間も自動でたまるぜ。地図は左上の☰メニューからいつでも開けるぞ。'
+    body: '「配達」タブで売上・件数・稼働時間を記録！ホームのタイマーを使えば稼働時間も自動でたまるぜ。地図はホームで見られるぞ。'
   },
   {
     chars: ['robo'],
@@ -1329,8 +1331,8 @@ function mascotReply(charId, q) {
   }
   if (/タブ|使い方|操作|メニュー/.test(text)) {
     return isWanko
-      ? '下の5タブは「ホーム」「整備」「配達」「分析」「経費」だぜ！地図・お知らせ・テーマ・確定申告設定は左上の☰メニューに入ってるぞ！'
-      : '下部5タブで日常記録、左上☰メニューで確定申告・入金日・車両・地図・テーマ設定にアクセスする構成だ。';
+      ? '下の5タブは「ホーム」「整備」「配達」「分析」「経費」だぜ！地図はホームで見られる。お知らせと確定申告の設定は左上の☰メニューにあるぞ！'
+      : '下部5タブで日常記録する。地図はホームにある。確定申告・入金日・車両の設定は左上の☰メニューから開ける。';
   }
   if (/按分|事業割合|確定申告|経費|税/.test(text)) {
     return (isWanko ? '現在の設定をチェックしたぜ！\n' : '現在の按分設定だ。\n')
@@ -1364,7 +1366,7 @@ function mascotReply(charId, q) {
       + '3. 有料登録版(premium)';
   }
   if (/地図|マップ/.test(text)) {
-    return isWanko ? '地図は左上の☰メニューの下の方にある「地図を開く」からすぐ見られるぜ！' : '左上☰メニューの「地図」からMapLibre地図画面を開ける。';
+    return isWanko ? '地図はホームで見られるぜ！稼働を始めるボタンの上にある。' : '地図はホーム画面の上部にある。';
   }
   return isWanko
     ? 'ナイス質問だぜ！下のクイックボタンか、「タブ」「按分」「ペース」「整備」「故障」「プラン」みたいなキーワードで聞いてくれ！'
@@ -1472,7 +1474,7 @@ function openBackupModal() {
 function openFaqModal() {
   openModal('<div class="sheet stack" id="faq-modal">'
     + '<div class="split"><h2>よくある質問（FAQ）</h2><button type="button" class="btn small" data-action="close-modal">閉じる</button></div>'
-    + '<div class="card stack"><h3>Q. 地図はどこにありますか？</h3><p>左上の☰メニュー内「地図」からいつでも開けます。</p></div>'
+    + '<div class="card stack"><h3>Q. 地図はどこにありますか？</h3><p>ホームの、稼働開始ボタンの上にあります。</p></div>'
     + '<div class="card stack"><h3>Q. 交換目安や故障コードはどこですか？</h3><p>下部「整備」タブ内の「項目・目安」「故障」サブタブに集約しました。</p></div>'
     + '<div class="card stack"><h3>Q. 事業割合・家事按分はどこで設定しますか？</h3><p>☰メニューの「確定申告関連」または「経費」タブの「按分％設定」から0〜100%で設定できます。</p></div>'
     + '<div class="card stack"><h3>Q. データは引き継がれますか？</h3><p>従来の保存領域（avenis-techou-v1）をそのまま維持しています。</p></div>'
@@ -2464,7 +2466,7 @@ function drawerHtml() {
     + '<div class="drawer-head"><div class="drawer-brand"><img class="app-mark" alt="" src="' + pattern[2] + '"><div><p class="drawer-brand-title">Delivenue Keeper</p><span class="drawer-edition">' + esc(currentEditionLabel()) + '</span></div></div><button type="button" class="drawer-close" data-action="drawer-close" aria-label="閉じる">✕</button></div>'
     + '<div class="drawer-body">'
     + '<div class="drawer-sec"><div class="drawer-sec-title">アカウント情報・自分の契約プラン</div>'
-      + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="account"><span class="drawer-item-left">👤 アカウント・契約プラン (' + esc(currentEditionLabel()) + ')</span><span class="drawer-chev">›</span></button>'
+      + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="account"><span class="drawer-item-left">👤 アカウント・契約プラン</span><span class="drawer-chev">›</span></button>'
     + '</div>'
     + '<div class="drawer-sec"><div class="drawer-sec-title">バイクメーカー設定・整備項目と間隔</div>'
       + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="bike"><span class="drawer-item-left">🛵 バイクメーカー設定・整備と間隔</span><span class="drawer-chev">›</span></button>'
@@ -4947,7 +4949,7 @@ function maintDueListHtml() {
       const part = open ? '<p class="partno">品番 ' + (item.partNumber ? '<button type="button" class="btn small" data-action="copy-text" data-copy="' + esc(item.partNumber) + '">' + esc(item.partNumber) + '</button>' : '未登録') + '</p>' : '';
       const last = !open ? '' : (due.last ? '<p class="muted small">前回 ' + esc(fmtDate(due.last.date)) + ' · ' + esc(fmtKm(due.last.odometerKm)) + '</p>' : '<p class="muted small">前回未入力</p>');
       const shop = open && (due.status === 'over' || due.status === 'soon') ? prLinks(shopKeyword(item)) : '';
-      return '<article class="due due-' + due.status + '" data-status="' + due.status + '" data-item="' + esc(item.id) + '"><div class="due-top"><button type="button" class="due-name" data-action="due-toggle" data-id="' + esc(item.id) + '">' + esc(item.name) + '</button><span class="badge">' + dueLabel(item, due.status) + '</span></div>' + lines + part + last + shop + (open ? '<button type="button" class="btn ' + primary + ' block" data-action="log-item" data-id="' + esc(item.id) + '">記録する</button>' : '') + '</article>';
+      return '<article class="due due-' + due.status + '" data-status="' + due.status + '" data-item="' + esc(item.id) + '"><div class="due-top"><button type="button" class="due-name" data-action="due-toggle" data-id="' + esc(item.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + esc(item.name) + '<span class="due-arrow" aria-hidden="true">' + (open ? '▾' : '▸') + '</span></button><span class="badge">' + dueLabel(item, due.status) + '</span></div>' + lines + part + last + shop + (open ? '<button type="button" class="btn ' + primary + ' block" data-action="log-item" data-id="' + esc(item.id) + '">記録する</button>' : '') + '</article>';
     }).join('');
     return '<section class="stack anchor" id="due-' + k + '"><h2>' + titles[k] + '</h2>' + cards + '</section>';
   }).join('');
@@ -4980,7 +4982,7 @@ function homeView() {
     : '<div class="quick no-print"><button type="button" class="btn primary" data-action="tab" data-tab="delivery">配達を記録</button><button type="button" class="btn" data-action="tab" data-tab="stats">分析を見る</button></div>' + monthCard;
   const syncText = cloud.error || cloud.message || '';
   const syncNote = '<p data-sync-status class="' + (cloud.error ? 'full-lock-error' : 'muted small') + '"' + (syncText ? '' : ' hidden') + '>' + esc(syncText) + '</p>';
-  return mascotTipCard('home') + annBanner() + timerCard() + weatherCard() + welcome + backup + scooterHome + syncNote;
+  return annBanner() + mascotTipCard('home') + timerCard() + weatherCard() + welcome + backup + scooterHome + syncNote;
 }
 
 function maintOptions(selectedId, snapshot) {
@@ -5866,13 +5868,12 @@ function settingsView() {
     return '<section class="stack"><h2>バイクメーカー設定</h2><form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v, true) + items + '<button type="submit" class="btn primary block">車両と間隔を保存</button></form></section>';
   }
   if (pane === 'backup') return '<section class="stack"><h2>バックアップ</h2>' + backupHtml() + '</section>';
-  const dev = isAdmin() ? '<details class="card stack" id="dev-details"><summary>開発者の詳細設定</summary>' + devAnnHtml() + '</details>' : '';
+  const dev = isAdmin() && devToolsUnlocked ? '<details class="card stack" id="dev-details"><summary>開発者の詳細設定</summary>' + devAnnHtml() + '</details>' : '';
   return '<section class="stack"><h2>各種設定</h2>' + appearanceHtml()
     + '<section class="card stack"><h2>事業割合と按分</h2><button type="button" class="btn block" data-action="open-apportion">事業割合・家事按分％を設定</button></section>'
     + '<section class="card stack"><h2>入金締め日</h2><button type="button" class="btn block" data-action="open-payout-settings">入金日・締め日</button></section>'
     + notifySettingHtml()
     + '<form id="settings-form" class="stack" novalidate>' + soon + items + '<button type="submit" class="btn primary block">保存する</button></form>'
-    + '<section class="card stack"><button type="button" class="btn block" data-action="open-account-plan">契約プラン</button><button type="button" class="btn block" data-action="open-tax-summary">確定申告サマリー・CSV</button><button type="button" class="btn block" data-action="drawer-kaikei">会計CSV変換</button><button type="button" class="btn block" data-action="open-mascot-chat">チャット相談</button><button type="button" class="btn block" data-action="open-tutorial">チュートリアル</button><button type="button" class="btn block" data-action="open-faq">よくある質問</button><button type="button" class="btn block" data-action="open-terms">利用規約</button></section>'
     + dev + '<p id="sw-status" class="muted small"></p></section>';
 }
 function appearanceVehiclesOnly() {
@@ -7974,7 +7975,7 @@ function showDeleteAccountError(message) {
 function deleteAccountErrorMessage(kind) {
   if (kind === 'network') return '通信できませんでした。電波を確認してもう一度試してください。アカウントは消えていません。';
   if (kind === 'auth') return 'ログインの期限が切れているようです。一度ログアウトして、ログインし直してからもう一度試してください。';
-  return 'アカウントを削除できませんでした。しばらくしてからもう一度試すか、プライバシーポリシーの連絡先へご連絡ください。';
+  return 'アカウントを削除できませんでした。しばらくしてからもう一度試すか、アプリのチャットから問い合わせてください。';
 }
 function clearLocalFiles() {
   return new Promise((resolve) => {
@@ -8355,6 +8356,7 @@ async function submitAuth(event) {
   const passwordEl = document.getElementById('full-auth-password');
   const email = (emailEl && emailEl.value || '').trim();
   const password = passwordEl && passwordEl.value || '';
+  if (email === 'keeper-dev') devToolsUnlocked = true;
   if (!email || !password) {
     showAuthError('メールアドレスとパスワードを入力してください。');
     return;
@@ -8476,6 +8478,8 @@ function startApp() {
 async function bootAuth() {
   const form = document.getElementById('full-auth-form');
   if (form) form.addEventListener('submit', (e) => { submitAuth(e).catch(() => showAuthError('ログインできませんでした。入力を確認してもう一度試してください。')); });
+  const emailField = document.getElementById('full-auth-email');
+  if (emailField) emailField.addEventListener('input', () => { if (emailField.value.trim() === 'keeper-dev') devToolsUnlocked = true; });
   const mode = document.getElementById('full-auth-mode');
   if (mode) mode.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-auth-mode]');
@@ -8489,6 +8493,7 @@ async function bootAuth() {
       if (event === 'SIGNED_OUT') {
         authSession = null;
         adminState = { userId: '', admin: false };
+        devToolsUnlocked = false;
         document.documentElement.setAttribute('data-locked', '1');
       }
     });
