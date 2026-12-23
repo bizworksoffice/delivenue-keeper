@@ -288,7 +288,7 @@ input[type=date] { min-width: 0; width: 100%; }
 .chips { overflow-x: auto; padding-bottom: 2px; }
 .chip, .code-row { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 8px 12px; }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
-.due { padding: 14px; border-left: 6px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.due { padding: 6px 8px; border-left: 4px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
 .due-over { border-left-color: var(--over); background: var(--over-bg); }
 .due-soon { border-left-color: var(--soon); background: var(--soon-bg); }
 .due-ok { border-left-color: var(--ok); background: var(--ok-bg); }
@@ -828,6 +828,8 @@ h1, h2, h3, h4, .btn, .tabbar button { font-weight: 800; }
 .home-vehicle .vehicle-pick { min-height: 40px; padding: 4px 8px; }
 .home-map { height: 220px; }
 #map-box.home-map, .home-map #map-box { height: 220px; }
+.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.stat-cell { border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .stat-line { display: grid; grid-template-columns: minmax(4.5em, 1fr) auto auto; gap: 6px 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); width: 100%; }
 .stat-line span { text-align: right; font-variant-numeric: tabular-nums; }
 .due-name { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; text-align: left; }
@@ -850,7 +852,6 @@ h1, h2, h3, h4, .btn, .tabbar button { font-weight: 800; }
     <p id="full-auth-notice" class="muted" role="status" hidden></p>
     <button type="submit" class="btn primary block" id="full-auth-submit">ログイン</button>
     <p class="muted small">Uber Technologies, Inc.および関連会社とは関係のない非公式アプリです。Uber、Uber Eatsは同社の商標です。</p>
-    <p class="muted small"><a href="../privacy.html">プライバシーポリシー</a></p>
   </form>
   <div class="full-lock-card" id="dev-gate" hidden>
     <h1>この画面は開けません</h1>
@@ -1063,27 +1064,30 @@ const MASCOT_ASSETS = {
     role: '配達バディ',
     img: '',
     svg: '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="わんこ">'
-      + '<g stroke="#fffaf2" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">'
-      + '<ellipse cx="60" cy="62" rx="34" ry="40"/>'
-      + '<path d="M34 46 L22 18 L50 34 Z"/><path d="M86 46 L98 18 L70 34 Z"/>'
-      + '<rect x="78" y="70" width="26" height="22" rx="4"/>'
+      + '<g stroke="#fffdf8" stroke-width="11" stroke-linejoin="round" stroke-linecap="round">'
+      + '<path d="M28 58 Q18 78 34 96 L86 96 Q104 78 92 56 Z"/>'
+      + '<circle cx="58" cy="52" r="30"/>'
+      + '<path d="M30 40 L18 14 L46 30 Z"/>'
+      + '<path d="M78 34 Q98 18 104 40 Q90 36 80 46 Z"/>'
+      + '<rect x="74" y="78" width="30" height="24" rx="5"/>'
       + '</g>'
-      + '<g stroke="#1a120c" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">'
-      + '<path d="M34 48 L24 22 L50 36 Z" fill="#c45c26"/>'
-      + '<path d="M86 48 L96 22 L70 36 Z" fill="#c45c26"/>'
-      + '<ellipse cx="60" cy="58" rx="30" ry="28" fill="#e7a15a"/>'
-      + '<ellipse cx="60" cy="68" rx="16" ry="12" fill="#fff4df" stroke="none"/>'
-      + '<path d="M38 40 Q60 28 82 40" fill="none" stroke="#1a120c" stroke-width="3"/>'
-      + '<path d="M42 46 h14" stroke="#1a120c" stroke-width="3"/>'
-      + '<path d="M64 46 h14" stroke="#1a120c" stroke-width="3"/>'
-      + '<circle cx="49" cy="56" r="3.2" fill="#1a120c" stroke="none"/>'
-      + '<circle cx="71" cy="56" r="3.2" fill="#1a120c" stroke="none"/>'
-      + '<ellipse cx="60" cy="66" rx="4" ry="3" fill="#1a120c" stroke="none"/>'
-      + '<path d="M52 74 Q60 78 70 73" fill="none"/>'
-      + '<path d="M46 86 Q60 96 74 86 L70 104 Q60 110 50 104 Z" fill="#243044"/>'
-      + '<path d="M54 88 L60 98 L66 88" fill="#e7a15a" stroke="none"/>'
-      + '<rect x="80" y="72" width="22" height="18" rx="3" fill="#c45c26"/>'
-      + '<path d="M84 72 v-4 h14 v4" fill="none"/>'
+      + '<g stroke="#14110e" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">'
+      + '<path d="M32 42 L22 18 L46 32 Z" fill="#f3d7b0"/>'
+      + '<path d="M76 36 Q96 16 102 40 Q88 34 78 46 Z" fill="#2b2118"/>'
+      + '<circle cx="58" cy="52" r="28" fill="#f6e2c4"/>'
+      + '<path d="M34 40 Q58 22 84 38 L80 48 Q58 34 36 48 Z" fill="#1f6f78"/>'
+      + '<rect x="40" y="46" width="16" height="8" rx="3" fill="#14110e" stroke="none"/>'
+      + '<rect x="62" y="46" width="16" height="8" rx="3" fill="#14110e" stroke="none"/>'
+      + '<circle cx="48" cy="50" r="1.6" fill="#fff" stroke="none"/>'
+      + '<circle cx="70" cy="50" r="1.6" fill="#fff" stroke="none"/>'
+      + '<ellipse cx="58" cy="64" rx="11" ry="8" fill="#fff7ea" stroke="none"/>'
+      + '<ellipse cx="58" cy="62" rx="3.4" ry="2.4" fill="#14110e" stroke="none"/>'
+      + '<path d="M50 70 Q58 76 68 69" fill="none"/>'
+      + '<path d="M36 78 Q58 92 82 78 L78 104 Q58 112 40 104 Z" fill="#c2410c"/>'
+      + '<path d="M48 84 L58 96 L68 84" fill="#f6e2c4" stroke="none"/>'
+      + '<rect x="76" y="80" width="26" height="20" rx="4" fill="#1f6f78"/>'
+      + '<path d="M82 80 v-5 h14 v5" fill="none"/>'
+      + '<circle cx="89" cy="90" r="3" fill="#f6e2c4" stroke="none"/>'
       + '</g></svg>'
   },
   robo: {
@@ -1273,11 +1277,15 @@ function openTutorialModal(stepIdx) {
     + '</div>');
 }
 
-const AI_CHAT_URL = '';
 async function askMascot(q) {
-  if (!AI_CHAT_URL) return mascotReply(ui.chatChar || 'wanko', q);
   try {
-    const res = await fetch(AI_CHAT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: String(q || '').slice(0, 500) }) });
+    const token = authSession && authSession.access_token;
+    if (!token) return mascotReply(ui.chatChar || 'wanko', q);
+    const res = await fetch(SUPABASE_URL + '/functions/v1/keeper-chat', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: String(q || '').slice(0, 500) })
+    });
     if (!res.ok) throw new Error('ai');
     const data = await res.json();
     if (data && data.answer) return String(data.answer);
@@ -2437,14 +2445,6 @@ function drawerHtml() {
     + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="bike"><span class="drawer-item-left">バイクメーカー設定・整備と間隔</span><span class="drawer-chev">›</span></button>'
     + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="backup"><span class="drawer-item-left">バックアップ</span><span class="drawer-chev">›</span></button>'
     + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="prefs"><span class="drawer-item-left">各種設定</span><span class="drawer-chev">›</span></button>'
-    + '<button type="button" class="drawer-item" data-action="open-account-plan"><span class="drawer-item-left">契約プラン（' + esc(currentEditionLabel()) + '）</span><span class="drawer-chev">›</span></button>'
-    + '<button type="button" class="drawer-item" data-action="open-tax-summary"><span class="drawer-item-left">確定申告サマリー・CSV</span><span class="drawer-chev">›</span></button>'
-    + '<button type="button" class="drawer-item" data-action="drawer-kaikei"><span class="drawer-item-left">会計CSV変換</span><span class="drawer-chev">›</span></button>'
-    + '<button type="button" class="drawer-item" data-action="open-mascot-chat"><span class="drawer-item-left">わんこ＆ロボにチャット相談</span><span class="drawer-chev">›</span></button>'
-    + '<button type="button" class="drawer-item" data-action="open-tutorial"><span class="drawer-item-left">初回チュートリアルを見る</span><span class="drawer-chev">›</span></button>'
-    + (state.settings.mascotTipsHidden ? '<button type="button" class="drawer-item" data-action="mascot-tip-show"><span class="drawer-item-left">ワンポイントを再表示</span><span class="drawer-chev">›</span></button>' : '')
-    + '<button type="button" class="drawer-item" data-action="open-faq"><span class="drawer-item-left">よくある質問</span><span class="drawer-chev">›</span></button>'
-    + '<button type="button" class="drawer-item" data-action="open-terms"><span class="drawer-item-left">利用規約</span><span class="drawer-chev">›</span></button>'
     + '<a class="drawer-item" href="../privacy.html" target="_blank" rel="noopener"><span class="drawer-item-left">プライバシーポリシー</span><span class="drawer-chev">›</span></a>'
     + '</div></aside></div>';
 }
@@ -2495,25 +2495,672 @@ function rememberArea(area) {
   list.unshift(area);
   state.settings.recentAreas = list.slice(0, 8);
 }
+const WORK_AREA_CITIES = [['北海道','札幌'],['東京','東京'],['神奈川','横浜'],['大阪','大阪']];
+const WORK_AREAS = [
+  ['三重', 'いなべ市'],
+  ['三重', '亀山市'],
+  ['三重', '伊勢市'],
+  ['三重', '伊賀市'],
+  ['三重', '名張市'],
+  ['三重', '四日市市'],
+  ['三重', '川越町'],
+  ['三重', '明和町'],
+  ['三重', '松阪市'],
+  ['三重', '桑名市'],
+  ['三重', '津市'],
+  ['三重', '菰野町'],
+  ['三重', '鈴鹿市'],
+  ['京都', '久御山町'],
+  ['京都', '亀岡市'],
+  ['京都', '京田辺市'],
+  ['京都', '京都市'],
+  ['京都', '八幡市'],
+  ['京都', '向日市'],
+  ['京都', '城陽市'],
+  ['京都', '宇治市'],
+  ['京都', '木津川市'],
+  ['京都', '福知山市'],
+  ['京都', '舞鶴市'],
+  ['京都', '長岡京市'],
+  ['佐賀', '伊万里市'],
+  ['佐賀', '佐賀市'],
+  ['佐賀', '唐津市'],
+  ['佐賀', '鳥栖市'],
+  ['兵庫', 'たつの市'],
+  ['兵庫', '三木市'],
+  ['兵庫', '三田市'],
+  ['兵庫', '伊丹市'],
+  ['兵庫', '加古川市'],
+  ['兵庫', '加東市'],
+  ['兵庫', '太子町'],
+  ['兵庫', '姫路市'],
+  ['兵庫', '宝塚市'],
+  ['兵庫', '尼崎市'],
+  ['兵庫', '川西市'],
+  ['兵庫', '播磨町'],
+  ['兵庫', '明石市'],
+  ['兵庫', '相生市'],
+  ['兵庫', '神戸市'],
+  ['兵庫', '福崎町'],
+  ['兵庫', '稲美町'],
+  ['兵庫', '芦屋市'],
+  ['兵庫', '西宮市'],
+  ['兵庫', '西脇市'],
+  ['兵庫', '豊岡市'],
+  ['兵庫', '高砂市'],
+  ['北海道', '函館市'],
+  ['北海道', '北広島市'],
+  ['北海道', '北斗市'],
+  ['北海道', '北見市'],
+  ['北海道', '千歳市'],
+  ['北海道', '室蘭市'],
+  ['北海道', '小樽市'],
+  ['北海道', '岩見沢市'],
+  ['北海道', '帯広市'],
+  ['北海道', '恵庭市'],
+  ['北海道', '旭川市'],
+  ['北海道', '札幌市'],
+  ['北海道', '東神楽町'],
+  ['北海道', '江別市'],
+  ['北海道', '石狩市'],
+  ['北海道', '苫小牧市'],
+  ['北海道', '釧路市'],
+  ['北海道', '音更町'],
+  ['千葉', '佐倉市'],
+  ['千葉', '八千代市'],
+  ['千葉', '八街市'],
+  ['千葉', '千葉市'],
+  ['千葉', '印西市'],
+  ['千葉', '君津市'],
+  ['千葉', '四街道市'],
+  ['千葉', '大網白里市'],
+  ['千葉', '富津市'],
+  ['千葉', '富里市'],
+  ['千葉', '市原市'],
+  ['千葉', '市川市'],
+  ['千葉', '成田市'],
+  ['千葉', '我孫子市'],
+  ['千葉', '旭市'],
+  ['千葉', '木更津市'],
+  ['千葉', '東金市'],
+  ['千葉', '松戸市'],
+  ['千葉', '柏市'],
+  ['千葉', '流山市'],
+  ['千葉', '浦安市'],
+  ['千葉', '白井市'],
+  ['千葉', '習志野市'],
+  ['千葉', '船橋市'],
+  ['千葉', '茂原市'],
+  ['千葉', '袖ケ浦市'],
+  ['千葉', '酒々井町'],
+  ['千葉', '野田市'],
+  ['千葉', '鎌ヶ谷市'],
+  ['千葉', '香取市'],
+  ['和歌山', '和歌山市'],
+  ['和歌山', '岩出市'],
+  ['和歌山', '御坊市'],
+  ['和歌山', '橋本市'],
+  ['和歌山', '海南市'],
+  ['和歌山', '田辺市'],
+  ['和歌山', '紀の川市'],
+  ['埼玉', 'さいたま市'],
+  ['埼玉', 'ふじみ野市'],
+  ['埼玉', '三芳町'],
+  ['埼玉', '三郷市'],
+  ['埼玉', '上尾市'],
+  ['埼玉', '上里町'],
+  ['埼玉', '久喜市'],
+  ['埼玉', '入間市'],
+  ['埼玉', '八潮市'],
+  ['埼玉', '加須市'],
+  ['埼玉', '北本市'],
+  ['埼玉', '吉川市'],
+  ['埼玉', '吉見町'],
+  ['埼玉', '和光市'],
+  ['埼玉', '坂戸市'],
+  ['埼玉', '宮代町'],
+  ['埼玉', '富士見市'],
+  ['埼玉', '小川町'],
+  ['埼玉', '川口市'],
+  ['埼玉', '川島町'],
+  ['埼玉', '川越市'],
+  ['埼玉', '幸手市'],
+  ['埼玉', '志木市'],
+  ['埼玉', '戸田市'],
+  ['埼玉', '所沢市'],
+  ['埼玉', '新座市'],
+  ['埼玉', '日高市'],
+  ['埼玉', '春日部市'],
+  ['埼玉', '朝霞市'],
+  ['埼玉', '本庄市'],
+  ['埼玉', '杉戸町'],
+  ['埼玉', '東松山市'],
+  ['埼玉', '松伏町'],
+  ['埼玉', '桶川市'],
+  ['埼玉', '毛呂山町'],
+  ['埼玉', '深谷市'],
+  ['埼玉', '滑川町'],
+  ['埼玉', '熊谷市'],
+  ['埼玉', '狭山市'],
+  ['埼玉', '白岡市'],
+  ['埼玉', '秩父市'],
+  ['埼玉', '羽生市'],
+  ['埼玉', '草加市'],
+  ['埼玉', '蓮田市'],
+  ['埼玉', '蕨市'],
+  ['埼玉', '行田市'],
+  ['埼玉', '越谷市'],
+  ['埼玉', '飯能市'],
+  ['埼玉', '鴻巣市'],
+  ['埼玉', '鶴ヶ島市'],
+  ['大分', '中津市'],
+  ['大分', '別府市'],
+  ['大分', '大分市'],
+  ['大分', '宇佐市'],
+  ['大分', '日田市'],
+  ['大分', '由布市'],
+  ['大阪', '交野市'],
+  ['大阪', '八尾市'],
+  ['大阪', '八幡市'],
+  ['大阪', '吹田市'],
+  ['大阪', '和泉市'],
+  ['大阪', '四條畷市'],
+  ['大阪', '堺市'],
+  ['大阪', '大東市'],
+  ['大阪', '大阪市'],
+  ['大阪', '大阪狭山市'],
+  ['大阪', '太子町'],
+  ['大阪', '守口市'],
+  ['大阪', '富田林市'],
+  ['大阪', '寝屋川市'],
+  ['大阪', '岸和田市'],
+  ['大阪', '忠岡町'],
+  ['大阪', '摂津市'],
+  ['大阪', '東大阪市'],
+  ['大阪', '松原市'],
+  ['大阪', '枚方市'],
+  ['大阪', '柏原市'],
+  ['大阪', '池田市'],
+  ['大阪', '河内長野市'],
+  ['大阪', '河南町'],
+  ['大阪', '泉佐野市'],
+  ['大阪', '泉南市'],
+  ['大阪', '泉大津市'],
+  ['大阪', '熊取町'],
+  ['大阪', '田尻町'],
+  ['大阪', '箕面市'],
+  ['大阪', '羽曳野市'],
+  ['大阪', '茨木市'],
+  ['大阪', '藤井寺市'],
+  ['大阪', '豊中市'],
+  ['大阪', '貝塚市'],
+  ['大阪', '門真市'],
+  ['大阪', '阪南市'],
+  ['大阪', '高槻市'],
+  ['大阪', '高石市'],
+  ['奈良', '大和郡山市'],
+  ['奈良', '大和高田市'],
+  ['奈良', '天理市'],
+  ['奈良', '奈良市'],
+  ['奈良', '広陵町'],
+  ['奈良', '明日香村'],
+  ['奈良', '桜井市'],
+  ['奈良', '橿原市'],
+  ['奈良', '河合町'],
+  ['奈良', '王寺町'],
+  ['奈良', '生駒市'],
+  ['奈良', '田原本町'],
+  ['奈良', '香芝市'],
+  ['宮城', '仙台市'],
+  ['宮城', '利府町'],
+  ['宮城', '名取市'],
+  ['宮城', '塩竈市'],
+  ['宮城', '多賀城市'],
+  ['宮城', '大崎市'],
+  ['宮城', '大河原町'],
+  ['宮城', '富谷市'],
+  ['宮城', '岩沼市'],
+  ['宮城', '東松島市'],
+  ['宮城', '登米市'],
+  ['宮城', '石巻市'],
+  ['宮崎', '宮崎市'],
+  ['宮崎', '延岡市'],
+  ['宮崎', '日向市'],
+  ['宮崎', '都城市'],
+  ['宮崎', '高鍋町'],
+  ['富山', '富山市'],
+  ['富山', '砺波市'],
+  ['富山', '高岡市'],
+  ['山口', '下松市'],
+  ['山口', '下関市'],
+  ['山口', '周南市'],
+  ['山口', '宇部市'],
+  ['山口', '山口市'],
+  ['山口', '岩国市'],
+  ['山口', '柳井市'],
+  ['山口', '防府市'],
+  ['山形', '天童市'],
+  ['山形', '山形市'],
+  ['山形', '東根市'],
+  ['山形', '米沢市'],
+  ['山形', '酒田市'],
+  ['山形', '鶴岡市'],
+  ['山梨', '中央市'],
+  ['山梨', '南アルプス市'],
+  ['山梨', '富士吉田市'],
+  ['山梨', '山中湖村'],
+  ['山梨', '山梨市'],
+  ['山梨', '昭和町'],
+  ['山梨', '甲州市'],
+  ['山梨', '甲府市'],
+  ['山梨', '甲斐市'],
+  ['山梨', '笛吹市'],
+  ['山梨', '韮崎市'],
+  ['岐阜', '北方町'],
+  ['岐阜', '可児市'],
+  ['岐阜', '各務原市'],
+  ['岐阜', '土岐市'],
+  ['岐阜', '垂井町'],
+  ['岐阜', '多治見市'],
+  ['岐阜', '大垣市'],
+  ['岐阜', '岐南町'],
+  ['岐阜', '岐阜市'],
+  ['岐阜', '本巣市'],
+  ['岐阜', '瑞穂市'],
+  ['岐阜', '笠松町'],
+  ['岐阜', '美濃加茂市'],
+  ['岐阜', '羽島市'],
+  ['岐阜', '関市'],
+  ['岡山', '倉敷市'],
+  ['岡山', '岡山市'],
+  ['岡山', '早島町'],
+  ['岡山', '津山市'],
+  ['岡山', '総社市'],
+  ['岩手', '北上市'],
+  ['岩手', '滝沢市'],
+  ['岩手', '盛岡市'],
+  ['島根', '出雲市'],
+  ['島根', '松江市'],
+  ['広島', '三原市'],
+  ['広島', '呉市'],
+  ['広島', '大竹市'],
+  ['広島', '広島市'],
+  ['広島', '府中町'],
+  ['広島', '廿日市市'],
+  ['広島', '東広島市'],
+  ['広島', '海田町'],
+  ['広島', '福山市'],
+  ['徳島', '徳島市'],
+  ['徳島', '松茂町'],
+  ['徳島', '藍住町'],
+  ['愛媛', '今治市'],
+  ['愛媛', '伊予市'],
+  ['愛媛', '四国中央市'],
+  ['愛媛', '新居浜市'],
+  ['愛媛', '東温市'],
+  ['愛媛', '松前町'],
+  ['愛媛', '松山市'],
+  ['愛媛', '砥部町'],
+  ['愛媛', '西条市'],
+  ['愛知', 'あま市'],
+  ['愛知', '一宮市'],
+  ['愛知', '刈谷市'],
+  ['愛知', '北名古屋市'],
+  ['愛知', '半田市'],
+  ['愛知', '名古屋市'],
+  ['愛知', '大口町'],
+  ['愛知', '大府市'],
+  ['愛知', '大治町'],
+  ['愛知', '安城市'],
+  ['愛知', '小牧市'],
+  ['愛知', '尾張旭市'],
+  ['愛知', '岡崎市'],
+  ['愛知', '岩倉市'],
+  ['愛知', '常滑市'],
+  ['愛知', '幸田町'],
+  ['愛知', '弥富市'],
+  ['愛知', '扶桑町'],
+  ['愛知', '日進市'],
+  ['愛知', '春日井市'],
+  ['愛知', '東浦町'],
+  ['愛知', '東海市'],
+  ['愛知', '東郷町'],
+  ['愛知', '武豊町'],
+  ['愛知', '江南市'],
+  ['愛知', '津島市'],
+  ['愛知', '清須市'],
+  ['愛知', '瀬戸市'],
+  ['愛知', '犬山市'],
+  ['愛知', '田原市'],
+  ['愛知', '知多市'],
+  ['愛知', '知立市'],
+  ['愛知', '碧南市'],
+  ['愛知', '稲沢市'],
+  ['愛知', '蒲郡市'],
+  ['愛知', '蟹江町'],
+  ['愛知', '西尾市'],
+  ['愛知', '豊山町'],
+  ['愛知', '豊川市'],
+  ['愛知', '豊明市'],
+  ['愛知', '豊橋市'],
+  ['愛知', '豊田市'],
+  ['愛知', '長久手市'],
+  ['愛知', '阿久比町'],
+  ['愛知', '高浜市'],
+  ['新潟', '三条市'],
+  ['新潟', '上越市'],
+  ['新潟', '新潟市'],
+  ['新潟', '新発田市'],
+  ['新潟', '柏崎市'],
+  ['新潟', '見附市'],
+  ['新潟', '長岡市'],
+  ['東京', 'あきる野市'],
+  ['東京', '三鷹市'],
+  ['東京', '世田谷区'],
+  ['東京', '中央区'],
+  ['東京', '中野区'],
+  ['東京', '八王子市'],
+  ['東京', '北区'],
+  ['東京', '千代田区'],
+  ['東京', '台東区'],
+  ['東京', '墨田区'],
+  ['東京', '多摩市'],
+  ['東京', '大田区'],
+  ['東京', '小平市'],
+  ['東京', '小金井市'],
+  ['東京', '府中市'],
+  ['東京', '文京区'],
+  ['東京', '新宿区'],
+  ['東京', '日野市'],
+  ['東京', '昭島市'],
+  ['東京', '杉並区'],
+  ['東京', '東久留米市'],
+  ['東京', '東大和市'],
+  ['東京', '東村'],
+  ['東京', '山市'],
+  ['東京', '板橋区'],
+  ['東京', '武蔵村'],
+  ['東京', '山市'],
+  ['東京', '武蔵野市'],
+  ['東京', '江戸川区'],
+  ['東京', '江東区'],
+  ['東京', '清瀬市'],
+  ['東京', '渋谷区'],
+  ['東京', '港区'],
+  ['東京', '狛江市'],
+  ['東京', '瑞穂町'],
+  ['東京', '町田市'],
+  ['東京', '目黒区'],
+  ['東京', '福生市'],
+  ['東京', '稲城市'],
+  ['東京', '立川市'],
+  ['東京', '練馬区'],
+  ['東京', '羽村'],
+  ['東京', '市荒川区'],
+  ['東京', '葛飾区'],
+  ['東京', '西東京市'],
+  ['東京', '調布市'],
+  ['東京', '豊島区'],
+  ['東京', '足立区'],
+  ['東京', '青梅市'],
+  ['栃木', 'さくら市'],
+  ['栃木', '下野市'],
+  ['栃木', '佐野市'],
+  ['栃木', '壬生町'],
+  ['栃木', '大田原市'],
+  ['栃木', '宇都宮市'],
+  ['栃木', '小山市'],
+  ['栃木', '栃木市'],
+  ['栃木', '真岡市'],
+  ['栃木', '足利市'],
+  ['栃木', '那須塩原市'],
+  ['栃木', '野木町'],
+  ['栃木', '鹿沼市'],
+  ['沖縄', 'うるま市'],
+  ['沖縄', '与那原町'],
+  ['沖縄', '中城村'],
+  ['沖縄', '八重瀬町'],
+  ['沖縄', '北中城村'],
+  ['沖縄', '北谷町'],
+  ['沖縄', '南城市'],
+  ['沖縄', '南風原町'],
+  ['沖縄', '名護市'],
+  ['沖縄', '宜野湾市'],
+  ['沖縄', '恩納村'],
+  ['沖縄', '本部町'],
+  ['沖縄', '沖縄市'],
+  ['沖縄', '浦添市'],
+  ['沖縄', '石垣市'],
+  ['沖縄', '糸満市'],
+  ['沖縄', '西原町'],
+  ['沖縄', '読谷村'],
+  ['沖縄', '豊見城市'],
+  ['沖縄', '那覇市'],
+  ['滋賀', '大津市'],
+  ['滋賀', '守山市'],
+  ['滋賀', '彦根市'],
+  ['滋賀', '東近江市'],
+  ['滋賀', '栗東市'],
+  ['滋賀', '草津市'],
+  ['滋賀', '近江八幡市'],
+  ['滋賀', '野洲市'],
+  ['滋賀', '長浜市'],
+  ['熊本', '八代市'],
+  ['熊本', '合志市'],
+  ['熊本', '嘉島町'],
+  ['熊本', '大津町'],
+  ['熊本', '天草市'],
+  ['熊本', '熊本市'],
+  ['熊本', '益城町'],
+  ['熊本', '荒尾市'],
+  ['熊本', '菊陽町'],
+  ['石川', '内灘町'],
+  ['石川', '加賀市'],
+  ['石川', '小松市'],
+  ['石川', '白山市'],
+  ['石川', '野々市市'],
+  ['石川', '金沢市'],
+  ['神奈川', '二宮町'],
+  ['神奈川', '伊勢原市'],
+  ['神奈川', '南足柄市'],
+  ['神奈川', '厚木市'],
+  ['神奈川', '大井町'],
+  ['神奈川', '大和市'],
+  ['神奈川', '大磯町'],
+  ['神奈川', '寒川町'],
+  ['神奈川', '小田原市'],
+  ['神奈川', '川崎市'],
+  ['神奈川', '平塚市'],
+  ['神奈川', '座間市'],
+  ['神奈川', '愛川町'],
+  ['神奈川', '松田町'],
+  ['神奈川', '横浜市'],
+  ['神奈川', '海老名市'],
+  ['神奈川', '湯河原町'],
+  ['神奈川', '相模原市'],
+  ['神奈川', '秦野市'],
+  ['神奈川', '綾瀬市'],
+  ['神奈川', '茅ヶ崎市'],
+  ['神奈川', '葉山町'],
+  ['神奈川', '藤沢市'],
+  ['神奈川', '逗子市'],
+  ['神奈川', '鎌倉市'],
+  ['神奈川', '開成町'],
+  ['福井', '坂井市'],
+  ['福井', '敦賀市'],
+  ['福井', '福井市'],
+  ['福井', '鯖江市'],
+  ['福岡', '中間市'],
+  ['福岡', '久山町'],
+  ['福岡', '久留米市'],
+  ['福岡', '北九州市'],
+  ['福岡', '大牟田市'],
+  ['福岡', '大野城市'],
+  ['福岡', '太宰府市'],
+  ['福岡', '宇美町'],
+  ['福岡', '宗像市'],
+  ['福岡', '小郡市'],
+  ['福岡', '志免町'],
+  ['福岡', '新宮町'],
+  ['福岡', '春日市'],
+  ['福岡', '柳川市'],
+  ['福岡', '水巻町'],
+  ['福岡', '田川市'],
+  ['福岡', '直方市'],
+  ['福岡', '福岡市'],
+  ['福岡', '福津市'],
+  ['福岡', '筑前町'],
+  ['福岡', '筑後市'],
+  ['福岡', '筑紫野市'],
+  ['福岡', '篠栗町'],
+  ['福岡', '粕屋町'],
+  ['福岡', '糸島市'],
+  ['福岡', '苅田町'],
+  ['福岡', '行橋市'],
+  ['福岡', '那珂川市'],
+  ['福岡', '須恵町'],
+  ['福岡', '飯塚市'],
+  ['福島', 'いわき市'],
+  ['福島', '会津若松市'],
+  ['福島', '南相馬市'],
+  ['福島', '猪苗代町'],
+  ['福島', '白河市'],
+  ['福島', '福島市'],
+  ['福島', '郡山市'],
+  ['福島', '須賀川市'],
+  ['秋田', '大仙市'],
+  ['秋田', '横手市'],
+  ['秋田', '秋田市'],
+  ['群馬', 'みどり市'],
+  ['群馬', '伊勢崎市'],
+  ['群馬', '前橋市'],
+  ['群馬', '吉岡町'],
+  ['群馬', '大泉町'],
+  ['群馬', '太田市'],
+  ['群馬', '富岡市'],
+  ['群馬', '桐生市'],
+  ['群馬', '渋川市'],
+  ['群馬', '藤岡市'],
+  ['群馬', '邑楽町'],
+  ['群馬', '館林市'],
+  ['群馬', '高崎市'],
+  ['茨城', 'かすみがうら市'],
+  ['茨城', 'つくばみらい市'],
+  ['茨城', 'つくば市'],
+  ['茨城', 'ひたちなか市'],
+  ['茨城', '利根町'],
+  ['茨城', '取手市'],
+  ['茨城', '古河市'],
+  ['茨城', '土浦市'],
+  ['茨城', '坂東市'],
+  ['茨城', '守谷市'],
+  ['茨城', '常総市'],
+  ['茨城', '日立市'],
+  ['茨城', '東海村'],
+  ['茨城', '水戸市'],
+  ['茨城', '牛久市'],
+  ['茨城', '石岡市'],
+  ['茨城', '神栖市'],
+  ['茨城', '笠間市'],
+  ['茨城', '筑西市'],
+  ['茨城', '結城市'],
+  ['茨城', '那珂市'],
+  ['茨城', '阿見町'],
+  ['茨城', '鹿嶋市'],
+  ['茨城', '龍ケ崎市'],
+  ['長崎', '佐世保市'],
+  ['長崎', '大村'],
+  ['長崎', '市時津町'],
+  ['長崎', '諫早市'],
+  ['長崎', '長与町'],
+  ['長崎', '長崎市'],
+  ['長崎', '雲仙市'],
+  ['長野', '上田市'],
+  ['長野', '下諏訪町'],
+  ['長野', '中野市'],
+  ['長野', '伊那市'],
+  ['長野', '佐久市'],
+  ['長野', '千曲市'],
+  ['長野', '塩尻市'],
+  ['長野', '安曇野市'],
+  ['長野', '小諸市'],
+  ['長野', '岡谷市'],
+  ['長野', '松本市'],
+  ['長野', '茅野市'],
+  ['長野', '軽井沢町'],
+  ['長野', '長野市'],
+  ['長野', '飯田市'],
+  ['青森', 'むつ市'],
+  ['青森', '三沢市'],
+  ['青森', '八戸市'],
+  ['青森', '弘前市'],
+  ['青森', '青森市'],
+  ['静岡', '三島市'],
+  ['静岡', '伊東市'],
+  ['静岡', '伊豆の国市'],
+  ['静岡', '函南町'],
+  ['静岡', '富士宮市'],
+  ['静岡', '富士市'],
+  ['静岡', '島田市'],
+  ['静岡', '御殿場市'],
+  ['静岡', '掛川市'],
+  ['静岡', '沼津市'],
+  ['静岡', '浜松市'],
+  ['静岡', '清水町'],
+  ['静岡', '焼津市'],
+  ['静岡', '牧之原市'],
+  ['静岡', '磐田市'],
+  ['静岡', '菊川市'],
+  ['静岡', '藤枝市'],
+  ['静岡', '袋井市'],
+  ['静岡', '裾野市'],
+  ['静岡', '長泉町'],
+  ['静岡', '静岡市'],
+  ['香川', 'さぬき市'],
+  ['香川', '丸亀市'],
+  ['香川', '坂出市'],
+  ['香川', '宇多津町'],
+  ['香川', '観音寺市'],
+  ['香川', '高松市'],
+  ['高知', '南国市'],
+  ['高知', '高知市'],
+  ['鳥取', '米子市'],
+  ['鳥取', '鳥取市'],
+  ['鹿児島', '姶良市'],
+  ['鹿児島', '薩摩川内市'],
+  ['鹿児島', '霧島市'],
+  ['鹿児島', '鹿児島市'],
+  ['鹿児島', '鹿屋市']
+];
 function areaPlaceholder() { return '市区町村'; }
 function workAreaLabel() {
   const area = state.settings.workArea;
-  if (area && area.city) return (area.pref ? area.pref + ' ' : '') + area.city;
+  if (area && area.city) return area.city;
   return '';
 }
-function municipalityPickerHtml(kind) {
+function workAreaPickerHtml() {
+  const saved = (state.settings.workArea && state.settings.workArea.city) || '';
+  const groups = [];
+  WORK_AREA_CITIES.concat(WORK_AREAS).forEach((row) => {
+    let group = groups.find((item) => item[0] === row[0]);
+    if (!group) { group = [row[0], []]; groups.push(group); }
+    if (group[1].indexOf(row[1]) < 0) group[1].push(row[1]);
+  });
+  const opts = '<option value="">選んでください</option>' + groups.map(([pref, cities]) => '<optgroup label="' + esc(pref) + '">' + cities.map((city) => '<option value="' + esc(city) + '"' + (saved === city ? ' selected' : '') + '>' + esc(city) + '</option>').join('') + '</optgroup>').join('');
+  return '<label class="field">登録エリア<select id="work-area">' + opts + '</select></label>';
+}
+function municipalityPickerHtml() {
   if (!jmaAreas || !buildJmaCityIndex()) {
     ensureJmaAreas().then(() => render({ top: false })).catch(() => {});
     return '<p class="muted small">全国の市区町村を読み込んでいます。</p>';
   }
-  const saved = kind === 'work' ? (state.settings.workArea || {}) : {};
-  const prefCode = saved.prefCode || '13';
+  const session = openSession();
+  const savedName = session && session.area ? session.area : '';
+  const prefCode = ui.areaPref || '13';
   const prefOpts = JMA_PREFS.map(([code, name]) => '<option value="' + code + '"' + (code === prefCode ? ' selected' : '') + '>' + esc(name) + '</option>').join('');
   const cities = jmaCities(prefCode);
-  const cityOpts = '<option value="">選んでください</option>' + cities.map((city) => '<option value="' + esc(city.class20) + '"' + (saved.class20 === city.class20 ? ' selected' : '') + '>' + esc(city.name) + '</option>').join('');
-  const prefId = kind === 'work' ? 'work-pref' : 'area-pref';
-  const cityId = kind === 'work' ? 'work-city' : 'session-city';
-  return '<div class="grid-2"><label class="field">都道府県<select id="' + prefId + '">' + prefOpts + '</select></label><label class="field">市区町村<select id="' + cityId + '">' + cityOpts + '</select></label></div>';
+  const cityOpts = '<option value="">選んでください</option>' + cities.map((city) => '<option value="' + esc(city.class20) + '"' + (savedName.indexOf(city.name) >= 0 ? ' selected' : '') + '>' + esc(city.name) + '</option>').join('');
+  return '<div class="grid-2"><label class="field">都道府県<select id="area-pref">' + prefOpts + '</select></label><label class="field">市区町村<select id="session-city">' + cityOpts + '</select></label></div>';
 }
 function areaSuggestions() {
   const seen = [];
@@ -3025,7 +3672,7 @@ function timerCard() {
   const selected = chosenVehicles().indexOf(ui.pendingVehicle) >= 0 ? ui.pendingVehicle : activeVehicleId();
   const homeMap = '<div id="map-box" class="home-map"></div><p class="muted small">地図 <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © OpenStreetMap contributors</p>';
   const trackToggle = s ? '<div class="seg"><button type="button" data-action="home-track" data-show="1" aria-pressed="' + (ui.showHomeTrack ? 'true' : 'false') + '">軌跡を表示</button><button type="button" data-action="home-track" data-show="0" aria-pressed="' + (ui.showHomeTrack ? 'false' : 'true') + '">表示しない</button></div>' : '';
-  if (!s) return '<section class="card stack" id="timer-card">' + homeMap + '<p class="muted small">稼働エリア</p>' + municipalityPickerHtml('work') + '<div class="home-vehicle"><p class="muted">配達手段</p>' + vehiclePickHtml(selected, 'pick-vehicle') + '</div><button type="button" class="btn primary timer-go" data-action="work-start">稼働開始</button>' + timerExtra() + ocr + '<button type="button" class="btn block timer-side" data-action="offer-pick">オファーのスクショから読み込む</button>' + '</section>';
+  if (!s) return '<section class="card stack" id="timer-card">' + homeMap + '<p class="muted small">稼働エリア</p>' + workAreaPickerHtml() + '<div class="home-vehicle"><p class="muted">配達手段</p>' + vehiclePickHtml(selected, 'pick-vehicle') + '</div><button type="button" class="btn primary timer-go" data-action="work-start">稼働開始</button>' + timerExtra() + ocr + '<button type="button" class="btn block timer-side" data-action="offer-pick">オファーのスクショから読み込む</button>' + '</section>';
   const onBreak = !!s.breakStartedAt;
   const delivering = !!s.deliveryStartedAt && !onBreak;
   const label = onBreak ? '休憩中' : delivering ? '配達中' : '待機中';
@@ -3033,7 +3680,7 @@ function timerCard() {
     ? '<button type="button" class="btn primary timer-go" data-action="work-break">再開</button>'
     : '<button type="button" class="btn primary timer-go" data-action="work-break">休憩</button>';
   const toggle = onBreak ? '' : '<button type="button" class="btn block timer-side" data-action="work-toggle" aria-pressed="' + (delivering ? 'true' : 'false') + '">' + (delivering ? '配達中' : '待機中') + '</button>';
-  return '<section class="card stack" id="timer-card">' + homeMap + trackToggle + '<p class="muted">' + label + ' · ' + esc(vehicleById(s.vehicle || selected).name) + '</p><p class="timer-readout" id="timer-readout">' + formatDuration(sessionOnlineMs(s, Date.now())) + '</p><div class="timer-bar two">' + primary + '<button type="button" class="btn danger timer-end" data-action="work-end">終了</button></div>' + toggle + '<button type="button" class="btn block timer-side" data-action="quick-drop">配達1件</button><p class="muted small">エリア（任意・市区町村）</p>' + municipalityPickerHtml('session') + (s.area ? '<p class="muted small">いまのエリア: ' + esc(s.area) + '</p>' : '') + timerExtra() + ocr + '<button type="button" class="btn block timer-side" data-action="offer-pick">オファーのスクショから読み込む</button>' + '</section>';
+  return '<section class="card stack" id="timer-card">' + homeMap + trackToggle + '<p class="muted">' + label + ' · ' + esc(vehicleById(s.vehicle || selected).name) + '</p><p class="timer-readout" id="timer-readout">' + formatDuration(sessionOnlineMs(s, Date.now())) + '</p><div class="timer-bar two">' + primary + '<button type="button" class="btn danger timer-end" data-action="work-end">終了</button></div>' + toggle + '<button type="button" class="btn block timer-side" data-action="quick-drop">配達1件</button><p class="muted small">エリア（任意・市区町村）</p>' + municipalityPickerHtml() + (s.area ? '<p class="muted small">いまのエリア: ' + esc(s.area) + '</p>' : '') + timerExtra() + ocr + '<button type="button" class="btn block timer-side" data-action="offer-pick">オファーのスクショから読み込む</button>' + '</section>';
 }
 function notifyEveryMs() {
   const n = Number(state.settings.notifyEveryMin) || 60;
@@ -3221,12 +3868,13 @@ function svgBar(value, max) {
   return '<svg class="chart" viewBox="0 0 100 12" width="100%" height="14" aria-hidden="true"><rect width="100" height="12" rx="6" class="chart-bg"></rect><rect width="' + w + '" height="12" rx="6" class="chart-fg"></rect></svg>';
 }
 function chartRows(rows, labelOf) {
-  const max = Math.max(1, ...rows.map((r) => r.revenue));
-  return rows.map((r) => {
+  const shown = rows.filter((r) => (Number(r.revenue) || 0) > 0 || (Number(r.count) || 0) > 0 || (Number(r.onlineMs) || 0) > 0);
+  if (!shown.length) return '<p class="muted small">この期間の記録はありません。</p>';
+  return '<div class="stat-grid">' + shown.map((r) => {
     const note = markText(r);
     const cls = 'bar-row' + ((r.wageHi || r.rateHi) ? ' bar-hi' : '') + ((r.wageLo || r.rateLo) ? ' bar-lo' : '');
-    return '<div class="stat-line ' + cls + '"><strong>' + esc(labelOf(r)) + '</strong><span>' + yen(r.revenue) + '</span><span>' + countRate(r.perHourCount) + '</span></div>';
-  }).join('');
+    return '<div class="stat-cell ' + cls + '"><strong>' + esc(labelOf(r)) + '</strong><span>' + yen(r.revenue) + '</span><span>' + countRate(r.perHourCount) + '</span></div>';
+  }).join('') + '</div>';
 }
 function hourBuckets(range) {
   const hours = Array.from({ length: 24 }, (_, h) => ({ h, onlineMs: 0, deliverMs: 0, revenue: 0, count: 0 }));
@@ -3978,12 +4626,11 @@ function weatherStatsHtml(range) {
   if (mode === 'chart') {
     body = ctype === 'pie' ? renderSvgPieChart(chartItems) : renderSvgBarChart(chartItems, 'yen');
   } else {
-    const rows = Object.keys(bags).map((name) => {
+    const rows = Object.keys(bags).filter((name) => bags[name].count || bags[name].revenue).map((name) => {
       const bag = bags[name];
-      const hourN = Object.keys(bag.hours).length;
-      return '<div class="stat-line"><strong>' + name + '</strong><span>' + yen(bag.revenue) + '</span><span>' + fmt(bag.count) + '件</span></div>';
+      return '<div class="stat-cell"><strong>' + name + '</strong><span>' + yen(bag.revenue) + '</span><span>' + fmt(bag.count) + '件</span></div>';
     }).join('');
-    body = '<article class="card stack">' + rows + '</article>';
+    body = rows ? '<div class="stat-grid">' + rows + '</div>' : '<p class="muted small">この期間の記録はありません。</p>';
   }
   return breakdownToggleHtml('weather', '天気別') + '<div id="weather-breakdown">' + body + '</div>';
 }
@@ -4340,7 +4987,7 @@ function maintDueListHtml() {
       const part = open ? '<p class="partno">品番 ' + (item.partNumber ? '<button type="button" class="btn small" data-action="copy-text" data-copy="' + esc(item.partNumber) + '">' + esc(item.partNumber) + '</button>' : '未登録') + '</p>' : '';
       const last = !open ? '' : (due.last ? '<p class="muted small">前回 ' + esc(fmtDate(due.last.date)) + ' · ' + esc(fmtKm(due.last.odometerKm)) + '</p>' : '<p class="muted small">前回未入力</p>');
       const shop = open && (due.status === 'over' || due.status === 'soon') ? prLinks(shopKeyword(item)) : '';
-      return '<article class="due due-' + due.status + '" data-status="' + due.status + '" data-item="' + esc(item.id) + '"><div class="due-top"><button type="button" class="due-name" data-action="due-toggle" data-id="' + esc(item.id) + '">' + esc(item.name) + '</button><span class="badge">' + dueLabel(item, due.status) + '</span></div>' + lines + part + last + shop + '<button type="button" class="btn ' + primary + ' block" data-action="log-item" data-id="' + esc(item.id) + '">記録する</button></article>';
+      return '<article class="due due-' + due.status + '" data-status="' + due.status + '" data-item="' + esc(item.id) + '"><div class="due-top"><button type="button" class="due-name" data-action="due-toggle" data-id="' + esc(item.id) + '">' + esc(item.name) + '</button><span class="badge">' + dueLabel(item, due.status) + '</span></div>' + lines + part + last + shop + (open ? '<button type="button" class="btn ' + primary + ' block" data-action="log-item" data-id="' + esc(item.id) + '">記録する</button>' : '') + '</article>';
     }).join('');
     return '<section class="stack anchor" id="due-' + k + '"><h2>' + titles[k] + '</h2>' + cards + '</section>';
   }).join('');
@@ -5248,7 +5895,7 @@ function settingsView() {
   const v = state.vehicle;
   const pane = ui.settingsPane || 'prefs';
   const soon = '<h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div>';
-  const items = '<h2 id="maint-settings">整備項目と間隔</h2><p class="muted small">項目名を押すと、距離と品番が出ます。</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">整備項目を追加</button>';
+  const items = '<h2 id="maint-settings">整備項目と間隔</h2><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">整備項目を追加</button>';
   if (pane === 'account') {
     return '<section class="stack"><h2>アカウント情報</h2>' + accountHtml() + appearanceVehiclesOnly() + '<button type="button" class="btn block" data-action="open-account-plan">契約プラン</button></section>';
   }
@@ -5260,7 +5907,8 @@ function settingsView() {
   return '<section class="stack"><h2>各種設定</h2>' + appearanceHtml()
     + '<section class="card stack"><h2>事業割合と按分</h2><button type="button" class="btn block" data-action="open-apportion">事業割合・家事按分％を設定</button></section>'
     + '<section class="card stack"><h2>入金締め日</h2><button type="button" class="btn block" data-action="open-payout-settings">入金日・締め日</button></section>'
-    + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + soon + '<button type="button" class="btn" data-action="add-item">整備項目を追加</button><button type="submit" class="btn primary block">保存する</button></form>'
+    + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + soon + items + '<button type="submit" class="btn primary block">保存する</button></form>'
+    + '<section class="card stack"><button type="button" class="btn block" data-action="open-account-plan">契約プラン</button><button type="button" class="btn block" data-action="open-tax-summary">確定申告サマリー・CSV</button><button type="button" class="btn block" data-action="drawer-kaikei">会計CSV変換</button><button type="button" class="btn block" data-action="open-mascot-chat">チャット相談</button><button type="button" class="btn block" data-action="open-tutorial">チュートリアル</button><button type="button" class="btn block" data-action="open-faq">よくある質問</button><button type="button" class="btn block" data-action="open-terms">利用規約</button></section>'
     + dev + '<p id="sw-status" class="muted small"></p></section>';
 }
 function appearanceVehiclesOnly() {
@@ -5862,7 +6510,8 @@ function bootMap() {
       mapLoadedOnce = false;
       addLocateButton();
       mapObj.on('styleimagemissing', () => {});
-      mapObj.on('load', () => { mapLoadedOnce = true; mapMessage(''); });
+      mapObj.on('load', () => { mapLoadedOnce = true; mapMessage(''); try { mapObj.resize(); } catch (e) {} });
+      requestAnimationFrame(() => { if (mapObj) try { mapObj.resize(); } catch (e) {} });
       const collapseAttrib = () => { const at = mapHolder && mapHolder.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show'); if (at) { at.classList.remove('maplibregl-compact-show'); at.removeAttribute('open'); } };
       mapObj.once('idle', collapseAttrib); setTimeout(collapseAttrib, 3000);
       mapObj.on('error', (ev) => {
@@ -7102,22 +7751,25 @@ function onChange(e) {
     refreshWeather(true).catch(() => toast('天気を取れませんでした。最後のデータを出します'));
     return;
   }
-  if (e.target.id === 'work-pref' || e.target.id === 'area-pref') {
-    const pref = JMA_PREFS.find((row) => row[0] === e.target.value);
-    if (e.target.id === 'work-pref') state.settings.workArea = { prefCode: e.target.value, pref: pref ? pref[1] : '', class20: '', city: '' };
+  if (e.target.id === 'work-area') {
+    const city = e.target.value;
+    state.settings.workArea = city ? { city: city } : null;
+    if (city) rememberArea(city);
+    save();
     render({ top: false });
     return;
   }
-  if (e.target.id === 'work-city' || e.target.id === 'session-city') {
+  if (e.target.id === 'area-pref') {
+    ui.areaPref = e.target.value;
+    render({ top: false });
+    return;
+  }
+  if (e.target.id === 'session-city') {
     const city = jmaCityByCode(e.target.value);
     if (!city) return;
     const label = city.pref + ' ' + city.name;
-    if (e.target.id === 'work-city') {
-      state.settings.workArea = { prefCode: city.prefCode, pref: city.pref, class20: city.class20, city: city.name };
-      rememberArea(label);
-    }
     const session = openSession();
-    if (session && e.target.id === 'session-city') {
+    if (session) {
       session.area = label;
       rememberArea(label);
     }
