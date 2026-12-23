@@ -1141,6 +1141,123 @@ function tipDraftFromForm() {
   ui.tipDraft = { date: form.date.value, area: form.area.value, tipYen: form.tipYen.value, platform: form.platform ? form.platform.value : '', storeName: form.storeName ? form.storeName.value : '', memo: form.memo ? form.memo.value : '' };
 }
 /* ---- /チップ履歴（町名別） ---- */
+function normItemName(s) {
+  return String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+}
+/* 以前の初期整備項目（2026-12-18 04:24より前の既定値）。車種登録のメーカー変更時に全項目が最後の項目の内容で上書きされたデータを戻すために使う。 */
+const LEGACY_FULL_ITEMS = [
+  ['engine-oil', 'エンジンオイル', 'replace', 4000, 12, '10W-40 JASO MB 約650ml', '', '取説の目安は4,000kmまたは12か月。交換量は約650ml。メーターのオイル交換表示は500〜4,000kmで合わせられます。'],
+  ['oil-strainer', 'オイルストレーナー清掃', 'clean', 8000, 12, 'ストレーナー清掃（交換式フィルターなし）', '', '取説は初回1,000km、その後8,000kmごとの点検。空冷のためクーラントの項目はありません。'],
+  ['gear-oil', 'ギアオイル', 'replace', 8000, 12, 'ギアオイル 約50ml', '', '取説では8,000km、12,000km、20,000km付近の交換記載。ここは8,000kmまたは12か月の目安です。'],
+  ['air-cleaner', 'エアクリーナー', 'replace', 12000, 12, 'エアクリーナーエレメント', '', '取説は12,000kmで交換。ホコリが多い配達なら早めに。'],
+  ['spark-plug', 'スパークプラグ', 'replace', 12000, 12, 'NGK MR7E-9', 'MR7E-9', '標準プラグはMR7E-9。ギャップ0.8〜0.9mm。12,000kmが取説の交換目安です。'],
+  ['v-belt', 'Vベルト', 'replace', 20000, '', 'ドライブVベルト 純正', '27601-08K10', '取説は20,000km、または傷みがあればそれ以前。'],
+  ['rollers', 'ウエイトローラー', 'replace', 20000, '', 'ウエイトローラー 純正', '21650-08K10', 'ベルトと一緒に見る目安です。'],
+  ['clutch', 'クラッチシュー', 'replace', 20000, '', 'クラッチシュー 純正', '21501-08K10', '取説は摩耗していれば交換。20,000kmは点検の目安です。'],
+  ['brake', 'ブレーキパッド/シュー', 'inspect', 8000, 12, '前パッド / 後シュー', '', '距離は点検の目安です。残量で交換してください。'],
+  ['brake-fluid', 'ブレーキフルード', 'replace', '', 24, 'DOT 4', '', '2年ごとの交換が一般的です。規格は取説どおりに。'],
+  ['tire-front', '前タイヤ 90/90-12', 'replace', 12000, 48, '90/90-12', '', '溝とひび割れが先です。空気圧は取説で確認してください。'],
+  ['tire-rear', '後タイヤ 90/100-10', 'replace', 8000, 36, '90/100-10', '', '配達だと後輪の減りが速いことが多いです。'],
+  ['battery', 'バッテリー', 'replace', '', 36, 'シールドバッテリー', '', '弱ってきたら、距離より先に交換します。']
+];
+function legacyItemDefaults(id) {
+  const r = LEGACY_FULL_ITEMS.find((x) => x[0] === id);
+  if (r) return { name: r[1], action: r[2], intervalKm: r[3] === '' ? null : r[3], intervalMonths: r[4] === '' ? null : r[4], parts: r[5], partNumber: r[6], note: r[7] };
+  for (const list of [presetItems(), publicPresetItems()]) {
+    const p = list.find((x) => x.id === id);
+    if (p) return { name: p.name, action: p.action, intervalKm: p.intervalKm, intervalMonths: p.intervalMonths, parts: p.parts || '', partNumber: p.partNumber || '', note: p.note || '' };
+  }
+  return null;
+}
+function itemSignature(it) {
+  return [normItemName(it.name), it.action || '', it.intervalKm == null ? '' : it.intervalKm, it.intervalMonths == null ? '' : it.intervalMonths, it.parts || '', it.partNumber || '', it.note || ''].join('|');
+}
+/* メーカー変更の不具合で、別々のIDの初期項目がすべて同じ内容（最後の項目のコピー）になった場合だけ、元の項目名・間隔などに戻す。記録（logs）は変更しない。 */
+function repairClonedBuiltinItems(data) {
+  const groups = new Map();
+  data.items.forEach((it) => {
+    if (!it || it.builtin === false || !it.id || !legacyItemDefaults(it.id)) return;
+    const k = itemSignature(it);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(it);
+  });
+  groups.forEach((list) => {
+    if (new Set(list.map((it) => it.id)).size < 3) return;
+    const logNames = new Map();
+    (Array.isArray(data.logs) ? data.logs : []).forEach((l) => {
+      if (l && l.itemId && l.itemName) logNames.set(l.itemId, l.itemName);
+    });
+    const conflict = list.some((it) => {
+      const ln = logNames.get(it.id);
+      return ln && normItemName(ln) !== normItemName(legacyItemDefaults(it.id).name) && normItemName(ln) !== normItemName(it.name);
+    });
+    if (conflict) return;
+    if (list.filter((it) => normItemName(legacyItemDefaults(it.id).name) === normItemName(it.name)).length > 1) return;
+    list.forEach((it) => {
+      const d = legacyItemDefaults(it.id);
+      it.name = d.name; it.action = d.action; it.intervalKm = d.intervalKm; it.intervalMonths = d.intervalMonths;
+      it.parts = d.parts; it.partNumber = d.partNumber; it.note = d.note;
+    });
+  });
+}
+function itemRichness(it) {
+  return ['intervalKm', 'intervalMonths', 'parts', 'partNumber', 'note'].filter((k) => it[k] != null && it[k] !== '').length;
+}
+/* 同じID、または同じ名前の整備項目を1つにまとめる。記録は残す項目のIDへ付け替えるので消えない。 */
+function dedupeItems(data) {
+  const logs = Array.isArray(data.logs) ? data.logs : [];
+  const logCount = new Map();
+  logs.forEach((l) => { if (l && l.itemId) logCount.set(l.itemId, (logCount.get(l.itemId) || 0) + 1); });
+  const remap = new Map();
+  const kept = [];
+  const byId = new Map();
+  const byName = new Map();
+  const better = (a, b) => {
+    const la = logCount.get(a.id) || 0, lb = logCount.get(b.id) || 0;
+    if ((la > 0) !== (lb > 0)) return la > 0 ? a : b;
+    const ra = itemRichness(a), rb = itemRichness(b);
+    if (ra !== rb) return ra > rb ? a : b;
+    return a;
+  };
+  data.items.filter((it) => it && typeof it === 'object').forEach((it) => {
+    it.id = String(it.id || '');
+    const nk = normItemName(it.name);
+    let target = (it.id && byId.get(it.id)) || null;
+    if (!target && nk && byName.has(nk)) {
+      const cand = byName.get(nk);
+      const bothBuiltin = cand.id !== it.id && cand.builtin !== false && it.builtin !== false && legacyItemDefaults(cand.id) && legacyItemDefaults(it.id);
+      if (!bothBuiltin) target = cand;
+    }
+    if (!target) {
+      kept.push(it);
+      if (it.id) byId.set(it.id, it);
+      if (nk) byName.set(nk, it);
+      return;
+    }
+    const winner = better(target, it);
+    const loser = winner === target ? it : target;
+    if (winner !== target) kept[kept.indexOf(target)] = winner;
+    if (loser.enabled !== false) winner.enabled = true;
+    if (loser.id && loser.id !== winner.id) remap.set(loser.id, winner.id);
+    [winner.id, loser.id].forEach((id) => { if (id) byId.set(id, winner); });
+    [normItemName(winner.name), nk].forEach((k) => { if (k) byName.set(k, winner); });
+  });
+  if (remap.size) {
+    logs.forEach((l) => {
+      if (!l || !remap.has(l.itemId)) return;
+      let id = l.itemId, guard = 0;
+      while (remap.has(id) && guard++ < 50) id = remap.get(id);
+      l.itemId = id;
+    });
+  }
+  data.items = kept;
+}
+function repairItems(data) {
+  data.items = data.items.filter((it) => it && typeof it === 'object');
+  if (!data.items.length) data.items = presetItems();
+  repairClonedBuiltinItems(data);
+  dedupeItems(data);
+}
 function normalize(data) {
   data.app = 'avenis-techou'; data.version = 1;
   data.logs = Array.isArray(data.logs) ? data.logs : [];
@@ -1174,6 +1291,7 @@ function normalize(data) {
   data.vehicle = Object.assign(vehicleDefaults, data.vehicle || {});
   data.vehicle.odometerKm = Number(data.vehicle.odometerKm) || 0;
   data.logs.forEach(fixLog); data.shifts.forEach(fixShift); data.expenses.forEach(fixExpense); data.sessions.forEach(fixSession); data.quests.forEach(fixQuest); data.tipLogs.forEach(fixTipLog);
+  repairItems(data);
   data.items.forEach((item, i) => { item.order = i; item.enabled = item.enabled !== false; });
   return data;
 }
@@ -3469,7 +3587,13 @@ function homeView() {
   return annBanner() + timerCard() + weatherCard() + welcome + backup + scooterHome + syncNote + '<p class="muted small">' + (paidAllowed() ? 'データはこの端末に残り、ログイン中のアカウントへ同期されます。' : 'データはこの端末の中に保存されます。クラウド同期は' + PAID_LOCK_TEXT + 'の機能です。') + '<a href="../privacy.html">プライバシーポリシー</a></p><p class="muted small">Uber Technologies, Inc.および関連会社とは関係のない非公式アプリです。Uber、Uber Eatsは同社の商標です。</p>';
 }
 function maintOptions(selectedId, snapshot) {
-  const items = state.items.filter((i) => i.enabled || i.id === selectedId);
+  const seenIds = new Set(), seenNames = new Set();
+  const items = state.items.filter((i) => i.enabled || i.id === selectedId).filter((i) => {
+    const nk = normItemName(i.name);
+    if (seenIds.has(i.id) || (nk && seenNames.has(nk) && i.id !== selectedId)) return false;
+    seenIds.add(i.id); if (nk) seenNames.add(nk);
+    return true;
+  });
   let html = items.map((i) => '<option value="' + esc(i.id) + '"' + (i.id === selectedId ? ' selected' : '') + '>' + esc(i.name) + '</option>').join('');
   if (selectedId && !items.some((i) => i.id === selectedId)) html = '<option value="' + esc(selectedId) + '" selected>' + esc(snapshot || selectedId) + '</option>' + html;
   return html;
@@ -4239,7 +4363,8 @@ function vehMakerChanged(sel) {
   const form = sel.form;
   if (!form) return;
   const keep = {};
-  [...form.elements].forEach((el) => { if (el.name && el.id !== 'veh-maker') keep[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
+  const vehBox = document.getElementById('vehicle-identity');
+  [...(vehBox ? vehBox.querySelectorAll('input, select, textarea') : [])].forEach((el) => { if (el.name && el.id !== 'veh-maker') keep[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
   const openDetails = [...form.querySelectorAll('details')].map((d) => d.open);
   const draft = Object.assign({}, state.vehicle);
   const mk = sel.value;
@@ -4251,7 +4376,8 @@ function vehMakerChanged(sel) {
   const tmp = document.createElement('div');
   tmp.innerHTML = bikeIdentityFields(draft);
   box.replaceWith(tmp.firstElementChild);
-  [...form.elements].forEach((el) => {
+  const vehNext = document.getElementById('vehicle-identity');
+  [...(vehNext ? vehNext.querySelectorAll('input, select, textarea') : [])].forEach((el) => {
     if (!el.name || el.id === 'veh-maker' || !(el.name in keep)) return;
     if (el.name === 'model' || el.name === 'modelOther' || el.name === 'makerOther') return;
     if (el.type === 'checkbox') el.checked = keep[el.name]; else el.value = keep[el.name];
@@ -5207,7 +5333,10 @@ function readAndSaveSettings(quiet) {
   state.settings.soonDays = soonDays;
   if (form.amazonTag) state.settings.amazonTag = form.amazonTag.value.trim();
   if (form.rakutenId) state.settings.rakutenId = form.rakutenId.value.trim();
-  state.items = items;
+  const itemBox = { items: items, logs: state.logs };
+  dedupeItems(itemBox);
+  state.items = itemBox.items;
+  state.logs = itemBox.logs;
   save();
   if (!quiet) toast('保存しました');
   return null;
