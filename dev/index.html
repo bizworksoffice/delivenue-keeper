@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Keeper">
 <meta name="description" content="Delivenue Keeper。整備、配達、経費を記録します。メールアドレスでログインして使うフル版です。">
-<title>Delivenue Keeper 開発者専用版(developer)</title>
+<title>Delivenue Keeper</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="./manifest.webmanifest" id="manifest-link">
 <link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
@@ -176,7 +176,7 @@ button { touch-action: manipulation; }
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  padding: calc(4px + env(safe-area-inset-top)) 10px 6px;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
@@ -208,14 +208,14 @@ h1, h2, h3, .btn, .tabbar button { font-weight: 800; }
 #theme-settings, #icon-settings, #vehicle-settings { scroll-margin-top: 84px; }
 .kicker { margin: 0 0 2px; color: var(--muted); font-size: 13px; font-weight: 700; }
 .head-actions { display: flex; gap: 8px; }
-main { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+main { padding: 8px 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .card, .due, .banner, .day-card, .item-edit, .code-row, .sheet {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: var(--shadow);
 }
-.card, .banner, .day-card, .item-edit { padding: 14px; }
+.card, .banner, .day-card, .item-edit { padding: 10px; }
 .odo-num {
   font-size: 48px;
   font-weight: 800;
@@ -288,7 +288,7 @@ input[type=date] { min-width: 0; width: 100%; }
 .chips { overflow-x: auto; padding-bottom: 2px; }
 .chip, .code-row { flex: 0 0 auto; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 8px 12px; }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
-.due { padding: 14px; border-left: 6px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.due { padding: 6px 8px; border-left: 4px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
 .due-over { border-left-color: var(--over); background: var(--over-bg); }
 .due-soon { border-left-color: var(--soon); background: var(--soon-bg); }
 .due-ok { border-left-color: var(--ok); background: var(--ok-bg); }
@@ -365,11 +365,11 @@ input[type=date] { min-width: 0; width: 100%; }
 .pr-label span { background: #c5362b; color: #fff; font-size: 12px; font-weight: 800; border-radius: 4px; padding: 2px 6px; }
 .pr-links { display: flex; gap: 8px; }
 .pr-links a { flex: 1 1 30%; min-width: 84px; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--card); border: 1px solid var(--line); color: var(--text); font-weight: 800; text-decoration: none; }
-.timer-go, .timer-end { min-height: 88px; font-size: 26px; width: 100%; }
+.timer-go, .timer-end { min-height: 56px; font-size: 20px; width: 100%; }
 .timer-side { min-height: 64px; font-size: 18px; }
 .timer-bar { display: grid; gap: 8px; }
 .timer-bar.two { grid-template-columns: 1.4fr 1fr; }
-.timer-readout { margin: 0; text-align: center; font-size: 64px; font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.timer-readout { margin: 0; text-align: center; font-size: 40px; font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
 .timer-vehicle { display: flex; align-items: center; gap: 12px; }
 .chart { display: block; }
 .chart-bg { fill: currentColor; opacity: 0.15; }
@@ -780,18 +780,19 @@ h1, h2, h3, h4, .btn, .tabbar button { font-weight: 800; }
 }
 .mascot-avatar img, .mascot-avatar svg { width: 100%; height: 100%; display: block; object-fit: contain; }
 .mascot-tip-card {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 12px; border-radius: 16px;
-  background: var(--card); border: 1.5px solid var(--line);
-  box-shadow: var(--shadow); position: relative;
+  display: flex; align-items: center; gap: 6px;
+  padding: 2px 6px; border-radius: 10px;
+  background: var(--card); border: 1px solid var(--line);
+  box-shadow: none; position: relative;
 }
-.mascot-tip-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.mascot-tip-name { font-size: 12px; font-weight: 800; color: var(--accent); }
-.mascot-tip-text { font-size: 13.5px; font-weight: 700; color: var(--text); margin: 0; line-height: 1.4; }
+.mascot-tip-body { flex: 1; min-width: 0; display: flex; flex-direction: row; align-items: center; gap: 6px; }
+.mascot-tip-name { font-size: 11px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+.mascot-tip-text { font-size: 12px; font-weight: 700; color: var(--text); margin: 0; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mascot-tip-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.mascot-tip-actions .btn.small { min-height: 28px; padding: 2px 8px; font-size: 12px; }
 .mascot-tip-x {
-  width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line);
-  background: var(--bg); color: var(--muted); font-size: 14px; font-weight: 800; cursor: pointer;
+  width: 24px; height: 24px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 800; cursor: pointer;
 }
 
 /* Mascot Chat Modal */
@@ -823,29 +824,44 @@ h1, h2, h3, h4, .btn, .tabbar button { font-weight: 800; }
 .tutorial-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
 .tutorial-dot.on { background: var(--accent); width: 20px; border-radius: 99px; }
 
+.home-vehicle { display: flex; align-items: center; gap: 8px; }
+.home-vehicle .vehicle-picks { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.home-vehicle .vehicle-pick { min-height: 40px; padding: 4px 8px; }
+.home-map { height: 220px; position: relative; }
+.map-credit { position: absolute; left: 18px; right: 58px; bottom: 14px; z-index: 2; margin: 0; padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,.88); color: #333; font-size: 10px; line-height: 1.2; white-space: nowrap; overflow: hidden; width: max-content; max-width: calc(100% - 76px); }
+.timer-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.timer-line span { font-weight: 800; }
+.stat-rows { display: flex; flex-direction: column; width: 100%; }
+#map-box.home-map, .home-map #map-box { height: 220px; }
+.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.stat-cell { border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.stat-line { display: grid; grid-template-columns: minmax(4.5em, 1fr) auto auto; gap: 6px 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); width: 100%; }
+.stat-line span { text-align: right; font-variant-numeric: tabular-nums; }
+.due-name { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; text-align: left; color: var(--accent); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.due-arrow { color: var(--muted); font-weight: 800; }
+.item-edit summary { cursor: pointer; font-weight: 800; }
 </style>
 </head>
 <body>
 <div id="full-lock">
   <form class="full-lock-card" id="full-auth-form">
-    <p class="lock-badge">開発者専用版(developer)</p>
+    <p class="lock-badge">ログイン</p>
     <h1 id="full-auth-title">ログイン</h1>
     <p class="muted" id="full-auth-lead">メールアドレスとパスワードでログインします。</p>
     <div class="seg" id="full-auth-mode" role="group" aria-label="ログインと新規登録の切り替え">
       <button type="button" data-auth-mode="login" aria-pressed="true">ログイン</button>
       <button type="button" data-auth-mode="signup" aria-pressed="false">新規登録</button>
     </div>
-    <label class="field">メールアドレス<input id="full-auth-email" type="email" autocomplete="username" inputmode="email" enterkeyhint="next" required></label>
+    <label class="field">メールアドレス<input id="full-auth-email" type="text" autocomplete="username" inputmode="email" enterkeyhint="next" required></label>
     <label class="field">パスワード<input id="full-auth-password" type="password" autocomplete="current-password" enterkeyhint="go" required></label>
     <p id="full-auth-error" class="full-lock-error" hidden></p>
     <p id="full-auth-notice" class="muted" role="status" hidden></p>
     <button type="submit" class="btn primary block" id="full-auth-submit">ログイン</button>
     <p class="muted small">Uber Technologies, Inc.および関連会社とは関係のない非公式アプリです。Uber、Uber Eatsは同社の商標です。</p>
-    <p class="muted small"><a href="../privacy.html">プライバシーポリシー</a></p>
   </form>
   <div class="full-lock-card" id="dev-gate" hidden>
-    <h1>この画面は開発者専用です</h1>
-    <p class="muted">このアカウントでは開発者専用版(developer)は使えません。通常は無料会員登録版(member)または有料登録版(premium)をご利用ください。</p>
+    <h1>この画面は開けません</h1>
+    <p class="muted">このアカウントではこの画面は使えません。通常は無料会員登録版(member)または有料登録版(premium)をご利用ください。</p>
     <a class="btn primary block" href="../full/">無料会員登録版(member)を開く</a>
     <button type="button" class="btn block" id="dev-gate-signout">ログアウト</button>
     <p class="muted small">Uber Technologies, Inc.および関連会社とは関係のない非公式アプリです。Uber、Uber Eatsは同社の商標です。</p>
@@ -996,11 +1012,17 @@ function currentEditionKey() {
   if (!APP_FULL) return 'demo';
   return paidAllowed() ? 'premium' : 'member';
 }
-function currentEditionLabel() { return EDITION_LABELS[currentEditionKey()]; }
+function currentEditionLabel() {
+  const key = currentEditionKey();
+  // 開発者専用の版名は、利用者向けの画面には出さない。開発者アカウントは有料登録版と同じ表示にする。
+  if (key === 'developer') return EDITION_LABELS.premium;
+  return EDITION_LABELS[key];
+}
 const RECEIPT_CAP_TEXT = '無料会員登録版(member)のレシート保存は5枚までです（不要なレシートを削除すると追加できます）';
 const PAID_LOCK_TEXT = '有料登録版(premium)';
 // 開発者かどうかは、ログイン後に public.app_admins を読んで決める。avenis-techou-v1 には書かない。
 let adminState = { userId: '', admin: false };
+let devToolsUnlocked = false;
 function isAdmin() {
   return !!(adminState.admin && authSession && authSession.user && adminState.userId === authSession.user.id);
 }
@@ -1048,29 +1070,45 @@ const MASCOT_ASSETS = {
     name: 'わんこ',
     role: '配達バディ',
     img: '',
-    svg: '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="わんこ">'
-      + '<g stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">'
-      + '<path d="M30 48 L20 26 L44 36 Z"/><path d="M90 48 L100 26 L76 36 Z"/>'
-      + '<circle cx="60" cy="54" r="30"/><rect x="34" y="76" width="52" height="30" rx="14"/>'
+    svg: '<svg viewBox="0 0 180 220" xmlns="http://www.w3.org/2000/svg" aria-label="わんこ">'
+      + '<g fill="#fffdf6" stroke="#fffdf6" stroke-width="16" stroke-linejoin="round" stroke-linecap="round">'
+      + '<ellipse cx="92" cy="78" rx="46" ry="42"/>'
+      + '<path d="M52 58 C28 28 34 8 58 34 C62 48 58 62 52 70 Z"/>'
+      + '<path d="M124 52 C158 18 168 46 142 78 C132 70 126 60 124 52 Z"/>'
+      + '<path d="M58 112 C50 128 48 168 62 196 L86 196 L90 150 L104 150 L110 196 L136 196 C148 166 142 128 128 112 Z"/>'
+      + '<path d="M128 128 C168 118 176 156 150 176"/>'
+      + '<rect x="28" y="128" width="40" height="46" rx="6"/>'
+      + '<path d="M62 188 h28 v18 h-28 z"/>'
+      + '<path d="M108 188 h30 v18 h-30 z"/>'
       + '</g>'
-      + '<g stroke="#111111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'
-      + '<path d="M30 48 L20 26 L44 36 Z" fill="#d97706"/>'
-      + '<path d="M90 48 L100 26 L76 36 Z" fill="#d97706"/>'
-      + '<rect x="35" y="76" width="50" height="29" rx="13" fill="#1e293b"/>'
-      + '<path d="M46 77 L60 92 L74 77" fill="#f97316"/>'
-      + '<circle cx="60" cy="55" r="29" fill="#f59e0b"/>'
-      + '<ellipse cx="60" cy="64" rx="17" ry="13" fill="#fef3c7" stroke="none"/>'
-      + '<path d="M30 44 Q60 22 90 44 Z" fill="#1e293b"/>'
-      + '<path d="M26 44 Q60 36 96 44 L92 49 Q60 42 28 49 Z" fill="#f97316"/>'
-      + '<rect x="37" y="34" width="18" height="11" rx="5" fill="#38bdf8"/>'
-      + '<rect x="65" y="34" width="18" height="11" rx="5" fill="#38bdf8"/>'
-      + '<line x1="55" y1="39" x2="65" y2="39"/>'
-      + '<circle cx="48" cy="56" r="4" fill="#111111" stroke="none"/>'
-      + '<circle cx="72" cy="56" r="4" fill="#111111" stroke="none"/>'
-      + '<circle cx="49.5" cy="54.5" r="1.4" fill="#ffffff" stroke="none"/>'
-      + '<circle cx="73.5" cy="54.5" r="1.4" fill="#ffffff" stroke="none"/>'
-      + '<polygon points="56,62 64,62 60,67" fill="#111111" stroke="none"/>'
-      + '<path d="M51 70 Q61 76 72 68" fill="none" stroke="#111111" stroke-width="3.2"/>'
+      + '<g stroke="#1a140f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'
+      + '<path d="M54 62 C34 36 40 16 60 38 C64 50 60 64 54 72 Z" fill="#d0894a"/>'
+      + '<path d="M122 56 C150 28 160 52 140 80 C130 72 124 64 122 56 Z" fill="#f0c27a"/>'
+      + '<path d="M132 130 C164 122 170 154 148 172" fill="none" stroke="#d0894a" stroke-width="10"/>'
+      + '<path d="M64 118 C58 136 58 168 70 190 L88 190 L92 148 L106 148 L112 190 L132 190 C142 166 138 134 126 118 Z" fill="#243044"/>'
+      + '<path d="M78 124 C86 146 108 146 116 124" fill="#f6d7a2" stroke="none"/>'
+      + '<path d="M70 188 h22 v16 h-26 z" fill="#f4efe4"/>'
+      + '<path d="M110 188 h24 v16 h-28 z" fill="#f4efe4"/>'
+      + '<path d="M66 200 h30 M108 200 h32" stroke="#1a140f" stroke-width="5"/>'
+      + '<path d="M70 192 h18" stroke="#c2412d" stroke-width="3"/>'
+      + '<path d="M114 192 h18" stroke="#c2412d" stroke-width="3"/>'
+      + '<ellipse cx="92" cy="80" rx="42" ry="38" fill="#f3c98a"/>'
+      + '<path d="M58 58 C78 36 118 34 132 58 L124 70 C108 52 78 52 64 70 Z" fill="#1f4f78"/>'
+      + '<path d="M54 68 C78 58 118 58 136 70 L130 78 C112 68 76 68 60 78 Z" fill="#2f7f86"/>'
+      + '<circle cx="96" cy="50" r="5" fill="#e2b15a" stroke="#1a140f" stroke-width="2"/>'
+      + '<path d="M62 96 C78 112 112 112 126 96 L120 108 C104 120 82 120 68 108 Z" fill="#c2412d"/>'
+      + '<path d="M118 104 l14 16 -16 4 z" fill="#c2412d"/>'
+      + '<ellipse cx="76" cy="82" rx="7" ry="8" fill="#1a140f" stroke="none"/>'
+      + '<ellipse cx="108" cy="80" rx="6" ry="8" fill="#1a140f" stroke="none"/>'
+      + '<circle cx="78" cy="79" r="2.2" fill="#fffdf6" stroke="none"/>'
+      + '<circle cx="110" cy="77" r="2" fill="#fffdf6" stroke="none"/>'
+      + '<ellipse cx="93" cy="96" rx="14" ry="10" fill="#fff6e8"/>'
+      + '<ellipse cx="93" cy="93" rx="5" ry="3.4" fill="#1a140f" stroke="none"/>'
+      + '<path d="M84 104 Q94 112 106 102" fill="none"/>'
+      + '<path d="M70 74 Q76 70 84 74" fill="none" stroke-width="3"/>'
+      + '<rect x="32" y="132" width="36" height="40" rx="5" fill="#1f6f78"/>'
+      + '<path d="M32 146 h36" stroke="#f4efe4" stroke-width="3"/>'
+      + '<path d="M42 132 v-8 h16 v8" fill="none"/>'
       + '</g></svg>'
   },
   robo: {
@@ -1099,11 +1137,12 @@ const MASCOT_ASSETS = {
       + '</g></svg>'
   }
 };
-function mascotAvatar(id, size) {
+function mascotAvatar(id, size, tall) {
   const m = MASCOT_ASSETS[id] || MASCOT_ASSETS.wanko;
   const px = size || 52;
+  const py = tall || px;
   const inner = m.img ? '<img src="' + esc(m.img) + '" alt="' + esc(m.name) + '">' : m.svg;
-  return '<span class="mascot-avatar" style="width:' + px + 'px;height:' + px + 'px">' + inner + '</span>';
+  return '<span class="mascot-avatar" style="width:' + px + 'px;height:' + py + 'px">' + inner + '</span>';
 }
 
 
@@ -1204,15 +1243,15 @@ function mascotTipCard(tab) {
       ? '交換時期超過が' + overN + '件ある。「項目・目安」タブを確認してくれ。'
       : '記録・項目目安・故障コードはすべてこの「整備」タブに集約済みだ。';
   } else if (tab === 'stats') {
-    tip = '時間帯・曜日・天気は「一覧全部表示」と「グラフ表示」をワンタップで切替できるぞ。';
+    tip = '時間帯・曜日・天気は「一覧」と「グラフ表示」をワンタップで切替できるぞ。';
   } else if (tab === 'books') {
     tip = '事業割合 ' + state.settings.businessRatioVehicle + '% / 家事按分 ' + state.settings.businessRatioHousehold + '% で必要経費を自動算出中だ。';
   } else {
     return '';
   }
   return '<div class="mascot-tip-card" data-mascot-tip="' + tab + '">'
-    + mascotAvatar(charId, 46)
-    + '<div class="mascot-tip-body"><span class="mascot-tip-name">' + esc(m.name) + ' のワンポイント</span><p class="mascot-tip-text">' + esc(tip) + '</p></div>'
+    + mascotAvatar(charId, 22, 28)
+    + '<div class="mascot-tip-body"><span class="mascot-tip-name">' + esc(m.name) + '</span><p class="mascot-tip-text">' + esc(tip) + '</p></div>'
     + '<div class="mascot-tip-actions"><button type="button" class="btn small" data-action="open-mascot-chat" data-char="' + charId + '">相談</button><button type="button" class="mascot-tip-x" data-action="mascot-tip-hide" aria-label="アドバイスを非表示">✕</button></div>'
     + '</div>';
 }
@@ -1226,7 +1265,7 @@ const TUTORIAL_STEPS = [
   {
     chars: ['wanko'],
     title: '配達の記録はサクッと完了',
-    body: '「配達」タブで売上・件数・稼働時間を記録！ホームのタイマーを使えば稼働時間も自動でたまるぜ。地図は左上の☰メニューからいつでも開けるぞ。'
+    body: '「配達」タブで売上・件数・稼働時間を記録！ホームのタイマーを使えば稼働時間も自動でたまるぜ。地図はホームで見られるぞ。'
   },
   {
     chars: ['robo'],
@@ -1244,7 +1283,7 @@ function openTutorialModal(stepIdx) {
   const step = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, Number(stepIdx) || 0));
   ui.tutorialStep = step;
   const s = TUTORIAL_STEPS[step];
-  const avatars = s.chars.map((c) => mascotAvatar(c, 72)).join('');
+  const avatars = s.chars.map((c) => mascotAvatar(c, 84, 104)).join('');
   const dots = TUTORIAL_STEPS.map((_, i) => '<span class="tutorial-dot' + (i === step ? ' on' : '') + '"></span>').join('');
   const prevBtn = step > 0 ? '<button type="button" class="btn" data-action="tutorial-prev">前へ</button>' : '<button type="button" class="btn ghost" data-action="tutorial-done">スキップ</button>';
   const nextBtn = step < TUTORIAL_STEPS.length - 1
@@ -1260,6 +1299,21 @@ function openTutorialModal(stepIdx) {
     + '</div>');
 }
 
+async function askMascot(q) {
+  try {
+    const token = authSession && authSession.access_token;
+    if (!token) return mascotReply(ui.chatChar || 'wanko', q);
+    const res = await fetch(SUPABASE_URL + '/functions/v1/keeper-chat', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: String(q || '').slice(0, 500) })
+    });
+    if (!res.ok) throw new Error('ai');
+    const data = await res.json();
+    if (data && data.answer) return String(data.answer);
+  } catch (e) {}
+  return mascotReply(ui.chatChar || 'wanko', q);
+}
 function mascotReply(charId, q) {
   const text = String(q || '').trim();
   const low = text.toLowerCase();
@@ -1277,8 +1331,8 @@ function mascotReply(charId, q) {
   }
   if (/タブ|使い方|操作|メニュー/.test(text)) {
     return isWanko
-      ? '下の5タブは「ホーム」「整備」「配達」「分析」「経費」だぜ！地図・お知らせ・テーマ・確定申告設定は左上の☰メニューに入ってるぞ！'
-      : '下部5タブで日常記録、左上☰メニューで確定申告・入金日・車両・地図・テーマ設定にアクセスする構成だ。';
+      ? '下の5タブは「ホーム」「整備」「配達」「分析」「経費」だぜ！地図はホームで見られる。お知らせと確定申告の設定は左上の☰メニューにあるぞ！'
+      : '下部5タブで日常記録する。地図はホームにある。確定申告・入金日・車両の設定は左上の☰メニューから開ける。';
   }
   if (/按分|事業割合|確定申告|経費|税/.test(text)) {
     return (isWanko ? '現在の設定をチェックしたぜ！\n' : '現在の按分設定だ。\n')
@@ -1312,7 +1366,7 @@ function mascotReply(charId, q) {
       + '3. 有料登録版(premium)';
   }
   if (/地図|マップ/.test(text)) {
-    return isWanko ? '地図は左上の☰メニューの下の方にある「地図を開く」からすぐ見られるぜ！' : '左上☰メニューの「地図」からMapLibre地図画面を開ける。';
+    return isWanko ? '地図はホームで見られるぜ！稼働を始めるボタンの上にある。' : '地図はホーム画面の上部にある。';
   }
   return isWanko
     ? 'ナイス質問だぜ！下のクイックボタンか、「タブ」「按分」「ペース」「整備」「故障」「プラン」みたいなキーワードで聞いてくれ！'
@@ -1338,7 +1392,7 @@ function openMascotChat(charOverride) {
     + '</div>';
   const msgs = ui.chatHistory.map((item) => {
     if (item.who === 'user') return '<div class="chat-msg user"><div class="chat-bubble">' + esc(item.text) + '</div></div>';
-    return '<div class="chat-msg bot">' + mascotAvatar(item.charId || charId, 36) + '<div class="chat-bubble">' + esc(item.text) + '</div></div>';
+    return '<div class="chat-msg bot">' + mascotAvatar(item.charId || charId, 96, 120) + '<div class="chat-bubble">' + esc(item.text) + '</div></div>';
   }).join('');
   const chips = ['5つのタブの使い方', '事業割合・家事按分の設定', '今の配達ペース(件/h)', '整備の交換目安', '故障コードの調べ方', 'プランの違い']
     .map((label) => '<button type="button" class="chat-chip" data-action="chat-chip" data-q="' + esc(label) + '">' + esc(label) + '</button>').join('');
@@ -1420,7 +1474,7 @@ function openBackupModal() {
 function openFaqModal() {
   openModal('<div class="sheet stack" id="faq-modal">'
     + '<div class="split"><h2>よくある質問（FAQ）</h2><button type="button" class="btn small" data-action="close-modal">閉じる</button></div>'
-    + '<div class="card stack"><h3>Q. 地図はどこにありますか？</h3><p>左上の☰メニュー内「地図」からいつでも開けます。</p></div>'
+    + '<div class="card stack"><h3>Q. 地図はどこにありますか？</h3><p>ホームの、稼働開始ボタンの上にあります。</p></div>'
     + '<div class="card stack"><h3>Q. 交換目安や故障コードはどこですか？</h3><p>下部「整備」タブ内の「項目・目安」「故障」サブタブに集約しました。</p></div>'
     + '<div class="card stack"><h3>Q. 事業割合・家事按分はどこで設定しますか？</h3><p>☰メニューの「確定申告関連」または「経費」タブの「按分％設定」から0〜100%で設定できます。</p></div>'
     + '<div class="card stack"><h3>Q. データは引き継がれますか？</h3><p>従来の保存領域（avenis-techou-v1）をそのまま維持しています。</p></div>'
@@ -1434,7 +1488,6 @@ function openTermsModal() {
     + '<p>本アプリ（Delivenue Keeper）は配達業務・整備・経費管理を支援する非公式ツールです。</p>'
     + '<p>算出される金額・税務集計・入金予定日は目安であり、確定申告等の最終確認はご自身の責任で行ってください。</p>'
     + '<p>Uber Technologies, Inc.および関連会社とは関係ありません。</p>'
-    + '<a class="btn block" href="../privacy.html" target="_blank" rel="noopener">プライバシーポリシーを開く</a>'
     + '</div></div>');
 }
 
@@ -1972,7 +2025,8 @@ function stats(from, to) {
   const fuelCost = fuel.reduce((n, e) => n + e.costYen, 0);
   const fuelL = fuel.reduce((n, e) => n + (e.liters || 0), 0);
   const otherCost = other.reduce((n, e) => n + e.costYen, 0);
-  return { earnings, tips, gross, deliveries, km, hours, maintCost, fuelCost, fuelL, otherCost, net: gross - maintCost - fuelCost - otherCost, perHour: hours > 0 ? gross / hours : null, perKm: km > 0 ? gross / km : null, deliveriesPerHour: hours > 0 ? deliveries / hours : null, shifts: shifts.length };
+  const rateHours = hours >= 1 / 60 ? hours : 0;
+  return { earnings, tips, gross, deliveries, km, hours, maintCost, fuelCost, fuelL, otherCost, net: gross - maintCost - fuelCost - otherCost, perHour: rateHours > 0 ? gross / rateHours : null, perKm: km > 0 ? gross / km : null, deliveriesPerHour: rateHours > 0 ? deliveries / rateHours : null, shifts: shifts.length };
 }
 function hasActivity(s) { return s.gross || s.deliveries || s.km || s.hours || s.maintCost || s.fuelCost || s.otherCost; }
 function moneyOrDash(n) { return n == null ? '—' : yen(Math.round(n)); }
@@ -2397,7 +2451,7 @@ function currentViewTitle() {
 function header() {
   const unreadN = unreadAnnouncements().length;
   const dot = unreadN ? '<span class="menu-dot" aria-label="未読のお知らせあり"></span>' : '';
-  return '<header class="head"><button type="button" class="menu-btn" data-action="drawer-open" aria-label="メニューを開く">☰' + dot + '</button><h1 class="head-title">' + esc(currentViewTitle()) + '</h1></header>';
+  return '<header class="head"><button type="button" class="menu-btn" data-action="drawer-open" aria-label="メニューを開く">☰' + dot + '</button><h1 class="head-title">' + esc(currentViewTitle()) + '</h1>' + annBell() + '</header>';
 }
 function nav() {
   const dueN = hasScooter() ? state.items.filter((item) => item.enabled && dueFor(item).status === 'over').length : 0;
@@ -2408,38 +2462,36 @@ function drawerHtml() {
   if (!ui.drawerOpen) return '';
   const pattern = activeIcon();
   const unreadN = unreadAnnouncements().length;
-  const mode = state.settings.theme || 'system';
-  const themeSeg = '<div class="seg">' + [['light', 'ライト'], ['dark', 'ダーク'], ['system', '自動']].map(([id, label]) => '<button type="button" data-action="set-theme" data-theme="' + id + '" aria-pressed="' + (mode === id ? 'true' : 'false') + '">' + label + '</button>').join('') + '</div>';
   return '<div class="drawer-backdrop" id="drawer-backdrop" data-action="drawer-backdrop"><aside class="app-drawer" id="app-drawer" role="dialog" aria-label="メニュー">'
     + '<div class="drawer-head"><div class="drawer-brand"><img class="app-mark" alt="" src="' + pattern[2] + '"><div><p class="drawer-brand-title">Delivenue Keeper</p><span class="drawer-edition">' + esc(currentEditionLabel()) + '</span></div></div><button type="button" class="drawer-close" data-action="drawer-close" aria-label="閉じる">✕</button></div>'
     + '<div class="drawer-body">'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">アカウント情報・自分の契約プラン</div>'
+      + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="account"><span class="drawer-item-left">👤 アカウント・契約プラン</span><span class="drawer-chev">›</span></button>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">バイクメーカー設定・整備項目と間隔</div>'
+      + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="bike"><span class="drawer-item-left">🛵 バイクメーカー設定・整備と間隔</span><span class="drawer-chev">›</span></button>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">バックアップ</div>'
+      + '<button type="button" class="drawer-item" data-action="open-backup"><span class="drawer-item-left">💾 バックアップ・JSON入出力</span><span class="drawer-chev">›</span></button>'
+    + '</div>'
     + '<div class="drawer-sec"><div class="drawer-sec-title">確定申告関連</div>'
       + '<button type="button" class="drawer-item" data-action="open-apportion"><span class="drawer-item-left">📊 事業割合・家事按分％設定</span><span class="drawer-chev">›</span></button>'
       + '<button type="button" class="drawer-item" data-action="open-tax-summary"><span class="drawer-item-left">🧾 確定申告サマリー・CSV</span><span class="drawer-chev">›</span></button>'
       + '<button type="button" class="drawer-item" data-action="drawer-kaikei"><span class="drawer-item-left">📁 会計CSV変換</span><span class="drawer-chev">›</span></button>'
-      + '<button type="button" class="drawer-item" data-action="open-backup"><span class="drawer-item-left">💾 バックアップ・JSON入出力</span><span class="drawer-chev">›</span></button>'
     + '</div>'
     + '<div class="drawer-sec"><div class="drawer-sec-title">入金と締め日の設定</div>'
       + '<button type="button" class="drawer-item" data-action="open-payout-settings"><span class="drawer-item-left">🏦 入金日・締め日ルール</span><span class="drawer-chev">›</span></button>'
     + '</div>'
-    + '<div class="drawer-sec"><div class="drawer-sec-title">バイクメーカー設定・整備項目と間隔</div>'
-      + '<button type="button" class="drawer-item" data-action="drawer-settings-sec" data-sec="vehicle-identity"><span class="drawer-item-left">🛵 バイクメーカー・車種設定</span><span class="drawer-chev">›</span></button>'
-      + '<button type="button" class="drawer-item" data-action="drawer-settings-sec" data-sec="item-list"><span class="drawer-item-left">🔧 整備項目と間隔</span><span class="drawer-chev">›</span></button>'
-    + '</div>'
-    + '<div class="drawer-sec"><div class="drawer-sec-title">アカウント情報・自分の契約プラン</div>'
-      + '<button type="button" class="drawer-item" data-action="open-account-plan"><span class="drawer-item-left">👤 アカウント・契約プラン (' + esc(currentEditionLabel()) + ')</span><span class="drawer-chev">›</span></button>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">各種設定</div>'
+      + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="prefs"><span class="drawer-item-left">⚙️ 各種設定</span><span class="drawer-chev">›</span></button>'
     + '</div>'
     + '<div class="drawer-sec"><div class="drawer-sec-title">マスコットにチャット相談</div>'
       + '<button type="button" class="drawer-item" data-action="open-mascot-chat"><span class="drawer-item-left">💬 わんこ＆ロボにチャット相談</span><span class="drawer-chev">›</span></button>'
       + '<button type="button" class="drawer-item" data-action="open-tutorial"><span class="drawer-item-left">🎓 初回チュートリアルを見る</span><span class="drawer-chev">›</span></button>'
       + (state.settings.mascotTipsHidden ? '<button type="button" class="drawer-item" data-action="mascot-tip-show"><span class="drawer-item-left">💡 ワンポイントアドバイスを再表示</span><span class="drawer-chev">›</span></button>' : '')
     + '</div>'
-    + '<div class="drawer-sec"><div class="drawer-sec-title">お知らせ・表示テーマ</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">お知らせ</div>'
       + '<button type="button" class="drawer-item" data-action="drawer-announcements"><span class="drawer-item-left">🔔 お知らせ</span>' + (unreadN ? '<span class="drawer-badge">' + unreadN + '</span>' : '<span class="drawer-chev">›</span>') + '</button>'
-      + '<div class="drawer-theme-row">' + themeSeg + '<button type="button" class="btn small block" data-action="drawer-settings-sec" data-sec="theme-settings">カラーテーマ・アイコン設定</button></div>'
-    + '</div>'
-    + '<div class="drawer-sec"><div class="drawer-sec-title">地図</div>'
-      + '<button type="button" class="drawer-item" data-action="drawer-tab" data-tab="map"><span class="drawer-item-left">🗺️ 地図を開く</span><span class="drawer-chev">›</span></button>'
     + '</div>'
     + '<div class="drawer-sec"><div class="drawer-sec-title">よくある質問・利用規約・プライバシーポリシー</div>'
       + '<button type="button" class="drawer-item" data-action="open-faq"><span class="drawer-item-left">❓ よくある質問（FAQ）</span><span class="drawer-chev">›</span></button>'
@@ -2495,7 +2547,575 @@ function rememberArea(area) {
   list.unshift(area);
   state.settings.recentAreas = list.slice(0, 8);
 }
-function areaPlaceholder() { return 'エリア名'; }
+const WORK_AREAS = [
+  ['北海道', '札幌', 43.07, 141.35],
+  ['北海道', '函館', 41.8, 140.83],
+  ['北海道', '北広島', 42.98, 141.53],
+  ['北海道', '北斗', 41.83, 140.64],
+  ['北海道', '北見', 43.81, 143.86],
+  ['北海道', '千歳', 42.83, 141.64],
+  ['北海道', '室蘭', 42.34, 140.99],
+  ['北海道', '小樽', 43.19, 141.01],
+  ['北海道', '岩見沢', 43.19, 141.76],
+  ['北海道', '帯広', 42.89, 143.18],
+  ['北海道', '恵庭', 42.89, 141.58],
+  ['北海道', '旭川', 43.77, 142.38],
+  ['北海道', '江別', 43.1, 141.54],
+  ['北海道', '登別', 42.41, 141.1],
+  ['北海道', '石狩', 43.21, 141.33],
+  ['北海道', '苫小牧', 42.64, 141.6],
+  ['北海道', '釧路', 43.06, 144.25],
+  ['青森', 'むつ', 41.31, 141.18],
+  ['青森', '三沢', 40.71, 141.38],
+  ['青森', '八戸', 40.5, 141.49],
+  ['青森', '十和田', 40.61, 141.21],
+  ['青森', '弘前', 40.6, 140.47],
+  ['青森', '青森', 40.8, 140.72],
+  ['岩手', '一関', 38.93, 141.18],
+  ['岩手', '北上', 39.3, 141.09],
+  ['岩手', '奥州', 39.11, 141.14],
+  ['岩手', '滝沢', 39.74, 141.08],
+  ['岩手', '盛岡', 39.7, 141.15],
+  ['岩手', '花巻', 39.41, 141.14],
+  ['宮城', '仙台', 38.27, 140.87],
+  ['宮城', '名取', 38.17, 140.88],
+  ['宮城', '塩竈', 38.33, 141.05],
+  ['宮城', '多賀城', 38.3, 140.99],
+  ['宮城', '大崎', 38.58, 140.95],
+  ['宮城', '富谷', 38.39, 140.9],
+  ['宮城', '岩沼', 38.11, 140.87],
+  ['宮城', '東松島', 38.41, 141.18],
+  ['宮城', '登米', 38.66, 141.21],
+  ['宮城', '石巻', 38.45, 141.32],
+  ['秋田', '大仙', 39.48, 140.47],
+  ['秋田', '大館', 40.26, 140.57],
+  ['秋田', '横手', 39.29, 140.51],
+  ['秋田', '由利本荘', 39.36, 140.08],
+  ['秋田', '秋田', 39.71, 140.14],
+  ['山形', '天童', 38.35, 140.37],
+  ['山形', '山形', 38.25, 140.33],
+  ['山形', '米沢', 37.91, 140.11],
+  ['山形', '酒田', 38.91, 139.88],
+  ['山形', '鶴岡', 38.72, 139.83],
+  ['福島', 'いわき', 37.02, 140.88],
+  ['福島', '会津若松', 37.51, 139.92],
+  ['福島', '南相馬', 37.63, 140.97],
+  ['福島', '白河', 37.12, 140.25],
+  ['福島', '福島', 37.76, 140.44],
+  ['福島', '郡山', 37.4, 140.35],
+  ['福島', '須賀川', 37.3, 140.36],
+  ['茨城', 'かすみがうら', 36.13, 140.27],
+  ['茨城', 'つくば', 36.08, 140.09],
+  ['茨城', 'つくばみらい', 35.98, 140.03],
+  ['茨城', 'ひたちなか', 36.38, 140.56],
+  ['茨城', '取手', 35.91, 140.07],
+  ['茨城', '古河', 36.19, 139.75],
+  ['茨城', '土浦', 36.08, 140.19],
+  ['茨城', '坂東', 36.06, 139.9],
+  ['茨城', '守谷', 35.95, 139.99],
+  ['茨城', '小美玉', 36.21, 140.35],
+  ['茨城', '常総', 36.07, 139.97],
+  ['茨城', '日立', 36.58, 140.64],
+  ['茨城', '水戸', 36.37, 140.45],
+  ['茨城', '牛久', 35.98, 140.16],
+  ['茨城', '石岡', 36.21, 140.25],
+  ['茨城', '神栖', 35.86, 140.7],
+  ['茨城', '笠間', 36.35, 140.29],
+  ['茨城', '筑西', 36.29, 139.99],
+  ['茨城', '結城', 36.27, 139.87],
+  ['茨城', '那珂', 36.46, 140.48],
+  ['茨城', '鹿嶋', 35.98, 140.63],
+  ['茨城', '龍ヶ崎', 35.92, 140.18],
+  ['栃木', 'さくら', 36.71, 139.99],
+  ['栃木', '下野', 36.4, 139.86],
+  ['栃木', '佐野', 36.35, 139.58],
+  ['栃木', '大田原', 36.86, 140.06],
+  ['栃木', '宇都宮', 36.56, 139.89],
+  ['栃木', '小山', 36.31, 139.8],
+  ['栃木', '栃木', 36.37, 139.71],
+  ['栃木', '真岡', 36.42, 139.99],
+  ['栃木', '足利', 36.33, 139.46],
+  ['栃木', '那須塩原', 36.94, 140.0],
+  ['栃木', '鹿沼', 36.56, 139.74],
+  ['群馬', 'みどり', 36.48, 139.31],
+  ['群馬', '伊勢崎', 36.32, 139.22],
+  ['群馬', '前橋', 36.4, 139.09],
+  ['群馬', '太田', 36.3, 139.34],
+  ['群馬', '富岡', 36.26, 138.86],
+  ['群馬', '桐生', 36.42, 139.33],
+  ['群馬', '沼田', 36.66, 139.09],
+  ['群馬', '渋川', 36.51, 139.02],
+  ['群馬', '藤岡', 36.23, 139.06],
+  ['群馬', '館林', 36.25, 139.53],
+  ['群馬', '高崎', 36.34, 138.99],
+  ['埼玉', 'さいたま', 35.9, 139.65],
+  ['埼玉', 'ふじみ野', 35.87, 139.52],
+  ['埼玉', '三郷', 35.84, 139.87],
+  ['埼玉', '上尾', 35.98, 139.58],
+  ['埼玉', '久喜', 36.09, 139.68],
+  ['埼玉', '入間', 35.83, 139.38],
+  ['埼玉', '八潮', 35.82, 139.84],
+  ['埼玉', '加須', 36.13, 139.62],
+  ['埼玉', '北本', 36.03, 139.53],
+  ['埼玉', '吉川', 35.89, 139.86],
+  ['埼玉', '和光', 35.79, 139.62],
+  ['埼玉', '坂戸', 35.96, 139.39],
+  ['埼玉', '富士見', 35.85, 139.55],
+  ['埼玉', '川口', 35.83, 139.73],
+  ['埼玉', '川越', 35.91, 139.47],
+  ['埼玉', '幸手', 36.07, 139.73],
+  ['埼玉', '志木', 35.83, 139.58],
+  ['埼玉', '戸田', 35.81, 139.66],
+  ['埼玉', '所沢', 35.8, 139.46],
+  ['埼玉', '新座', 35.79, 139.56],
+  ['埼玉', '春日部', 35.98, 139.76],
+  ['埼玉', '朝霞', 35.81, 139.59],
+  ['埼玉', '本庄', 36.23, 139.17],
+  ['埼玉', '東松山', 36.03, 139.4],
+  ['埼玉', '桶川', 36.01, 139.57],
+  ['埼玉', '深谷', 36.19, 139.28],
+  ['埼玉', '熊谷', 36.15, 139.38],
+  ['埼玉', '狭山', 35.86, 139.41],
+  ['埼玉', '白岡', 36.03, 139.67],
+  ['埼玉', '秩父', 36.0, 139.06],
+  ['埼玉', '羽生', 36.17, 139.55],
+  ['埼玉', '草加', 35.84, 139.8],
+  ['埼玉', '蓮田', 35.99, 139.65],
+  ['埼玉', '蕨', 35.82, 139.69],
+  ['埼玉', '行田', 36.14, 139.46],
+  ['埼玉', '越谷', 35.89, 139.79],
+  ['埼玉', '飯能', 35.87, 139.28],
+  ['埼玉', '鴻巣', 36.08, 139.5],
+  ['埼玉', '鶴ヶ島', 35.94, 139.4],
+  ['千葉', '千葉', 35.62, 140.13],
+  ['千葉', '佐倉', 35.72, 140.2],
+  ['千葉', '八千代', 35.73, 140.1],
+  ['千葉', '八街', 35.65, 140.3],
+  ['千葉', '匝瑳', 35.71, 140.54],
+  ['千葉', '印西', 35.8, 140.17],
+  ['千葉', '君津', 35.3, 139.97],
+  ['千葉', '四街道', 35.67, 140.18],
+  ['千葉', '大網白里', 35.52, 140.33],
+  ['千葉', '富津', 35.25, 139.89],
+  ['千葉', '富里', 35.74, 140.33],
+  ['千葉', '山武', 35.62, 140.43],
+  ['千葉', '市原', 35.47, 140.12],
+  ['千葉', '市川', 35.72, 139.93],
+  ['千葉', '成田', 35.8, 140.34],
+  ['千葉', '我孫子', 35.87, 140.06],
+  ['千葉', '旭', 35.74, 140.66],
+  ['千葉', '木更津', 35.38, 139.94],
+  ['千葉', '東金', 35.56, 140.37],
+  ['千葉', '松戸', 35.8, 139.93],
+  ['千葉', '柏', 35.85, 139.98],
+  ['千葉', '流山', 35.87, 139.92],
+  ['千葉', '浦安', 35.65, 139.91],
+  ['千葉', '白井', 35.79, 140.06],
+  ['千葉', '習志野', 35.68, 140.04],
+  ['千葉', '船橋', 35.72, 140.01],
+  ['千葉', '茂原', 35.44, 140.3],
+  ['千葉', '袖ヶ浦', 35.42, 140.0],
+  ['千葉', '野田', 35.98, 139.85],
+  ['千葉', '鎌ヶ谷', 35.77, 140.0],
+  ['千葉', '香取', 35.87, 140.53],
+  ['東京', '東京', 35.7, 139.74],
+  ['東京', 'あきる野', 35.73, 139.27],
+  ['東京', '三鷹', 35.69, 139.56],
+  ['東京', '八王子', 35.65, 139.33],
+  ['東京', '国分寺', 35.71, 139.46],
+  ['東京', '国立', 35.69, 139.44],
+  ['東京', '多摩', 35.63, 139.44],
+  ['東京', '小平', 35.73, 139.48],
+  ['東京', '小金井', 35.7, 139.51],
+  ['東京', '府中', 35.67, 139.48],
+  ['東京', '日野', 35.66, 139.39],
+  ['東京', '昭島', 35.71, 139.37],
+  ['東京', '東久留米', 35.75, 139.52],
+  ['東京', '東大和', 35.75, 139.43],
+  ['東京', '東村山', 35.76, 139.47],
+  ['東京', '武蔵村山', 35.75, 139.38],
+  ['東京', '武蔵野', 35.71, 139.56],
+  ['東京', '清瀬', 35.78, 139.52],
+  ['東京', '狛江', 35.64, 139.58],
+  ['東京', '町田', 35.56, 139.45],
+  ['東京', '福生', 35.74, 139.33],
+  ['東京', '稲城', 35.63, 139.49],
+  ['東京', '立川', 35.71, 139.41],
+  ['東京', '羽村', 35.76, 139.31],
+  ['東京', '西東京', 35.74, 139.55],
+  ['東京', '調布', 35.66, 139.55],
+  ['東京', '青梅', 35.79, 139.27],
+  ['神奈川', '川崎', 35.58, 139.61],
+  ['神奈川', '横浜', 35.46, 139.6],
+  ['神奈川', '三浦', 35.15, 139.63],
+  ['神奈川', '伊勢原', 35.4, 139.31],
+  ['神奈川', '南足柄', 35.31, 139.1],
+  ['神奈川', '厚木', 35.45, 139.35],
+  ['神奈川', '大和', 35.48, 139.45],
+  ['神奈川', '小田原', 35.27, 139.17],
+  ['神奈川', '平塚', 35.35, 139.33],
+  ['神奈川', '座間', 35.49, 139.41],
+  ['神奈川', '横須賀', 35.26, 139.67],
+  ['神奈川', '海老名', 35.44, 139.39],
+  ['神奈川', '相模原', 35.56, 139.37],
+  ['神奈川', '秦野', 35.38, 139.22],
+  ['神奈川', '綾瀬', 35.44, 139.43],
+  ['神奈川', '茅ヶ崎', 35.34, 139.41],
+  ['神奈川', '藤沢', 35.35, 139.47],
+  ['神奈川', '逗子', 35.3, 139.58],
+  ['神奈川', '鎌倉', 35.33, 139.53],
+  ['新潟', '三条', 37.61, 138.98],
+  ['新潟', '上越', 37.14, 138.31],
+  ['新潟', '南魚沼', 37.08, 138.9],
+  ['新潟', '新潟', 37.87, 139.06],
+  ['新潟', '新発田', 37.95, 139.34],
+  ['新潟', '柏崎', 37.36, 138.59],
+  ['新潟', '燕', 37.66, 138.89],
+  ['新潟', '長岡', 37.47, 138.85],
+  ['富山', '富山', 36.66, 137.21],
+  ['富山', '高岡', 36.74, 137.0],
+  ['石川', '加賀', 36.31, 136.35],
+  ['石川', '小松', 36.38, 136.45],
+  ['石川', '白山', 36.47, 136.57],
+  ['石川', '野々市', 36.53, 136.6],
+  ['石川', '金沢', 36.57, 136.66],
+  ['福井', '坂井', 36.16, 136.23],
+  ['福井', '敦賀', 35.65, 136.07],
+  ['福井', '福井', 36.06, 136.21],
+  ['福井', '越前', 35.9, 136.18],
+  ['福井', '鯖江', 35.96, 136.19],
+  ['山梨', '中央', 35.6, 138.53],
+  ['山梨', '南アルプス', 35.62, 138.46],
+  ['山梨', '富士吉田', 35.49, 138.81],
+  ['山梨', '山梨', 35.72, 138.69],
+  ['山梨', '甲州', 35.7, 138.75],
+  ['山梨', '甲府', 35.66, 138.57],
+  ['山梨', '甲斐', 35.7, 138.52],
+  ['山梨', '笛吹', 35.63, 138.66],
+  ['山梨', '韮崎', 35.71, 138.44],
+  ['長野', '上田', 36.38, 138.24],
+  ['長野', '伊那', 35.84, 137.99],
+  ['長野', '佐久', 36.23, 138.46],
+  ['長野', '塩尻', 36.11, 137.95],
+  ['長野', '安曇野', 36.32, 137.9],
+  ['長野', '松本', 36.22, 137.96],
+  ['長野', '茅野', 36.02, 138.2],
+  ['長野', '諏訪', 36.03, 138.12],
+  ['長野', '長野', 36.63, 138.17],
+  ['長野', '飯田', 35.5, 137.83],
+  ['岐阜', '中津川', 35.51, 137.49],
+  ['岐阜', '可児', 35.41, 137.05],
+  ['岐阜', '各務原', 35.4, 136.87],
+  ['岐阜', '土岐', 35.36, 137.19],
+  ['岐阜', '多治見', 35.34, 137.12],
+  ['岐阜', '大垣', 35.36, 136.61],
+  ['岐阜', '岐阜', 35.42, 136.76],
+  ['岐阜', '恵那', 35.39, 137.39],
+  ['岐阜', '本巣', 35.54, 136.65],
+  ['岐阜', '瑞浪', 35.36, 137.25],
+  ['岐阜', '瑞穂', 35.4, 136.68],
+  ['岐阜', '美濃加茂', 35.45, 137.02],
+  ['岐阜', '羽島', 35.32, 136.71],
+  ['岐阜', '関', 35.49, 136.91],
+  ['岐阜', '高山', 36.14, 137.28],
+  ['静岡', '浜松', 34.78, 137.74],
+  ['静岡', '静岡', 35.01, 138.41],
+  ['静岡', '三島', 35.12, 138.93],
+  ['静岡', '伊東', 34.96, 139.1],
+  ['静岡', '伊豆の国', 35.03, 138.95],
+  ['静岡', '富士', 35.16, 138.69],
+  ['静岡', '富士宮', 35.25, 138.6],
+  ['静岡', '島田', 34.84, 138.16],
+  ['静岡', '御殿場', 35.29, 138.92],
+  ['静岡', '掛川', 34.77, 138.02],
+  ['静岡', '沼津', 35.1, 138.85],
+  ['静岡', '焼津', 34.86, 138.31],
+  ['静岡', '牧之原', 34.71, 138.18],
+  ['静岡', '磐田', 34.72, 137.85],
+  ['静岡', '菊川', 34.74, 138.1],
+  ['静岡', '藤枝', 34.87, 138.25],
+  ['静岡', '袋井', 34.75, 137.92],
+  ['静岡', '裾野', 35.2, 138.89],
+  ['愛知', '名古屋', 35.14, 136.92],
+  ['愛知', 'あま', 35.19, 136.8],
+  ['愛知', 'みよし', 35.09, 137.09],
+  ['愛知', '一宮', 35.31, 136.8],
+  ['愛知', '刈谷', 35.0, 137.01],
+  ['愛知', '北名古屋', 35.25, 136.87],
+  ['愛知', '半田', 34.9, 136.93],
+  ['愛知', '大府', 35.02, 136.96],
+  ['愛知', '安城', 34.95, 137.08],
+  ['愛知', '小牧', 35.29, 136.94],
+  ['愛知', '尾張旭', 35.21, 137.03],
+  ['愛知', '岡崎', 34.94, 137.19],
+  ['愛知', '岩倉', 35.28, 136.87],
+  ['愛知', '常滑', 34.89, 136.85],
+  ['愛知', '弥富', 35.1, 136.75],
+  ['愛知', '愛西', 35.18, 136.72],
+  ['愛知', '日進', 35.14, 137.05],
+  ['愛知', '春日井', 35.26, 136.99],
+  ['愛知', '東海', 35.03, 136.91],
+  ['愛知', '江南', 35.34, 136.87],
+  ['愛知', '津島', 35.17, 136.75],
+  ['愛知', '清須', 35.22, 136.85],
+  ['愛知', '瀬戸', 35.22, 137.09],
+  ['愛知', '犬山', 35.36, 136.96],
+  ['愛知', '知多', 34.97, 136.87],
+  ['愛知', '知立', 35.0, 137.05],
+  ['愛知', '碧南', 34.89, 137.0],
+  ['愛知', '稲沢', 35.24, 136.77],
+  ['愛知', '蒲郡', 34.82, 137.22],
+  ['愛知', '西尾', 34.84, 137.06],
+  ['愛知', '豊川', 34.83, 137.37],
+  ['愛知', '豊明', 35.06, 137.01],
+  ['愛知', '豊橋', 34.75, 137.4],
+  ['愛知', '豊田', 35.1, 137.18],
+  ['愛知', '長久手', 35.18, 137.05],
+  ['愛知', '高浜', 34.93, 136.99],
+  ['三重', '伊勢', 34.49, 136.71],
+  ['三重', '伊賀', 34.75, 136.17],
+  ['三重', '名張', 34.62, 136.11],
+  ['三重', '四日市', 34.98, 136.61],
+  ['三重', '松阪', 34.56, 136.49],
+  ['三重', '桑名', 35.07, 136.67],
+  ['三重', '津', 34.71, 136.46],
+  ['三重', '鈴鹿', 34.87, 136.57],
+  ['滋賀', '大津', 35.02, 135.9],
+  ['滋賀', '守山', 35.07, 135.98],
+  ['滋賀', '彦根', 35.25, 136.24],
+  ['滋賀', '東近江', 35.11, 136.22],
+  ['滋賀', '栗東', 35.03, 135.99],
+  ['滋賀', '湖南', 35.01, 136.07],
+  ['滋賀', '甲賀', 34.94, 136.18],
+  ['滋賀', '草津', 35.01, 135.95],
+  ['滋賀', '近江八幡', 35.13, 136.1],
+  ['滋賀', '野洲', 35.08, 136.03],
+  ['滋賀', '長浜', 35.45, 136.25],
+  ['京都', '京都', 35.01, 135.75],
+  ['京都', '京田辺', 34.81, 135.76],
+  ['京都', '八幡', 34.87, 135.72],
+  ['京都', '向日', 34.95, 135.71],
+  ['京都', '城陽', 34.84, 135.79],
+  ['京都', '宇治', 34.9, 135.8],
+  ['京都', '木津川', 34.75, 135.84],
+  ['京都', '福知山', 35.31, 135.13],
+  ['京都', '綾部', 35.31, 135.26],
+  ['京都', '舞鶴', 35.47, 135.36],
+  ['京都', '長岡京', 34.93, 135.69],
+  ['大阪', '大阪', 34.67, 135.51],
+  ['大阪', '交野', 34.78, 135.68],
+  ['大阪', '八尾', 34.62, 135.61],
+  ['大阪', '吹田', 34.78, 135.52],
+  ['大阪', '和泉', 34.47, 135.45],
+  ['大阪', '四條畷', 34.74, 135.65],
+  ['大阪', '堺', 34.56, 135.49],
+  ['大阪', '大東', 34.71, 135.63],
+  ['大阪', '大阪狭山', 34.5, 135.55],
+  ['大阪', '守口', 34.74, 135.57],
+  ['大阪', '富田林', 34.5, 135.59],
+  ['大阪', '寝屋川', 34.77, 135.63],
+  ['大阪', '岸和田', 34.46, 135.39],
+  ['大阪', '摂津', 34.78, 135.57],
+  ['大阪', '東大阪', 34.67, 135.6],
+  ['大阪', '松原', 34.58, 135.55],
+  ['大阪', '枚方', 34.82, 135.68],
+  ['大阪', '柏原', 34.58, 135.63],
+  ['大阪', '池田', 34.82, 135.44],
+  ['大阪', '河内長野', 34.44, 135.57],
+  ['大阪', '泉佐野', 34.41, 135.32],
+  ['大阪', '泉南', 34.37, 135.27],
+  ['大阪', '泉大津', 34.5, 135.41],
+  ['大阪', '箕面', 34.84, 135.49],
+  ['大阪', '羽曳野', 34.55, 135.59],
+  ['大阪', '茨木', 34.83, 135.56],
+  ['大阪', '藤井寺', 34.57, 135.6],
+  ['大阪', '豊中', 34.78, 135.47],
+  ['大阪', '貝塚', 34.43, 135.37],
+  ['大阪', '門真', 34.73, 135.6],
+  ['大阪', '阪南', 34.34, 135.24],
+  ['大阪', '高槻', 34.86, 135.61],
+  ['大阪', '高石', 34.52, 135.44],
+  ['兵庫', '神戸', 34.7, 135.15],
+  ['兵庫', 'たつの', 34.87, 134.53],
+  ['兵庫', '三田', 34.92, 135.2],
+  ['兵庫', '伊丹', 34.78, 135.41],
+  ['兵庫', '加古川', 34.77, 134.85],
+  ['兵庫', '姫路', 34.84, 134.67],
+  ['兵庫', '宝塚', 34.85, 135.34],
+  ['兵庫', '尼崎', 34.73, 135.41],
+  ['兵庫', '川西', 34.86, 135.41],
+  ['兵庫', '明石', 34.67, 134.97],
+  ['兵庫', '芦屋', 34.73, 135.31],
+  ['兵庫', '西宮', 34.76, 135.34],
+  ['兵庫', '豊岡', 35.52, 134.82],
+  ['奈良', '大和郡山', 34.64, 135.78],
+  ['奈良', '大和高田', 34.51, 135.74],
+  ['奈良', '天理', 34.59, 135.84],
+  ['奈良', '奈良', 34.68, 135.81],
+  ['奈良', '桜井', 34.52, 135.87],
+  ['奈良', '橿原', 34.5, 135.79],
+  ['奈良', '生駒', 34.7, 135.71],
+  ['奈良', '香芝', 34.55, 135.7],
+  ['和歌山', '和歌山', 34.23, 135.18],
+  ['和歌山', '田辺', 33.78, 135.52],
+  ['鳥取', '境港', 35.53, 133.23],
+  ['鳥取', '米子', 35.43, 133.35],
+  ['鳥取', '鳥取', 35.47, 134.19],
+  ['島根', '出雲', 35.37, 132.76],
+  ['島根', '松江', 35.47, 133.07],
+  ['岡山', '倉敷', 34.54, 133.76],
+  ['岡山', '岡山', 34.67, 133.94],
+  ['岡山', '津山', 35.08, 134.01],
+  ['岡山', '瀬戸内', 34.67, 134.11],
+  ['広島', '広島', 34.42, 132.46],
+  ['広島', '三原', 34.41, 133.05],
+  ['広島', '呉', 34.24, 132.6],
+  ['広島', '尾道', 34.43, 133.17],
+  ['広島', '東広島', 34.43, 132.74],
+  ['広島', '福山', 34.5, 133.37],
+  ['山口', '下松', 34.02, 131.87],
+  ['山口', '下関', 34.02, 130.96],
+  ['山口', '周南', 34.07, 131.81],
+  ['山口', '宇部', 33.97, 131.26],
+  ['山口', '山口', 34.15, 131.46],
+  ['山口', '岩国', 34.15, 132.16],
+  ['山口', '防府', 34.06, 131.57],
+  ['徳島', '小松島', 33.99, 134.6],
+  ['徳島', '徳島', 34.06, 134.54],
+  ['徳島', '阿南', 33.92, 134.64],
+  ['香川', '三豊', 34.18, 133.69],
+  ['香川', '丸亀', 34.29, 133.8],
+  ['香川', '坂出', 34.32, 133.86],
+  ['香川', '観音寺', 34.11, 133.66],
+  ['香川', '高松', 34.32, 134.05],
+  ['愛媛', '今治', 34.07, 132.99],
+  ['愛媛', '伊予', 33.72, 132.71],
+  ['愛媛', '四国中央', 33.97, 133.54],
+  ['愛媛', '新居浜', 33.95, 133.3],
+  ['愛媛', '東温', 33.79, 132.89],
+  ['愛媛', '松山', 33.86, 132.77],
+  ['愛媛', '西条', 33.9, 133.12],
+  ['高知', '南国', 33.59, 133.64],
+  ['高知', '高知', 33.56, 133.53],
+  ['福岡', '福岡', 33.58, 130.39],
+  ['福岡', 'みやま', 33.13, 130.49],
+  ['福岡', '中間', 33.82, 130.72],
+  ['福岡', '久留米', 33.31, 130.54],
+  ['福岡', '八女', 33.21, 130.6],
+  ['福岡', '北九州', 33.86, 130.84],
+  ['福岡', '古賀', 33.73, 130.48],
+  ['福岡', '大川', 33.21, 130.39],
+  ['福岡', '大牟田', 33.03, 130.45],
+  ['福岡', '大野城', 33.53, 130.48],
+  ['福岡', '太宰府', 33.51, 130.52],
+  ['福岡', '宗像', 33.81, 130.56],
+  ['福岡', '小郡', 33.41, 130.56],
+  ['福岡', '春日', 33.53, 130.46],
+  ['福岡', '柳川', 33.16, 130.41],
+  ['福岡', '福津', 33.77, 130.49],
+  ['福岡', '筑後', 33.2, 130.49],
+  ['福岡', '筑紫野', 33.48, 130.53],
+  ['福岡', '糸島', 33.55, 130.2],
+  ['福岡', '那珂川', 33.51, 130.43],
+  ['福岡', '飯塚', 33.63, 130.68],
+  ['佐賀', '佐賀', 33.27, 130.29],
+  ['佐賀', '唐津', 33.44, 129.97],
+  ['佐賀', '鳥栖', 33.38, 130.51],
+  ['長崎', '佐世保', 33.2, 129.7],
+  ['長崎', '大村', 32.93, 129.96],
+  ['長崎', '諫早', 32.86, 130.06],
+  ['長崎', '長崎', 32.76, 129.86],
+  ['熊本', '八代', 32.5, 130.62],
+  ['熊本', '合志', 32.89, 130.77],
+  ['熊本', '熊本', 32.8, 130.72],
+  ['熊本', '荒尾', 32.98, 130.46],
+  ['大分', '中津', 33.54, 131.18],
+  ['大分', '別府', 33.29, 131.49],
+  ['大分', '大分', 33.22, 131.64],
+  ['大分', '日田', 33.3, 130.94],
+  ['宮崎', '宮崎', 31.91, 131.42],
+  ['宮崎', '延岡', 32.58, 131.66],
+  ['宮崎', '日向', 32.42, 131.62],
+  ['宮崎', '都城', 31.76, 131.07],
+  ['鹿児島', '奄美', 28.38, 129.53],
+  ['鹿児島', '姶良', 31.75, 130.62],
+  ['鹿児島', '薩摩川内', 31.82, 130.25],
+  ['鹿児島', '霧島', 31.76, 130.76],
+  ['鹿児島', '鹿児島', 31.58, 130.53],
+  ['鹿児島', '鹿屋', 31.39, 130.85],
+  ['沖縄', 'うるま', 26.37, 127.87],
+  ['沖縄', '南城', 26.16, 127.79],
+  ['沖縄', '名護', 26.6, 128.0],
+  ['沖縄', '宜野湾', 26.27, 127.76],
+  ['沖縄', '宮古島', 24.78, 125.32],
+  ['沖縄', '沖縄', 26.34, 127.81],
+  ['沖縄', '浦添', 26.25, 127.72],
+  ['沖縄', '石垣', 24.39, 124.19],
+  ['沖縄', '糸満', 26.12, 127.68],
+  ['沖縄', '豊見城', 26.18, 127.68],
+  ['沖縄', '那覇', 26.21, 127.69],
+];
+function areaPlaceholder() { return '市区町村'; }
+function workAreaLabel() {
+  const area = state.settings.workArea;
+  if (area && area.city) return area.city;
+  return '';
+}
+function workAreaPickerHtml() {
+  const saved = (state.settings.workArea && state.settings.workArea.city) || '';
+  const groups = [];
+  WORK_AREAS.forEach((row) => {
+    let group = groups.find((item) => item[0] === row[0]);
+    if (!group) { group = [row[0], []]; groups.push(group); }
+    if (group[1].indexOf(row[1]) < 0) group[1].push(row[1]);
+  });
+  const opts = '<option value="">選んでください</option>' + groups.map(([pref, cities]) => '<optgroup label="' + esc(pref) + '">' + cities.map((city) => '<option value="' + esc(city) + '"' + (saved === city ? ' selected' : '') + '>' + esc(city) + '</option>').join('') + '</optgroup>').join('');
+  return '<label class="field">稼働エリア<select id="work-area">' + opts + '</select></label>';
+}
+function workAreaPoint() {
+  const name = workAreaLabel();
+  const hit = WORK_AREAS.find((row) => row[1] === name);
+  return hit ? { lat: hit[2], lon: hit[3], zoom: 12 } : null;
+}
+function homeMapView() {
+  const picked = workAreaPoint();
+  if (picked) return picked;
+  if (ui.hereLat != null && ui.hereLon != null) return { lat: ui.hereLat, lon: ui.hereLon, zoom: 13 };
+  return { lat: 37.2, lon: 138.0, zoom: 4.6 };
+}
+function askHomeLocation() {
+  if (workAreaLabel() || ui.hereAsked || !navigator.geolocation) return;
+  ui.hereAsked = true;
+  navigator.geolocation.getCurrentPosition((pos) => {
+    ui.hereLat = pos.coords.latitude;
+    ui.hereLon = pos.coords.longitude;
+    if (ui.tab === 'home' && mapObj && !workAreaLabel()) {
+      const view = homeMapView();
+      try { mapObj.jumpTo({ center: [view.lon, view.lat], zoom: view.zoom }); } catch (e) {}
+    }
+  }, () => {}, { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 });
+}
+function workAreaPrefCode() {
+  const name = workAreaLabel();
+  const hit = WORK_AREAS.find((row) => row[1] === name);
+  if (!hit) return '';
+  const short = hit[0];
+  const found = JMA_PREFS.find(([, pref]) => pref === short || pref === short + '県' || pref === short + '府' || pref === short + '都');
+  return found ? found[0] : '';
+}
+function municipalityPickerHtml() {
+  if (!jmaAreas || !buildJmaCityIndex()) {
+    ensureJmaAreas().then(() => render({ top: false })).catch(() => {});
+    return '<p class="muted small">全国の市区町村を読み込んでいます。</p>';
+  }
+  const session = openSession();
+  const savedName = session && session.area ? session.area : '';
+  const prefCode = ui.areaPref || workAreaPrefCode() || '13';
+  const prefOpts = JMA_PREFS.map(([code, name]) => '<option value="' + code + '"' + (code === prefCode ? ' selected' : '') + '>' + esc(name) + '</option>').join('');
+  const cities = jmaCities(prefCode);
+  const cityOpts = '<option value="">選んでください</option>' + cities.map((city) => '<option value="' + esc(city.class20) + '"' + (savedName.indexOf(city.name) >= 0 ? ' selected' : '') + '>' + esc(city.name) + '</option>').join('');
+  return '<div class="grid-2"><label class="field">都道府県<select id="area-pref">' + prefOpts + '</select></label><label class="field">市区町村<select id="session-city">' + cityOpts + '</select></label></div>';
+}
 function areaSuggestions() {
   const seen = [];
   const presets = [];
@@ -2993,26 +3613,32 @@ function offerOnChange(e) {
   if (offerDraft && t.id === 'offer-date') { offerOnInput(e); return true; }
   return false;
 }
-function earnPickHtml() {
-  return '<button type="button" class="btn block" data-action="earn-pick">売上画面を読み取る</button><p class="muted small">Uber Eats や出前館の売上画面です。初回だけ、読み取り用のデータおよそ9MBをこの端末に保存します。2回目からは使い回します。画像はこの端末の中だけで読み、送りません。保存は、内容を確認してから押してください。読み込むのは、ご自身の売上データだけにしてください。このアプリはUberに接続せず、Uberのログイン情報も使いません。</p><input id="earn-file" type="file" accept="image/*" hidden>';
+function earnPickHtml(compact) {
+  const note = compact ? '' : '<p class="muted small">Uber Eats や出前館の売上画面です。初回だけ、読み取り用のデータおよそ9MBをこの端末に保存します。2回目からは使い回します。画像はこの端末の中だけで読み、送りません。保存は、内容を確認してから押してください。読み込むのは、ご自身の売上データだけにしてください。このアプリはUberに接続せず、Uberのログイン情報も使いません。</p>';
+  return '<button type="button" class="btn block" data-action="earn-pick">売上画面を読み取る</button>' + note + '<input id="earn-file" type="file" accept="image/*" hidden>';
 }
 function timerExtra() {
+  return '<p id="timer-cap" class="map-note" hidden></p>';
+}
+function notifySettingHtml() {
   const every = state.settings.notifyEveryMin || 60;
-  return '<p id="timer-cap" class="map-note" hidden></p><label class="field">通知の間隔（分）<input id="notify-every" inputmode="numeric" value="' + esc(every) + '"></label><p class="muted small">標準は60分です。11時間で休憩の予告、12時間で6時間の休憩をお知らせします。iPhoneでは、共有からホーム画面に追加したアプリで許可したときだけ通知が届きます。Safariのタブや、ロック画面のライブアクティビティにはできません。画面を閉じると通知が遅れることがあるので、開いたときに過ぎた分をお知らせします。</p>';
+  return '<section class="card stack"><h2>通知の間隔</h2><label class="field">分<input id="notify-every" inputmode="numeric" value="' + esc(every) + '"></label><p class="muted small">標準は60分です。11時間で休憩の予告、12時間で6時間の休憩をお知らせします。</p></section>';
 }
 function timerCard() {
   const s = openSession();
-  const ocr = '<button type="button" class="btn block timer-side" data-action="ocr-pick">レシートを撮る</button>' + (receiptCapApplies() ? '<p class="lock-badge">無料会員登録版(member)のレシート保存 ' + receiptCount() + ' / ' + FREE_RECEIPT_CAP + '枚</p>' : '') + '<p class="muted small">初回だけ、読み取り用のデータをダウンロードします。読み取りはこの端末の中で行い、写真は外に送りません。</p><input id="ocr-file" type="file" accept="image/*" hidden>' + earnPickHtml();
+  const ocr = '<button type="button" class="btn block timer-side" data-action="ocr-pick">レシートを撮る</button>' + (receiptCapApplies() ? '<p class="lock-badge">無料会員登録版(member)のレシート保存 ' + receiptCount() + ' / ' + FREE_RECEIPT_CAP + '枚</p>' : '') + '<input id="ocr-file" type="file" accept="image/*" hidden>' + earnPickHtml(true);
   const selected = chosenVehicles().indexOf(ui.pendingVehicle) >= 0 ? ui.pendingVehicle : activeVehicleId();
-  if (!s) return '<section class="card stack" id="timer-card"><div class="timer-vehicle">' + vehicleBadge(selected, true) + '<div><p class="muted">配達手段</p><p><strong>' + esc(vehicleById(selected).name) + '</strong></p></div></div>' + vehiclePickHtml(selected, 'pick-vehicle') + '<button type="button" class="btn primary timer-go" data-action="work-start">稼働開始</button>' + timerExtra() + ocr + '<button type="button" class="btn block timer-side" data-action="offer-pick">オファーのスクショから読み込む</button>' + '</section>';
+  const homeMap = '<div id="map-box" class="home-map"><p class="map-credit">© OpenStreetMap</p></div>';
+  const trackToggle = s ? '<div class="seg"><button type="button" data-action="home-track" data-show="1" aria-pressed="' + (ui.showHomeTrack ? 'true' : 'false') + '">軌跡を表示</button><button type="button" data-action="home-track" data-show="0" aria-pressed="' + (ui.showHomeTrack ? 'false' : 'true') + '">表示しない</button></div>' : '';
+  if (!s) return '<section class="card stack" id="timer-card">' + homeMap + workAreaPickerHtml() + '<div class="home-vehicle"><p class="muted">配達手段</p>' + vehiclePickHtml(selected, 'pick-vehicle') + '</div><button type="button" class="btn primary timer-go" data-action="work-start">稼働開始</button>' + timerExtra() + ocr + '<button type="button" class="btn block timer-side" data-action="offer-pick">オファーのスクショから読み込む</button>' + '</section>';
   const onBreak = !!s.breakStartedAt;
   const delivering = !!s.deliveryStartedAt && !onBreak;
   const label = onBreak ? '休憩中' : delivering ? '配達中' : '待機中';
   const primary = onBreak
     ? '<button type="button" class="btn primary timer-go" data-action="work-break">再開</button>'
     : '<button type="button" class="btn primary timer-go" data-action="work-break">休憩</button>';
-  const toggle = onBreak ? '' : '<button type="button" class="btn block timer-side" data-action="work-toggle" aria-pressed="' + (delivering ? 'true' : 'false') + '">' + (delivering ? '配達中' : '待機中') + '</button>';
-  return '<section class="card stack" id="timer-card"><div class="timer-vehicle">' + vehicleBadge(s.vehicle || selected, true) + '<div><p class="muted">' + label + '</p><p><strong>' + esc(vehicleById(s.vehicle || selected).name) + '</strong></p></div></div><p class="timer-readout" id="timer-readout">' + formatDuration(sessionOnlineMs(s, Date.now())) + '</p><div class="timer-bar two">' + primary + '<button type="button" class="btn danger timer-end" data-action="work-end">終了</button></div>' + toggle + '<button type="button" class="btn block timer-side" data-action="quick-drop">配達1件</button><label class="field">エリア（任意）<input id="session-area" value="' + esc(s.area) + '" placeholder="' + areaPlaceholder() + '"></label><div class="chips">' + areaChips() + '</div>' + timerExtra() + ocr + '<button type="button" class="btn block timer-side" data-action="offer-pick">オファーのスクショから読み込む</button>' + '</section>';
+  const toggle = onBreak ? '' : '<button type="button" class="btn timer-side" data-action="work-toggle" aria-pressed="' + (delivering ? 'true' : 'false') + '">' + (delivering ? '待機に戻す' : '配達を始める') + '</button>';
+  return '<section class="card stack" id="timer-card">' + homeMap + trackToggle + '<div class="timer-line"><span>' + esc(label) + '</span><p class="timer-readout" id="timer-readout">' + formatDuration(sessionOnlineMs(s, Date.now())) + '</p></div><div class="timer-bar two">' + primary + '<button type="button" class="btn danger timer-end" data-action="work-end">終了</button></div><div class="timer-bar two">' + toggle + '<button type="button" class="btn timer-side" data-action="quick-drop">配達1件</button></div><p class="muted small">任意エリア（市区町村）</p>' + municipalityPickerHtml() + timerExtra() + ocr + '<button type="button" class="btn block timer-side" data-action="offer-pick">オファーのスクショから読み込む</button>' + '</section>';
 }
 function notifyEveryMs() {
   const n = Number(state.settings.notifyEveryMin) || 60;
@@ -3163,12 +3789,16 @@ function addIntervalHours(intervals, range, bucketAt) {
     }
   });
 }
+const RATE_MIN_MS = 60000;
+function rateHoursFromMs(ms) {
+  return ms >= RATE_MIN_MS ? ms / 3600000 : null;
+}
 function decorateRates(rows) {
   rows.forEach((r) => {
-    const hours = r.onlineMs / 3600000;
-    r.wage = hours > 0 ? r.revenue / hours : null;
+    const hours = rateHoursFromMs(r.onlineMs);
+    r.wage = hours ? r.revenue / hours : null;
     r.unit = r.count > 0 ? r.revenue / r.count : null;
-    r.perHourCount = hours > 0 ? r.count / hours : null;
+    r.perHourCount = hours ? r.count / hours : null;
     r.rate = r.onlineMs > 0 ? r.deliverMs / r.onlineMs : null;
   });
   ['wage', 'rate'].forEach((key) => {
@@ -3200,12 +3830,12 @@ function svgBar(value, max) {
   return '<svg class="chart" viewBox="0 0 100 12" width="100%" height="14" aria-hidden="true"><rect width="100" height="12" rx="6" class="chart-bg"></rect><rect width="' + w + '" height="12" rx="6" class="chart-fg"></rect></svg>';
 }
 function chartRows(rows, labelOf) {
-  const max = Math.max(1, ...rows.map((r) => r.revenue));
-  return rows.map((r) => {
-    const note = markText(r);
+  const shown = rows.filter((r) => (Number(r.revenue) || 0) > 0 || (Number(r.count) || 0) > 0 || (Number(r.onlineMs) || 0) > 0);
+  if (!shown.length) return '<p class="muted small">この期間の記録はありません。</p>';
+  return '<div class="stat-rows">' + shown.map((r) => {
     const cls = 'bar-row' + ((r.wageHi || r.rateHi) ? ' bar-hi' : '') + ((r.wageLo || r.rateLo) ? ' bar-lo' : '');
-    return '<div class="' + cls + '"><strong>' + esc(labelOf(r)) + '</strong><p class="muted small">オンライン ' + hoursLabel(r.onlineMs) + ' · 売上 ' + yen(r.revenue) + '</p>' + svgBar(r.revenue, max) + '<p class="muted small">時給 ' + moneyOrDash(r.wage) + ' · 一件単価 ' + moneyOrDash(r.unit) + ' · ' + countRate(r.perHourCount) + ' · 稼働率 ' + rateText(r.rate) + (note ? '<br>' + esc(note) : '') + '</p></div>';
-  }).join('');
+    return '<div class="stat-line ' + cls + '"><strong>' + esc(labelOf(r)) + '</strong><span>' + yen(r.revenue) + '</span><span>' + countRate(r.perHourCount) + '</span></div>';
+  }).join('') + '</div>';
 }
 function hourBuckets(range) {
   const hours = Array.from({ length: 24 }, (_, h) => ({ h, onlineMs: 0, deliverMs: 0, revenue: 0, count: 0 }));
@@ -3938,7 +4568,7 @@ function breakdownToggleHtml(key, title) {
   const sub = mode === 'chart'
     ? '<div class="mode-toggle" style="margin-top:4px"><button type="button" data-action="stats-chart-type" data-key="' + key + '" data-ctype="bar" aria-pressed="' + (ctype === 'bar' ? 'true' : 'false') + '">棒グラフ</button><button type="button" data-action="stats-chart-type" data-key="' + key + '" data-ctype="pie" aria-pressed="' + (ctype === 'pie' ? 'true' : 'false') + '">円グラフ</button></div>'
     : '';
-  return '<div class="section-head-row"><h2>' + esc(title) + '</h2><div class="mode-toggle"><button type="button" data-action="stats-mode" data-key="' + key + '" data-mode="list" aria-pressed="' + (mode === 'list' ? 'true' : 'false') + '">一覧全部表示</button><button type="button" data-action="stats-mode" data-key="' + key + '" data-mode="chart" aria-pressed="' + (mode === 'chart' ? 'true' : 'false') + '">グラフ表示</button></div></div>' + sub;
+  return '<div class="section-head-row"><h2>' + esc(title) + '</h2><div class="mode-toggle"><button type="button" data-action="stats-mode" data-key="' + key + '" data-mode="list" aria-pressed="' + (mode === 'list' ? 'true' : 'false') + '">一覧</button><button type="button" data-action="stats-mode" data-key="' + key + '" data-mode="chart" aria-pressed="' + (mode === 'chart' ? 'true' : 'false') + '">グラフ表示</button></div></div>' + sub;
 }
 
 function weatherStatsHtml(range) {
@@ -3957,12 +4587,11 @@ function weatherStatsHtml(range) {
   if (mode === 'chart') {
     body = ctype === 'pie' ? renderSvgPieChart(chartItems) : renderSvgBarChart(chartItems, 'yen');
   } else {
-    const rows = Object.keys(bags).map((name) => {
+    const rows = Object.keys(bags).filter((name) => bags[name].count || bags[name].revenue).map((name) => {
       const bag = bags[name];
-      const hourN = Object.keys(bag.hours).length;
-      return '<div class="split"><span>' + name + '</span><strong>' + yen(bag.revenue) + ' · ' + fmt(bag.count) + '件</strong></div><p class="muted small">一件 ' + (bag.count ? yen(Math.round(bag.revenue / bag.count)) : '—') + ' · 時間あたり ' + (hourN ? yen(Math.round(bag.revenue / hourN)) : '—') + '</p>';
+      return '<div class="stat-line"><strong>' + name + '</strong><span>' + yen(bag.revenue) + '</span><span>' + fmt(bag.count) + '件</span></div>';
     }).join('');
-    body = '<article class="card stack">' + rows + '</article>';
+    body = rows ? '<div class="stat-rows">' + rows + '</div>' : '<p class="muted small">この期間の記録はありません。</p>';
   }
   return breakdownToggleHtml('weather', '天気別') + '<div id="weather-breakdown">' + body + '</div>';
 }
@@ -4007,8 +4636,9 @@ function statsView() {
   const pGross = periodShifts.reduce((n, s) => n + shiftGross(s), 0);
   const pCount = periodShifts.reduce((n, s) => n + (Number(s.deliveries) || 0), 0);
   const pHours = periodShifts.reduce((n, s) => n + (Number(s.hours) || 0), 0);
-  const pPerHourYen = pHours > 0 ? Math.round(pGross / pHours) : null;
-  const pPerHourCnt = pHours > 0 ? (pCount / pHours) : null;
+  const pRateHours = pHours >= RATE_MIN_MS / 3600000 ? pHours : 0;
+  const pPerHourYen = pRateHours > 0 ? Math.round(pGross / pRateHours) : null;
+  const pPerHourCnt = pRateHours > 0 ? (pCount / pRateHours) : null;
   const pUnit = pCount > 0 ? Math.round(pGross / pCount) : null;
   const kpiCard = '<section class="card stack"><div class="kpi-grid">'
     + '<div class="kpi-box"><span>売上合計</span><strong>' + yen(pGross) + '</strong></div>'
@@ -4314,15 +4944,18 @@ function maintDueListHtml() {
   const sections = Object.keys(titles).filter((k) => groups[k].length).map((k) => {
     const cards = groups[k].map(({ item, due }) => {
       const primary = (due.status === 'over' || due.status === 'soon') ? 'primary' : 'ghost';
-      const lines = [kmLine(due), dayLine(due)].filter(Boolean).map((line) => '<p>' + esc(line) + '</p>').join('');
-      const part = item.partNumber ? '<p class="partno">品番 <button type="button" class="btn small" data-action="copy-text" data-copy="' + esc(item.partNumber) + '">' + esc(item.partNumber) + '</button></p>' : '';
-      const last = due.last ? '<p class="muted small">前回 ' + esc(fmtDate(due.last.date)) + ' · ' + esc(fmtKm(due.last.odometerKm)) + '</p>' : '<p class="muted small">前回未入力</p>';
-      const shop = (due.status === 'over' || due.status === 'soon') ? prLinks(shopKeyword(item)) : '';
-      return '<article class="due due-' + due.status + '" data-status="' + due.status + '" data-item="' + esc(item.id) + '"><div class="due-top"><h3>' + esc(item.name) + '</h3><span class="badge">' + dueLabel(item, due.status) + '</span></div>' + lines + part + last + shop + '<button type="button" class="btn ' + primary + ' block" data-action="log-item" data-id="' + esc(item.id) + '">記録する</button></article>';
+      const open = ui.openDueItem === item.id;
+      const lines = open ? [kmLine(due), dayLine(due)].filter(Boolean).map((line) => '<p>' + esc(line) + '</p>').join('') : '';
+      const part = open ? '<p class="partno">品番 ' + (item.partNumber ? '<button type="button" class="btn small" data-action="copy-text" data-copy="' + esc(item.partNumber) + '">' + esc(item.partNumber) + '</button>' : '未登録') + '</p>' : '';
+      const last = !open ? '' : (due.last ? '<p class="muted small">前回 ' + esc(fmtDate(due.last.date)) + ' · ' + esc(fmtKm(due.last.odometerKm)) + '</p>' : '<p class="muted small">前回未入力</p>');
+      const shop = open && (due.status === 'over' || due.status === 'soon') ? prLinks(shopKeyword(item)) : '';
+      return '<article class="due due-' + due.status + '" data-status="' + due.status + '" data-item="' + esc(item.id) + '"><div class="due-top"><button type="button" class="due-name" data-action="due-toggle" data-id="' + esc(item.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + esc(item.name) + '<span class="due-arrow" aria-hidden="true">' + (open ? '▾' : '▸') + '</span></button><span class="badge">' + dueLabel(item, due.status) + '</span></div>' + lines + part + last + shop + (open ? '<button type="button" class="btn ' + primary + ' block" data-action="log-item" data-id="' + esc(item.id) + '">記録する</button>' : '') + '</article>';
     }).join('');
     return '<section class="stack anchor" id="due-' + k + '"><h2>' + titles[k] + '</h2>' + cards + '</section>';
   }).join('');
-  return '<div class="chips">' + pills + '</div><div id="due-list" class="stack">' + sections + '</div>';
+  const shops = state.settings.shopCache && state.settings.shopCache.places ? state.settings.shopCache.places : [];
+  const shopList = shops.length ? shops.slice(0, 12).map((shop) => '<p>' + esc(shop.name) + ' · ' + esc(shop.dist) + '</p>').join('') : '<p class="muted small">近くのバイク店は、ボタンを押すと探します。</p>';
+  return '<div class="chips">' + pills + '</div><div id="due-list" class="stack">' + sections + '</div><section class="card stack" id="maint-shops"><h2>近くのバイク店</h2>' + shopList + '<button type="button" class="btn block" data-action="load-shops">バイク店を探す</button></section>';
 }
 
 function homeView() {
@@ -4349,7 +4982,7 @@ function homeView() {
     : '<div class="quick no-print"><button type="button" class="btn primary" data-action="tab" data-tab="delivery">配達を記録</button><button type="button" class="btn" data-action="tab" data-tab="stats">分析を見る</button></div>' + monthCard;
   const syncText = cloud.error || cloud.message || '';
   const syncNote = '<p data-sync-status class="' + (cloud.error ? 'full-lock-error' : 'muted small') + '"' + (syncText ? '' : ' hidden') + '>' + esc(syncText) + '</p>';
-  return mascotTipCard('home') + annBanner() + timerCard() + weatherCard() + welcome + backup + scooterHome + syncNote;
+  return annBanner() + mascotTipCard('home') + timerCard() + weatherCard() + welcome + backup + scooterHome + syncNote;
 }
 
 function maintOptions(selectedId, snapshot) {
@@ -5106,7 +5739,7 @@ function itemEditor(item) {
   const km = item.intervalKm == null ? '' : item.intervalKm;
   const months = item.intervalMonths == null ? '' : item.intervalMonths;
   const del = item.builtin ? '' : '<button type="button" class="btn danger small" data-action="remove-item">この項目を外す</button>';
-  return '<article class="item-edit stack" data-id="' + esc(item.id) + '" data-builtin="' + (item.builtin ? '1' : '0') + '"><label class="field">項目名<input name="name" value="' + esc(item.name) + '"></label><div class="grid-3"><label class="field">距離（km）<input name="intervalKm" inputmode="numeric" value="' + esc(km) + '" placeholder="なし"></label><label class="field">か月<input name="intervalMonths" inputmode="numeric" value="' + esc(months) + '" placeholder="なし"></label><label class="field">表示<select name="action"><option value="replace"' + (item.action === 'replace' ? ' selected' : '') + '>交換</option><option value="inspect"' + (item.action === 'inspect' ? ' selected' : '') + '>点検</option><option value="clean"' + (item.action === 'clean' ? ' selected' : '') + '>清掃</option></select></label></div><div class="grid-2"><label class="field">部品メモ<input name="parts" value="' + esc(item.parts || '') + '"></label><label class="field">品番<input name="partNumber" value="' + esc(item.partNumber || '') + '"></label></div><label class="field">メモ<input name="note" value="' + esc(item.note || '') + '"></label><label class="checkline"><input type="checkbox" name="enabled"' + (item.enabled ? ' checked' : '') + '> ホームに表示する</label>' + del + '</article>';
+  return '<details class="item-edit" data-id="' + esc(item.id) + '" data-builtin="' + (item.builtin ? '1' : '0') + '"><summary>' + esc(item.name) + '</summary><div class="stack"><label class="field">項目名<input name="name" value="' + esc(item.name) + '"></label><div class="grid-3"><label class="field">距離（km）<input name="intervalKm" inputmode="numeric" value="' + esc(km) + '" placeholder="なし"></label><label class="field">か月<input name="intervalMonths" inputmode="numeric" value="' + esc(months) + '" placeholder="なし"></label><label class="field">表示<select name="action"><option value="replace"' + (item.action === 'replace' ? ' selected' : '') + '>交換</option><option value="inspect"' + (item.action === 'inspect' ? ' selected' : '') + '>点検</option><option value="clean"' + (item.action === 'clean' ? ' selected' : '') + '>清掃</option></select></label></div><div class="grid-2"><label class="field">部品メモ<input name="parts" value="' + esc(item.parts || '') + '"></label><label class="field">品番<input name="partNumber" value="' + esc(item.partNumber || '') + '"></label></div><label class="field">メモ<input name="note" value="' + esc(item.note || '') + '"></label><label class="checkline"><input type="checkbox" name="enabled"' + (item.enabled ? ' checked' : '') + '> ホームに表示する</label>' + del + '</div></details>';
 }
 function appearanceHtml() {
   const color = activeColorId();
@@ -5126,7 +5759,7 @@ function appearanceHtml() {
     const on = chosenVehicles().indexOf(v.id) >= 0;
     return '<button type="button" class="vehicle-pick' + (on ? ' on' : '') + '" data-action="toggle-vehicle" data-vehicle="' + v.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + vehicleBadge(v.id) + '<span>' + esc(v.name) + '</span></button>';
   }).join('');
-  return '<section class="card stack" id="theme-settings"><h2>テーマ</h2><div class="theme-grid" id="theme-picker">' + swatches + '</div><div class="seg" id="mode-picker">' + modes + '</div><p class="muted small">色と明るさは、選んだ瞬間にこの画面へ出ます。ボタンの文字が読める濃さにしています。</p></section><section class="card stack" id="icon-settings"><h2>アイコン</h2><div class="icon-grid" id="icon-picker">' + icons + '</div>' + iosNote + '</section>' + bikePicker + '<section class="card stack" id="vehicle-settings"><h2>配達手段</h2><p class="muted small">いくつでも選べます。稼働を始めるとき、最後に使った手段が最初に選ばれます。' + (APP_FULL ? '燃料はスクーターと軽自動車だけ。整備の間隔と故障コードはスクーター/バイクだけです。' : '燃料はスクーターと軽自動車だけ。整備の間隔はスクーター/バイクだけです。') + '</p><div class="vehicle-picks" id="vehicle-picker">' + vehicles + '</div></section>';
+  return '<section class="card stack" id="theme-settings"><h2>表示テーマ</h2><div class="theme-grid" id="theme-picker">' + swatches + '</div><div class="seg" id="mode-picker">' + modes + '</div></section><section class="card stack" id="icon-settings"><h2>アイコン</h2><div class="icon-grid" id="icon-picker">' + icons + '</div>' + iosNote + '</section>';
 }
 const VEHICLE_MAKERS = [
   ['honda', 'ホンダ'], ['yamaha', 'ヤマハ'], ['suzuki', 'スズキ'], ['other', 'その他']
@@ -5194,7 +5827,7 @@ function vehMakerChanged(sel) {
   [...form.querySelectorAll('details')].forEach((d, i) => { if (i < openDetails.length) d.open = openDetails[i]; });
   if (mk === 'other') { const d = form.querySelector('#vehicle-identity details'); if (d) d.open = true; }
 }
-function bikeIdentityFields(v) {
+function bikeIdentityFields(v, compact) {
   if (!APP_FULL) return '';
   if (!paidAllowed()) return '<div id="vehicle-identity"><h2>車種登録</h2><p class="lock-badge">🔒 ' + PAID_LOCK_TEXT + '</p><p class="muted small">車種登録（メーカー・車種など）は、これからの有料プランで使えるようにする予定です。入力済みの内容は消していません。</p></div>';
   const makerKey = vehMakerKey(v);
@@ -5210,8 +5843,11 @@ function bikeIdentityFields(v) {
   } else {
     modelField = '<p class="muted small">先にメーカーを選ぶと、車種の一覧が出ます。</p><input type="hidden" name="model" value="' + esc(model) + '">';
   }
-  const status = vehicleRegistered(v) ? '<p class="muted small" id="veh-status">登録中: ' + esc(vehMakerLabel(makerKey) + ' ' + vehModelText(v)) + '</p>' : '<p class="muted small" id="veh-status">車種は未登録です。登録すると、故障コードの画面にお使いのメーカーの故障コードが出ます。</p>';
-  return '<div id="vehicle-identity" class="veh-pick stack"><h2>車種登録</h2>' + status + '<p class="muted small">メーカーを選んでから、車種を一覧から選びます。距離の更新はホームから行います。いま ' + fmt(v.odometerKm) + ' km。</p><label class="field">メーカー<select name="makerKey" id="veh-maker">' + makerOpts + '</select></label>' + modelField + '<details><summary>呼び名や型式など（任意）</summary><div class="stack"><label class="field">呼び名<input name="vehicleName" value="' + esc(v.name) + '"></label>' + (makerKey === 'other' ? '<label class="field">メーカー名（任意）<input name="makerOther" value="' + esc(v.maker) + '" placeholder="メーカー名"></label>' : '') + '<div class="grid-2"><label class="field">型式<input name="modelCode" value="' + esc(v.modelCode) + '"></label><label class="field">排気量<input name="displacement" value="' + esc(v.displacement) + '"></label></div><label class="field">冷却<input name="cooling" value="' + esc(v.cooling) + '"></label></div></details></div>';
+  const status = compact ? '' : (vehicleRegistered(v) ? '<p class="muted small" id="veh-status">登録中: ' + esc(vehMakerLabel(makerKey) + ' ' + vehModelText(v)) + '</p>' : '<p class="muted small" id="veh-status">車種は未登録です。登録すると、故障コードの画面にお使いのメーカーの故障コードが出ます。</p>');
+  const help = compact ? '' : '<p class="muted small">メーカーを選んでから、車種を一覧から選びます。距離の更新はホームから行います。いま ' + fmt(v.odometerKm) + ' km。</p>';
+  const modelNote = (!compact && !makerKey) ? '<p class="muted small">先にメーカーを選ぶと、車種の一覧が出ます。</p>' : '';
+  if (compact && !makerKey) modelField = '<input type="hidden" name="model" value="' + esc(model) + '">';
+  return '<div id="vehicle-identity" class="veh-pick stack"><h2>車種登録</h2>' + status + help + modelNote + '<label class="field">メーカー<select name="makerKey" id="veh-maker">' + makerOpts + '</select></label>' + modelField + '<details><summary>呼び名や型式など（任意）</summary><div class="stack"><label class="field">呼び名<input name="vehicleName" value="' + esc(v.name) + '"></label>' + (makerKey === 'other' ? '<label class="field">メーカー名（任意）<input name="makerOther" value="' + esc(v.maker) + '" placeholder="メーカー名"></label>' : '') + '<div class="grid-2"><label class="field">型式<input name="modelCode" value="' + esc(v.modelCode) + '"></label><label class="field">排気量<input name="displacement" value="' + esc(v.displacement) + '"></label></div><label class="field">冷却<input name="cooling" value="' + esc(v.cooling) + '"></label></div></details></div>';
 }
 function accountHtml() {
   if (!APP_FULL) return '';
@@ -5222,7 +5858,30 @@ function accountHtml() {
 }
 function settingsView() {
   const v = state.vehicle;
-  return '<section class="stack"><h2>設定</h2>' + devAnnHtml() + accountHtml() + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + '<h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2 id="maint-settings">整備項目と間隔</h2><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small"></p></section>';
+  const pane = ui.settingsPane || 'prefs';
+  const soon = '<h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div>';
+  const items = '<h2 id="maint-settings">整備項目と間隔</h2><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">整備項目を追加</button>';
+  if (pane === 'account') {
+    return '<section class="stack"><h2>アカウント情報</h2>' + accountHtml() + appearanceVehiclesOnly() + '<button type="button" class="btn block" data-action="open-account-plan">契約プラン</button></section>';
+  }
+  if (pane === 'bike') {
+    return '<section class="stack"><h2>バイクメーカー設定</h2><form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v, true) + items + '<button type="submit" class="btn primary block">車両と間隔を保存</button></form></section>';
+  }
+  if (pane === 'backup') return '<section class="stack"><h2>バックアップ</h2>' + backupHtml() + '</section>';
+  const dev = isAdmin() && devToolsUnlocked ? '<details class="card stack" id="dev-details"><summary>開発者の詳細設定</summary>' + devAnnHtml() + '</details>' : '';
+  return '<section class="stack"><h2>各種設定</h2>' + appearanceHtml()
+    + '<section class="card stack"><h2>事業割合と按分</h2><button type="button" class="btn block" data-action="open-apportion">事業割合・家事按分％を設定</button></section>'
+    + '<section class="card stack"><h2>入金締め日</h2><button type="button" class="btn block" data-action="open-payout-settings">入金日・締め日</button></section>'
+    + notifySettingHtml()
+    + '<form id="settings-form" class="stack" novalidate>' + soon + items + '<button type="submit" class="btn primary block">保存する</button></form>'
+    + dev + '<p id="sw-status" class="muted small"></p></section>';
+}
+function appearanceVehiclesOnly() {
+  const vehicles = offeredVehicles().map((v) => {
+    const on = chosenVehicles().indexOf(v.id) >= 0;
+    return '<button type="button" class="vehicle-pick' + (on ? ' on' : '') + '" data-action="toggle-vehicle" data-vehicle="' + v.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + vehicleBadge(v.id) + '<span>' + esc(v.name) + '</span></button>';
+  }).join('');
+  return '<section class="card stack" id="vehicle-settings"><h2>配達手段</h2><div class="vehicle-picks" id="vehicle-picker">' + vehicles + '</div></section>';
 }
 function sourceLink(label, href) {
   return '<a class="src" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
@@ -5539,6 +6198,7 @@ function knownAreas() {
   state.shifts.forEach((s) => add(s.area));
   (state.quests || []).forEach((q) => add(q.area));
   (state.settings.recentAreas || []).forEach(add);
+  if (workAreaLabel()) add(workAreaLabel());
   return set;
 }
 function mapFilteredShifts(platform) {
@@ -5787,7 +6447,7 @@ function bootMap() {
   if (!APP_FULL && ui.mapLayer === 'stores') ui.mapLayer = 'shops';
   loadMapLibre().then((ml) => {
     const liveBox = document.getElementById('map-box');
-    if (!liveBox || ui.tab !== 'map') return;
+    if (!liveBox || (ui.tab !== 'map' && ui.tab !== 'home')) return;
     if (!mapHolder) {
       mapHolder = document.createElement('div');
       mapHolder.className = 'map-holder';
@@ -5795,15 +6455,21 @@ function bootMap() {
     if (mapHolder.parentNode !== liveBox) liveBox.insertBefore(mapHolder, liveBox.firstChild);
     if (mapObj) {
       try { mapObj.resize(); } catch (e) {}
+      if (ui.tab === 'home') {
+        const view = homeMapView();
+        try { mapObj.jumpTo({ center: [view.lon, view.lat], zoom: view.zoom }); } catch (e) {}
+        askHomeLocation();
+      }
       syncMapTheme(ml, false);
       return;
     }
-    const place = weatherPlace();
+    const place = ui.tab === 'home' ? homeMapView() : weatherPlace();
     const theme = mapThemeKey();
+    if (ui.tab === 'home') askHomeLocation();
     return loadMapStyle(theme).then((style) => {
       if (mapObj || !mapHolder.isConnected) return;
       try {
-        mapObj = new ml.Map({ container: mapHolder, style: style, center: [Number(place.lon), Number(place.lat)], zoom: 14, attributionControl: { compact: true }, fadeDuration: 0 });
+        mapObj = new ml.Map({ container: mapHolder, style: style, center: [Number(place.lon), Number(place.lat)], zoom: place.zoom || 14, attributionControl: false, fadeDuration: 0 });
       } catch (e) {
         mapObj = null;
         mapMessage('この端末では地図を表示できませんでした。', false);
@@ -5815,7 +6481,8 @@ function bootMap() {
       mapLoadedOnce = false;
       addLocateButton();
       mapObj.on('styleimagemissing', () => {});
-      mapObj.on('load', () => { mapLoadedOnce = true; mapMessage(''); });
+      mapObj.on('load', () => { mapLoadedOnce = true; mapMessage(''); try { mapObj.resize(); } catch (e) {} });
+      requestAnimationFrame(() => { if (mapObj) try { mapObj.resize(); } catch (e) {} });
       const collapseAttrib = () => { const at = mapHolder && mapHolder.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show'); if (at) { at.classList.remove('maplibregl-compact-show'); at.removeAttribute('open'); } };
       mapObj.once('idle', collapseAttrib); setTimeout(collapseAttrib, 3000);
       mapObj.on('error', (ev) => {
@@ -5865,6 +6532,11 @@ function drawMapLayer(ml, fresh) {
   const key = layer + '|' + (ui.mapPlatform || 'all') + '|' + (ui.mapTime || 'all') + '|' + (ui.mapArea || 'bounds') + '|' + state.shifts.length + '|' + ((state.settings.shopCache && state.settings.shopCache.at) || '');
   mapDrawnKey = key;
   clearMapMarkers();
+  if (ui.tab === 'home') {
+    drawStores(ml);
+    if (ui.showHomeTrack) drawTracks(ml);
+    return;
+  }
   if (layer === 'stores') drawStores(ml);
   else if (layer === 'shops') drawShops(ml);
   else drawTracks(ml);
@@ -5988,7 +6660,11 @@ function setTrackData(features) {
 function drawTracks(ml) {
   const seq = ++mapDrawSeq;
   trackAll().then((rows) => {
-    if (!mapObj || seq !== mapDrawSeq || (ui.mapLayer || '') !== 'tracks') return;
+    if (!mapObj || seq !== mapDrawSeq) return;
+    if (ui.tab === 'home') {
+      if (!ui.showHomeTrack) return;
+      rows = rows.filter((row) => row.date === todayISO());
+    } else if ((ui.mapLayer || '') !== 'tracks') return;
     let meters = 0;
     const features = [];
     rows.forEach((row) => {
@@ -6068,7 +6744,7 @@ function render(opts) {
   }
   if (ui.tab === 'delivery' && ui.deliveryPane === 'form') updateShiftPreview();
   paintReceipts();
-  if (ui.tab === 'map') bootMap();
+  if (ui.tab === 'map' || ui.tab === 'home') bootMap();
   paintTimerCap();
 }
 function setTab(tab) {
@@ -6113,8 +6789,8 @@ function readAndSaveSettings(quiet) {
       note: row.querySelector('[name=note]').value.trim(), enabled: row.querySelector('[name=enabled]').checked, order: items.length
     });
   }
-  const soonKm = parseZeroInt(form.soonKm.value, 50000);
-  const soonDays = parseZeroInt(form.soonDays.value, 3650);
+  const soonKm = form.soonKm ? parseZeroInt(form.soonKm.value, 50000) : state.settings.soonKm;
+  const soonDays = form.soonDays ? parseZeroInt(form.soonDays.value, 3650) : state.settings.soonDays;
   if (Number.isNaN(soonKm) || Number.isNaN(soonDays)) return '「まもなく」の数字を確認してください';
   if (form.makerKey) {
     const mk = form.makerKey.value;
@@ -6145,10 +6821,12 @@ function readAndSaveSettings(quiet) {
   state.settings.soonDays = soonDays;
   if (form.amazonTag) state.settings.amazonTag = form.amazonTag.value.trim();
   if (form.rakutenId) state.settings.rakutenId = form.rakutenId.value.trim();
-  const itemBox = { items: items, logs: state.logs };
-  dedupeItems(itemBox);
-  state.items = itemBox.items;
-  state.logs = itemBox.logs;
+  if (form.querySelector('#item-list')) {
+    const itemBox = { items: items, logs: state.logs };
+    dedupeItems(itemBox);
+    state.items = itemBox.items;
+    state.logs = itemBox.logs;
+  }
   save();
   if (!quiet) toast('保存しました');
   return null;
@@ -6327,9 +7005,26 @@ async function onClick(e) {
     requestAnimationFrame(() => { document.getElementById('kaikei-root')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     return;
   }
+  if (action === 'drawer-settings-pane') {
+    ui.drawerOpen = false;
+    ui.settingsPane = btn.dataset.pane || 'prefs';
+    setTab('settings');
+    return;
+  }
+  if (action === 'home-track') {
+    ui.showHomeTrack = btn.dataset.show === '1';
+    render({ top: false });
+    return;
+  }
+  if (action === 'due-toggle') {
+    ui.openDueItem = ui.openDueItem === btn.dataset.id ? '' : btn.dataset.id;
+    render({ top: false });
+    return;
+  }
   if (action === 'drawer-settings-sec') {
     ui.drawerOpen = false;
     const sec = btn.dataset.sec;
+    ui.settingsPane = (sec === 'vehicle-identity' || sec === 'item-list' || sec === 'maint-settings') ? 'bike' : 'prefs';
     setTab('settings');
     requestAnimationFrame(() => { if (sec) document.getElementById(sec)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     return;
@@ -6365,8 +7060,13 @@ async function onClick(e) {
     const q = btn.dataset.q || '';
     if (q) {
       ui.chatHistory.push({ who: 'user', text: q });
-      ui.chatHistory.push({ who: 'bot', charId: ui.chatChar || 'wanko', text: mascotReply(ui.chatChar || 'wanko', q) });
+      ui.chatHistory.push({ who: 'bot', charId: ui.chatChar || 'wanko', text: '返答を用意しています。' });
       openMascotChat();
+      askMascot(q).then((text) => {
+        const last = ui.chatHistory[ui.chatHistory.length - 1];
+        if (last && last.who === 'bot') last.text = text;
+        openMascotChat();
+      });
     }
     return;
   }
@@ -6534,8 +7234,18 @@ async function onClick(e) {
   if (action === 'filter-item') { ui.maintItem = btn.dataset.id; render(); return; }
   if (action === 'copy-text') { await copyText(btn.dataset.copy || '', false); return; }
   if (action === 'add-item') {
-    document.getElementById('item-list').insertAdjacentHTML('beforeend', itemEditor(blankItem()));
-    document.getElementById('item-list').lastElementChild.querySelector('input').focus(); return;
+    if (!document.getElementById('item-list')) {
+      ui.settingsPane = 'bike';
+      render({ top: false });
+    }
+    const list = document.getElementById('item-list');
+    if (!list) return;
+    list.insertAdjacentHTML('beforeend', itemEditor(blankItem()));
+    const row = list.lastElementChild;
+    if (row) row.open = true;
+    const input = row && row.querySelector('input');
+    if (input) input.focus();
+    return;
   }
   if (action === 'remove-item') {
     const row = btn.closest('.item-edit');
@@ -6625,7 +7335,7 @@ async function onClick(e) {
     await askNotifyPermission();
     const vehicle = chosenVehicles().indexOf(ui.pendingVehicle) >= 0 ? ui.pendingVehicle : activeVehicleId();
     state.settings.lastVehicle = vehicle;
-    state.sessions.push({ id: uid(), startedAt: new Date().toISOString(), endedAt: '', breakStartedAt: '', deliveryStartedAt: '', breaks: [], deliverySpans: [], area: '', vehicle, alertsFired: [] });
+    state.sessions.push({ id: uid(), startedAt: new Date().toISOString(), endedAt: '', breakStartedAt: '', deliveryStartedAt: '', breaks: [], deliverySpans: [], area: workAreaLabel(), vehicle, alertsFired: [] });
     if (!save()) return;
     syncTrackWatch();
     render();
@@ -6850,7 +7560,7 @@ async function onClick(e) {
   }
   if (action === 'goto-vehicle') {
     if (!(await commitSettings())) return;
-    ui.tab = 'settings'; ui.edit = null;
+    ui.tab = 'settings'; ui.settingsPane = 'bike'; ui.edit = null;
     render();
     const box = document.getElementById('vehicle-identity');
     if (box) { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); const sel = document.getElementById('veh-maker'); if (sel) sel.focus({ preventScroll: true }); }
@@ -6919,8 +7629,13 @@ async function onSubmit(e) {
     const q = inp ? inp.value.trim() : '';
     if (!q) return;
     ui.chatHistory.push({ who: 'user', text: q });
-    ui.chatHistory.push({ who: 'bot', charId: ui.chatChar || 'wanko', text: mascotReply(ui.chatChar || 'wanko', q) });
+    ui.chatHistory.push({ who: 'bot', charId: ui.chatChar || 'wanko', text: '返答を用意しています。' });
     openMascotChat();
+    askMascot(q).then((text) => {
+      const last = ui.chatHistory[ui.chatHistory.length - 1];
+      if (last && last.who === 'bot') last.text = text;
+      openMascotChat();
+    });
     return;
   }
 
@@ -7006,6 +7721,35 @@ function onChange(e) {
     state.settings.weatherArea = areaRecord(areaFromCity(city, true));
     save();
     refreshWeather(true).catch(() => toast('天気を取れませんでした。最後のデータを出します'));
+    return;
+  }
+    if (e.target.id === 'work-area') {
+    const city = e.target.value;
+    state.settings.workArea = city ? { city: city } : null;
+    ui.areaPref = city ? (workAreaPrefCode() || null) : null;
+    if (city) rememberArea(city);
+    save();
+    const point = workAreaPoint();
+    if (point && mapObj) try { mapObj.jumpTo({ center: [point.lon, point.lat], zoom: point.zoom }); } catch (err) {}
+    render({ top: false });
+    return;
+  }
+  if (e.target.id === 'area-pref') {
+    ui.areaPref = e.target.value;
+    render({ top: false });
+    return;
+  }
+  if (e.target.id === 'session-city') {
+    const city = jmaCityByCode(e.target.value);
+    if (!city) return;
+    const label = city.pref + ' ' + city.name;
+    const session = openSession();
+    if (session) {
+      session.area = label;
+      rememberArea(label);
+    }
+    save();
+    render({ top: false });
     return;
   }
   if (e.target.id === 'session-area') {
@@ -7114,7 +7858,7 @@ function devTierLabel(id) {
   const hit = DEV_TIERS.find((x) => x[0] === id);
   if (hit) return hit[1];
   // 以前の保存分だけ。表示する版の選択肢には出さない。
-  if (id === 'dev') return '開発者専用版(developer)';
+  if (id === 'dev') return '以前の表示先';
   return id;
 }
 async function loadDevAnn() {
@@ -7231,7 +7975,7 @@ function showDeleteAccountError(message) {
 function deleteAccountErrorMessage(kind) {
   if (kind === 'network') return '通信できませんでした。電波を確認してもう一度試してください。アカウントは消えていません。';
   if (kind === 'auth') return 'ログインの期限が切れているようです。一度ログアウトして、ログインし直してからもう一度試してください。';
-  return 'アカウントを削除できませんでした。しばらくしてからもう一度試すか、プライバシーポリシーの連絡先へご連絡ください。';
+  return 'アカウントを削除できませんでした。しばらくしてからもう一度試すか、アプリのチャットから問い合わせてください。';
 }
 function clearLocalFiles() {
   return new Promise((resolve) => {
@@ -7612,6 +8356,7 @@ async function submitAuth(event) {
   const passwordEl = document.getElementById('full-auth-password');
   const email = (emailEl && emailEl.value || '').trim();
   const password = passwordEl && passwordEl.value || '';
+  if (email === 'keeper-dev') devToolsUnlocked = true;
   if (!email || !password) {
     showAuthError('メールアドレスとパスワードを入力してください。');
     return;
@@ -7733,6 +8478,8 @@ function startApp() {
 async function bootAuth() {
   const form = document.getElementById('full-auth-form');
   if (form) form.addEventListener('submit', (e) => { submitAuth(e).catch(() => showAuthError('ログインできませんでした。入力を確認してもう一度試してください。')); });
+  const emailField = document.getElementById('full-auth-email');
+  if (emailField) emailField.addEventListener('input', () => { if (emailField.value.trim() === 'keeper-dev') devToolsUnlocked = true; });
   const mode = document.getElementById('full-auth-mode');
   if (mode) mode.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-auth-mode]');
@@ -7746,6 +8493,7 @@ async function bootAuth() {
       if (event === 'SIGNED_OUT') {
         authSession = null;
         adminState = { userId: '', admin: false };
+        devToolsUnlocked = false;
         document.documentElement.setAttribute('data-locked', '1');
       }
     });

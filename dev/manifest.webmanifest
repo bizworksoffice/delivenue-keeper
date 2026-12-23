@@ -1,6 +1,6 @@
 {
-  "name": "Delivenue Keeper 開発者版",
-  "short_name": "Keeper Dev",
+  "name": "Delivenue Keeper",
+  "short_name": "Keeper",
   "description": "Delivenue Keeper。整備、配達、故障コードを、ログインしたアカウントに同期して記録します。",
   "start_url": "./index.html",
   "scope": "./",
