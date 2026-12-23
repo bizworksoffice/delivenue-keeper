@@ -2023,7 +2023,8 @@ function stats(from, to) {
   const fuelCost = fuel.reduce((n, e) => n + e.costYen, 0);
   const fuelL = fuel.reduce((n, e) => n + (e.liters || 0), 0);
   const otherCost = other.reduce((n, e) => n + e.costYen, 0);
-  return { earnings, tips, gross, deliveries, km, hours, maintCost, fuelCost, fuelL, otherCost, net: gross - maintCost - fuelCost - otherCost, perHour: hours > 0 ? gross / hours : null, perKm: km > 0 ? gross / km : null, deliveriesPerHour: hours > 0 ? deliveries / hours : null, shifts: shifts.length };
+  const rateHours = hours >= 1 / 60 ? hours : 0;
+  return { earnings, tips, gross, deliveries, km, hours, maintCost, fuelCost, fuelL, otherCost, net: gross - maintCost - fuelCost - otherCost, perHour: rateHours > 0 ? gross / rateHours : null, perKm: km > 0 ? gross / km : null, deliveriesPerHour: rateHours > 0 ? deliveries / rateHours : null, shifts: shifts.length };
 }
 function hasActivity(s) { return s.gross || s.deliveries || s.km || s.hours || s.maintCost || s.fuelCost || s.otherCost; }
 function moneyOrDash(n) { return n == null ? '—' : yen(Math.round(n)); }
@@ -2458,14 +2459,42 @@ function nav() {
 function drawerHtml() {
   if (!ui.drawerOpen) return '';
   const pattern = activeIcon();
+  const unreadN = unreadAnnouncements().length;
   return '<div class="drawer-backdrop" id="drawer-backdrop" data-action="drawer-backdrop"><aside class="app-drawer" id="app-drawer" role="dialog" aria-label="メニュー">'
     + '<div class="drawer-head"><div class="drawer-brand"><img class="app-mark" alt="" src="' + pattern[2] + '"><div><p class="drawer-brand-title">Delivenue Keeper</p><span class="drawer-edition">' + esc(currentEditionLabel()) + '</span></div></div><button type="button" class="drawer-close" data-action="drawer-close" aria-label="閉じる">✕</button></div>'
     + '<div class="drawer-body">'
-    + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="account"><span class="drawer-item-left">アカウント情報</span><span class="drawer-chev">›</span></button>'
-    + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="bike"><span class="drawer-item-left">バイクメーカー設定・整備と間隔</span><span class="drawer-chev">›</span></button>'
-    + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="backup"><span class="drawer-item-left">バックアップ</span><span class="drawer-chev">›</span></button>'
-    + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="prefs"><span class="drawer-item-left">各種設定</span><span class="drawer-chev">›</span></button>'
-    + '<a class="drawer-item" href="../privacy.html" target="_blank" rel="noopener"><span class="drawer-item-left">プライバシーポリシー</span><span class="drawer-chev">›</span></a>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">確定申告関連</div>'
+      + '<button type="button" class="drawer-item" data-action="open-apportion"><span class="drawer-item-left">📊 事業割合・家事按分％設定</span><span class="drawer-chev">›</span></button>'
+      + '<button type="button" class="drawer-item" data-action="open-tax-summary"><span class="drawer-item-left">🧾 確定申告サマリー・CSV</span><span class="drawer-chev">›</span></button>'
+      + '<button type="button" class="drawer-item" data-action="drawer-kaikei"><span class="drawer-item-left">📁 会計CSV変換</span><span class="drawer-chev">›</span></button>'
+      + '<button type="button" class="drawer-item" data-action="open-backup"><span class="drawer-item-left">💾 バックアップ・JSON入出力</span><span class="drawer-chev">›</span></button>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">入金と締め日の設定</div>'
+      + '<button type="button" class="drawer-item" data-action="open-payout-settings"><span class="drawer-item-left">🏦 入金日・締め日ルール</span><span class="drawer-chev">›</span></button>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">バイクメーカー設定・整備項目と間隔</div>'
+      + '<button type="button" class="drawer-item" data-action="drawer-settings-sec" data-sec="vehicle-identity"><span class="drawer-item-left">🛵 バイクメーカー・車種設定</span><span class="drawer-chev">›</span></button>'
+      + '<button type="button" class="drawer-item" data-action="drawer-settings-sec" data-sec="item-list"><span class="drawer-item-left">🔧 整備項目と間隔</span><span class="drawer-chev">›</span></button>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">アカウント情報・自分の契約プラン</div>'
+      + '<button type="button" class="drawer-item" data-action="open-account-plan"><span class="drawer-item-left">👤 アカウント・契約プラン (' + esc(currentEditionLabel()) + ')</span><span class="drawer-chev">›</span></button>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">各種設定</div>'
+      + '<button type="button" class="drawer-item" data-action="drawer-settings-pane" data-pane="prefs"><span class="drawer-item-left">⚙️ 各種設定</span><span class="drawer-chev">›</span></button>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">マスコットにチャット相談</div>'
+      + '<button type="button" class="drawer-item" data-action="open-mascot-chat"><span class="drawer-item-left">💬 わんこ＆ロボにチャット相談</span><span class="drawer-chev">›</span></button>'
+      + '<button type="button" class="drawer-item" data-action="open-tutorial"><span class="drawer-item-left">🎓 初回チュートリアルを見る</span><span class="drawer-chev">›</span></button>'
+      + (state.settings.mascotTipsHidden ? '<button type="button" class="drawer-item" data-action="mascot-tip-show"><span class="drawer-item-left">💡 ワンポイントアドバイスを再表示</span><span class="drawer-chev">›</span></button>' : '')
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">お知らせ</div>'
+      + '<button type="button" class="drawer-item" data-action="drawer-announcements"><span class="drawer-item-left">🔔 お知らせ</span>' + (unreadN ? '<span class="drawer-badge">' + unreadN + '</span>' : '<span class="drawer-chev">›</span>') + '</button>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">よくある質問・利用規約・プライバシーポリシー</div>'
+      + '<button type="button" class="drawer-item" data-action="open-faq"><span class="drawer-item-left">❓ よくある質問（FAQ）</span><span class="drawer-chev">›</span></button>'
+      + '<button type="button" class="drawer-item" data-action="open-terms"><span class="drawer-item-left">📄 利用規約</span><span class="drawer-chev">›</span></button>'
+      + '<a class="drawer-item" href="../privacy.html" target="_blank" rel="noopener"><span class="drawer-item-left">🔒 プライバシーポリシー</span><span class="drawer-chev">›</span></a>'
+    + '</div>'
     + '</div></aside></div>';
 }
 function backupHtml() {
@@ -3063,6 +3092,14 @@ function askHomeLocation() {
     }
   }, () => {}, { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 });
 }
+function workAreaPrefCode() {
+  const name = workAreaLabel();
+  const hit = WORK_AREAS.find((row) => row[1] === name);
+  if (!hit) return '';
+  const short = hit[0];
+  const found = JMA_PREFS.find(([, pref]) => pref === short || pref === short + '県' || pref === short + '府' || pref === short + '都');
+  return found ? found[0] : '';
+}
 function municipalityPickerHtml() {
   if (!jmaAreas || !buildJmaCityIndex()) {
     ensureJmaAreas().then(() => render({ top: false })).catch(() => {});
@@ -3070,7 +3107,7 @@ function municipalityPickerHtml() {
   }
   const session = openSession();
   const savedName = session && session.area ? session.area : '';
-  const prefCode = ui.areaPref || '13';
+  const prefCode = ui.areaPref || workAreaPrefCode() || '13';
   const prefOpts = JMA_PREFS.map(([code, name]) => '<option value="' + code + '"' + (code === prefCode ? ' selected' : '') + '>' + esc(name) + '</option>').join('');
   const cities = jmaCities(prefCode);
   const cityOpts = '<option value="">選んでください</option>' + cities.map((city) => '<option value="' + esc(city.class20) + '"' + (savedName.indexOf(city.name) >= 0 ? ' selected' : '') + '>' + esc(city.name) + '</option>').join('');
@@ -3573,8 +3610,9 @@ function offerOnChange(e) {
   if (offerDraft && t.id === 'offer-date') { offerOnInput(e); return true; }
   return false;
 }
-function earnPickHtml() {
-  return '<button type="button" class="btn block" data-action="earn-pick">売上画面を読み取る</button><p class="muted small">Uber Eats や出前館の売上画面です。初回だけ、読み取り用のデータおよそ9MBをこの端末に保存します。2回目からは使い回します。画像はこの端末の中だけで読み、送りません。保存は、内容を確認してから押してください。読み込むのは、ご自身の売上データだけにしてください。このアプリはUberに接続せず、Uberのログイン情報も使いません。</p><input id="earn-file" type="file" accept="image/*" hidden>';
+function earnPickHtml(compact) {
+  const note = compact ? '' : '<p class="muted small">Uber Eats や出前館の売上画面です。初回だけ、読み取り用のデータおよそ9MBをこの端末に保存します。2回目からは使い回します。画像はこの端末の中だけで読み、送りません。保存は、内容を確認してから押してください。読み込むのは、ご自身の売上データだけにしてください。このアプリはUberに接続せず、Uberのログイン情報も使いません。</p>';
+  return '<button type="button" class="btn block" data-action="earn-pick">売上画面を読み取る</button>' + note + '<input id="earn-file" type="file" accept="image/*" hidden>';
 }
 function timerExtra() {
   return '<p id="timer-cap" class="map-note" hidden></p>';
@@ -3585,7 +3623,7 @@ function notifySettingHtml() {
 }
 function timerCard() {
   const s = openSession();
-  const ocr = '<button type="button" class="btn block timer-side" data-action="ocr-pick">レシートを撮る</button>' + (receiptCapApplies() ? '<p class="lock-badge">無料会員登録版(member)のレシート保存 ' + receiptCount() + ' / ' + FREE_RECEIPT_CAP + '枚</p>' : '') + '<p class="muted small">初回だけ、読み取り用のデータをダウンロードします。読み取りはこの端末の中で行い、写真は外に送りません。</p><input id="ocr-file" type="file" accept="image/*" hidden>' + earnPickHtml();
+  const ocr = '<button type="button" class="btn block timer-side" data-action="ocr-pick">レシートを撮る</button>' + (receiptCapApplies() ? '<p class="lock-badge">無料会員登録版(member)のレシート保存 ' + receiptCount() + ' / ' + FREE_RECEIPT_CAP + '枚</p>' : '') + '<input id="ocr-file" type="file" accept="image/*" hidden>' + earnPickHtml(true);
   const selected = chosenVehicles().indexOf(ui.pendingVehicle) >= 0 ? ui.pendingVehicle : activeVehicleId();
   const homeMap = '<div id="map-box" class="home-map"><p class="map-credit">© OpenStreetMap</p></div>';
   const trackToggle = s ? '<div class="seg"><button type="button" data-action="home-track" data-show="1" aria-pressed="' + (ui.showHomeTrack ? 'true' : 'false') + '">軌跡を表示</button><button type="button" data-action="home-track" data-show="0" aria-pressed="' + (ui.showHomeTrack ? 'false' : 'true') + '">表示しない</button></div>' : '';
@@ -3748,12 +3786,16 @@ function addIntervalHours(intervals, range, bucketAt) {
     }
   });
 }
+const RATE_MIN_MS = 60000;
+function rateHoursFromMs(ms) {
+  return ms >= RATE_MIN_MS ? ms / 3600000 : null;
+}
 function decorateRates(rows) {
   rows.forEach((r) => {
-    const hours = r.onlineMs / 3600000;
-    r.wage = hours > 0 ? r.revenue / hours : null;
+    const hours = rateHoursFromMs(r.onlineMs);
+    r.wage = hours ? r.revenue / hours : null;
     r.unit = r.count > 0 ? r.revenue / r.count : null;
-    r.perHourCount = hours > 0 ? r.count / hours : null;
+    r.perHourCount = hours ? r.count / hours : null;
     r.rate = r.onlineMs > 0 ? r.deliverMs / r.onlineMs : null;
   });
   ['wage', 'rate'].forEach((key) => {
@@ -4591,8 +4633,9 @@ function statsView() {
   const pGross = periodShifts.reduce((n, s) => n + shiftGross(s), 0);
   const pCount = periodShifts.reduce((n, s) => n + (Number(s.deliveries) || 0), 0);
   const pHours = periodShifts.reduce((n, s) => n + (Number(s.hours) || 0), 0);
-  const pPerHourYen = pHours > 0 ? Math.round(pGross / pHours) : null;
-  const pPerHourCnt = pHours > 0 ? (pCount / pHours) : null;
+  const pRateHours = pHours >= RATE_MIN_MS / 3600000 ? pHours : 0;
+  const pPerHourYen = pRateHours > 0 ? Math.round(pGross / pRateHours) : null;
+  const pPerHourCnt = pRateHours > 0 ? (pCount / pRateHours) : null;
   const pUnit = pCount > 0 ? Math.round(pGross / pCount) : null;
   const kpiCard = '<section class="card stack"><div class="kpi-grid">'
     + '<div class="kpi-box"><span>売上合計</span><strong>' + yen(pGross) + '</strong></div>'
@@ -6979,6 +7022,7 @@ async function onClick(e) {
   if (action === 'drawer-settings-sec') {
     ui.drawerOpen = false;
     const sec = btn.dataset.sec;
+    ui.settingsPane = (sec === 'vehicle-identity' || sec === 'item-list' || sec === 'maint-settings') ? 'bike' : 'prefs';
     setTab('settings');
     requestAnimationFrame(() => { if (sec) document.getElementById(sec)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     return;
@@ -7680,6 +7724,7 @@ function onChange(e) {
     if (e.target.id === 'work-area') {
     const city = e.target.value;
     state.settings.workArea = city ? { city: city } : null;
+    ui.areaPref = city ? (workAreaPrefCode() || null) : null;
     if (city) rememberArea(city);
     save();
     const point = workAreaPoint();
