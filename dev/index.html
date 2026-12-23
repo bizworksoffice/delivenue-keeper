@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Keeper">
 <meta name="description" content="Delivenue Keeper。整備、配達、経費を記録します。メールアドレスでログインして使うフル版です。">
-<title>Delivenue Keeper 開発者版</title>
+<title>Delivenue Keeper 開発者専用版(developer)</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="./manifest.webmanifest" id="manifest-link">
 <link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
@@ -583,14 +583,254 @@ html[data-locked] #full-lock {
 .tip-optional[open] summary { margin-bottom: 8px; }
 .tip-recent-row > div { min-width: 0; }
 .tip-recent-row strong, .tip-recent-row p { overflow-wrap: anywhere; }
+
+/* === UI REDESIGN: Typography, Contrast, 5-Tab Bar, Taxnap Drawer, Charts, Mascots === */
+:root, :root[data-color="orange"] { --text: #140c07; --muted: #3b2a20; }
+:root[data-color="mint"] { --text: #0a1b14; --muted: #264236; }
+:root[data-color="sky"] { --text: #0a1828; --muted: #273b52; }
+:root[data-color="navy"] { --text: #0f1a33; --muted: #2b3852; }
+:root[data-color="mono"] { --text: #111111; --muted: #333333; }
+:root[data-color="pink"] { --text: #220a18; --muted: #4f283c; }
+:root[data-theme="dark"] { --text: #f8fafc; --muted: #d6dbe3; }
+:root[data-color="mint"][data-theme="dark"] { --text: #f4fff9; --muted: #cde8da; }
+:root[data-color="sky"][data-theme="dark"] { --text: #f4f9ff; --muted: #cfe0f2; }
+:root[data-color="navy"][data-theme="dark"] { --text: #faf7ef; --muted: #ded9cd; }
+:root[data-color="mono"][data-theme="dark"] { --text: #fafafa; --muted: #d8d8d4; }
+:root[data-color="pink"][data-theme="dark"] { --text: #fff7fa; --muted: #f2d4df; }
+
+body { font-size: 16px; font-weight: 600; line-height: 1.55; }
+h1, h2, h3, h4, .btn, .tabbar button { font-weight: 800; }
+.muted { color: var(--muted); font-weight: 600; }
+.small { font-size: 13.5px; }
+.field { font-size: 14px; font-weight: 700; color: var(--text); }
+.field input, .field select, .field textarea, .sheet textarea { font-weight: 600; }
+.metrics span { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.metrics strong { font-size: 17px; font-weight: 800; color: var(--text); }
+.split strong { font-weight: 800; }
+
+/* Minimal top header */
+.head {
+  padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+  gap: 10px;
+  justify-content: flex-start;
+  min-height: 54px;
+}
+.menu-btn {
+  position: relative;
+  width: 42px; height: 42px; flex: 0 0 42px;
+  border-radius: 12px; border: 1.5px solid var(--line);
+  background: var(--card); color: var(--text);
+  display: grid; place-items: center; cursor: pointer;
+  font-size: 20px; font-weight: 800; line-height: 1; padding: 0;
+}
+.menu-dot {
+  position: absolute; top: 6px; right: 6px;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: #dc2626; border: 2px solid var(--card);
+}
+.head-title {
+  font-size: 18px; font-weight: 800; margin: 0;
+  color: var(--text); letter-spacing: -0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 5-Tab Bottom Bar */
+.tabbar {
+  grid-template-columns: repeat(5, 1fr) !important;
+  overflow: hidden;
+}
+.tabbar button {
+  font-size: 11px; font-weight: 800; min-height: 60px; padding: 4px 2px; gap: 3px;
+}
+.tabbar svg { width: 22px; height: 22px; flex: 0 0 22px; }
+.tabbar button[aria-current="page"] { color: var(--accent); }
+
+/* Taxnap-style Left Drawer */
+.drawer-backdrop {
+  position: fixed; inset: 0; z-index: 40;
+  background: rgba(0, 0, 0, 0.52);
+  display: flex; justify-content: flex-start;
+}
+.app-drawer {
+  width: min(332px, 88vw); max-width: 100%; height: 100%;
+  background: var(--bg); color: var(--text);
+  display: flex; flex-direction: column;
+  box-shadow: 6px 0 28px rgba(0,0,0,0.28);
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.drawer-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: calc(14px + env(safe-area-inset-top)) 14px 12px;
+  background: var(--card); border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 2;
+}
+.drawer-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.drawer-brand-title { font-size: 16px; font-weight: 800; margin: 0; line-height: 1.2; }
+.drawer-edition {
+  display: inline-block; margin-top: 3px; padding: 2px 8px;
+  border-radius: 99px; font-size: 11px; font-weight: 800;
+  background: var(--accent); color: var(--accent-ink);
+}
+.drawer-close {
+  width: 36px; height: 36px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--text);
+  font-size: 18px; font-weight: 800; cursor: pointer; flex: 0 0 36px;
+}
+.drawer-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 12px; }
+.drawer-sec {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 14px; overflow: hidden;
+}
+.drawer-sec-title {
+  padding: 8px 12px 6px; font-size: 11.5px; font-weight: 800;
+  color: var(--muted); border-bottom: 1px solid var(--line);
+  background: var(--bg-2); letter-spacing: 0.02em;
+}
+.drawer-item {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px; border: 0; border-bottom: 1px solid var(--line);
+  background: transparent; color: var(--text); text-align: left;
+  font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none;
+}
+.drawer-item:last-child { border-bottom: 0; }
+.drawer-item:active { background: var(--bg-2); }
+.drawer-item-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.drawer-chev { color: var(--muted); font-size: 14px; font-weight: 800; }
+.drawer-badge {
+  background: #dc2626; color: #fff; font-size: 11px; font-weight: 800;
+  padding: 1px 7px; border-radius: 99px;
+}
+.drawer-theme-row { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+
+/* Sub-tabs (Maint & Analytics) */
+.subtabs {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  background: var(--bg-2); padding: 4px; border-radius: 14px; border: 1px solid var(--line);
+}
+.subtabs button {
+  min-height: 40px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--muted);
+  font-size: 13.5px; font-weight: 800; cursor: pointer; padding: 6px 4px;
+}
+.subtabs button[aria-pressed="true"] {
+  background: var(--accent); color: var(--accent-ink);
+}
+
+/* Analytics Toggle & Charts */
+.section-head-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.mode-toggle {
+  display: inline-flex; background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 2px; gap: 2px;
+}
+.mode-toggle button {
+  border: 0; border-radius: 8px; padding: 6px 10px; min-height: 32px;
+  background: transparent; color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.mode-toggle button[aria-pressed="true"] {
+  background: var(--accent); color: var(--accent-ink);
+}
+.svg-chart-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 12px; display: flex; flex-direction: column; gap: 10px;
+}
+.svg-pie-wrap {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+}
+.pie-legend {
+  display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 150px;
+}
+.pie-legend-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 13px; font-weight: 700;
+}
+.pie-dot {
+  width: 11px; height: 11px; border-radius: 3px; flex: 0 0 11px; display: inline-block;
+}
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+}
+.kpi-box {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px; display: flex; flex-direction: column; gap: 2px;
+}
+.kpi-box span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.kpi-box strong { font-size: 18px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* Business Ratio / Apportionment */
+.ratio-row {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line);
+}
+.ratio-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ratio-num { font-size: 18px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+.ratio-range { width: 100%; accent-color: var(--accent); }
+.plan-tier-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg);
+}
+.plan-tier-row.active { border-color: var(--accent); background: var(--ok-bg); }
+
+/* 2-Character Mascots (わんこ + ロボ) */
+.mascot-avatar {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  filter: drop-shadow(0 3px 6px rgba(0,0,0,0.18));
+}
+.mascot-avatar img, .mascot-avatar svg { width: 100%; height: 100%; display: block; object-fit: contain; }
+.mascot-tip-card {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 16px;
+  background: var(--card); border: 1.5px solid var(--line);
+  box-shadow: var(--shadow); position: relative;
+}
+.mascot-tip-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mascot-tip-name { font-size: 12px; font-weight: 800; color: var(--accent); }
+.mascot-tip-text { font-size: 13.5px; font-weight: 700; color: var(--text); margin: 0; line-height: 1.4; }
+.mascot-tip-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.mascot-tip-x {
+  width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--muted); font-size: 14px; font-weight: 800; cursor: pointer;
+}
+
+/* Mascot Chat Modal */
+.chat-log {
+  max-height: 42vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+  padding: 8px; background: var(--bg); border-radius: 12px; border: 1px solid var(--line);
+}
+.chat-msg { display: flex; gap: 8px; align-items: flex-start; }
+.chat-msg.user { justify-content: flex-end; }
+.chat-bubble {
+  max-width: 82%; padding: 9px 12px; border-radius: 14px;
+  font-size: 13.5px; font-weight: 600; line-height: 1.45; white-space: pre-wrap;
+}
+.chat-msg.bot .chat-bubble { background: var(--card); border: 1px solid var(--line); color: var(--text); }
+.chat-msg.user .chat-bubble { background: var(--accent); color: var(--accent-ink); }
+.chat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chat-chip {
+  padding: 6px 10px; border-radius: 99px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.chat-input-row { display: flex; gap: 6px; }
+.chat-input-row input {
+  flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px;
+  border-radius: 12px; border: 1px solid var(--line); background: var(--field);
+  color: var(--text); font-size: 14px; font-weight: 600;
+}
+.tutorial-duo { display: flex; justify-content: center; gap: 14px; align-items: center; margin: 4px 0; }
+.tutorial-dots { display: flex; justify-content: center; gap: 6px; }
+.tutorial-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.tutorial-dot.on { background: var(--accent); width: 20px; border-radius: 99px; }
+
 </style>
 </head>
 <body>
 <div id="full-lock">
   <form class="full-lock-card" id="full-auth-form">
-    <p class="lock-badge">開発者版</p>
+    <p class="lock-badge">開発者専用版(developer)</p>
     <h1 id="full-auth-title">ログイン</h1>
-    <p class="muted" id="full-auth-lead">メールアドレスとパスワードで、フル版に入ります。</p>
+    <p class="muted" id="full-auth-lead">メールアドレスとパスワードでログインします。</p>
     <div class="seg" id="full-auth-mode" role="group" aria-label="ログインと新規登録の切り替え">
       <button type="button" data-auth-mode="login" aria-pressed="true">ログイン</button>
       <button type="button" data-auth-mode="signup" aria-pressed="false">新規登録</button>
@@ -605,13 +845,14 @@ html[data-locked] #full-lock {
   </form>
   <div class="full-lock-card" id="dev-gate" hidden>
     <h1>この画面は開発者専用です</h1>
-    <p class="muted">このアカウントでは、開発者用の画面と道具は使えません。ふだんはフル版をお使いください。</p>
-    <a class="btn primary block" href="../full/">フル版を開く</a>
+    <p class="muted">このアカウントでは開発者専用版(developer)は使えません。通常は無料会員登録版(member)または有料登録版(premium)をご利用ください。</p>
+    <a class="btn primary block" href="../full/">無料会員登録版(member)を開く</a>
     <button type="button" class="btn block" id="dev-gate-signout">ログアウト</button>
     <p class="muted small">Uber Technologies, Inc.および関連会社とは関係のない非公式アプリです。Uber、Uber Eatsは同社の商標です。</p>
   </div>
 </div>
 <div id="app"></div>
+<div id="drawer-root"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="modal" hidden></div>
 <noscript><p>Delivenue KeeperはJavaScriptが必要です。</p></noscript>
@@ -744,8 +985,20 @@ let cloudAgain = false;
 let accountDeleting = false;
 const APP_DEV = document.documentElement.dataset.dev === '1';
 const FREE_RECEIPT_CAP = 5;
-const RECEIPT_CAP_TEXT = '無料会員のレシート保存は5枚までです（不要なレシートを削除すると追加できます）';
-const PAID_LOCK_TEXT = '有料プラン（準備中）';
+const EDITION_LABELS = {
+  demo: '無料公開版(demo)',
+  member: '無料会員登録版(member)',
+  premium: '有料登録版(premium)',
+  developer: '開発者専用版(developer)'
+};
+function currentEditionKey() {
+  if (APP_DEV || isAdmin()) return 'developer';
+  if (!APP_FULL) return 'demo';
+  return paidAllowed() ? 'premium' : 'member';
+}
+function currentEditionLabel() { return EDITION_LABELS[currentEditionKey()]; }
+const RECEIPT_CAP_TEXT = '無料会員登録版(member)のレシート保存は5枚までです（不要なレシートを削除すると追加できます）';
+const PAID_LOCK_TEXT = '有料登録版(premium)';
 // 開発者かどうかは、ログイン後に public.app_admins を読んで決める。avenis-techou-v1 には書かない。
 let adminState = { userId: '', admin: false };
 function isAdmin() {
@@ -766,7 +1019,7 @@ async function checkAdmin(user) {
   return adminState.admin;
 }
 function lockedHtml(feature, detail) {
-  return '<section class="card stack paid-lock"><p class="lock-badge">🔒 ' + PAID_LOCK_TEXT + '</p><h2>' + esc(feature) + '</h2><p class="muted small">' + esc(detail || 'この機能は、これからの有料プランで使えるようにする予定です。いまの無料会員では使えません。') + '</p></section>';
+  return '<section class="card stack paid-lock"><p class="lock-badge">🔒 ' + PAID_LOCK_TEXT + '</p><h2>' + esc(feature) + '</h2><p class="muted small">' + esc(detail || 'この機能は有料登録版(premium)で利用できます。') + '</p></section>';
 }
 function receiptCount() {
   const ids = new Set();
@@ -781,8 +1034,78 @@ const ui = {
   tab: 'home', edit: null, returnTab: 'home', period: 'month', anchor: '',
   deliveryPane: 'form', distMode: 'odo', expenseKind: 'fuel', booksPane: 'summary',
   bookMonth: '', maintItem: 'all', summaryYear: 0, guidePane: 'x', statsVehicle: 'all', pendingVehicle: '',
-  mapPlatform: 'all', mapTime: 'all', mapArea: 'bounds', questAchieved: false, shiftDraft: null
+  mapPlatform: 'all', mapTime: 'all', mapArea: 'bounds', questAchieved: false, shiftDraft: null,
+  maintPane: 'record', drawerOpen: false,
+  statsViewMode: { hour: 'list', dow: 'list', weather: 'list' },
+  statsChartType: { hour: 'bar', dow: 'bar', weather: 'bar' },
+  chatChar: 'wanko', chatHistory: [], tutorialStep: 0
 };
+
+// === 2-Character Mascot Assets (わんこ + ロボ) ===
+// img に画像URLを設定すれば差し替え可能。未設定時はダイカットステッカー風SVGを表示。
+const MASCOT_ASSETS = {
+  wanko: {
+    name: 'わんこ',
+    role: '配達バディ',
+    img: '',
+    svg: '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="わんこ">'
+      + '<g stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">'
+      + '<path d="M30 48 L20 26 L44 36 Z"/><path d="M90 48 L100 26 L76 36 Z"/>'
+      + '<circle cx="60" cy="54" r="30"/><rect x="34" y="76" width="52" height="30" rx="14"/>'
+      + '</g>'
+      + '<g stroke="#111111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'
+      + '<path d="M30 48 L20 26 L44 36 Z" fill="#d97706"/>'
+      + '<path d="M90 48 L100 26 L76 36 Z" fill="#d97706"/>'
+      + '<rect x="35" y="76" width="50" height="29" rx="13" fill="#1e293b"/>'
+      + '<path d="M46 77 L60 92 L74 77" fill="#f97316"/>'
+      + '<circle cx="60" cy="55" r="29" fill="#f59e0b"/>'
+      + '<ellipse cx="60" cy="64" rx="17" ry="13" fill="#fef3c7" stroke="none"/>'
+      + '<path d="M30 44 Q60 22 90 44 Z" fill="#1e293b"/>'
+      + '<path d="M26 44 Q60 36 96 44 L92 49 Q60 42 28 49 Z" fill="#f97316"/>'
+      + '<rect x="37" y="34" width="18" height="11" rx="5" fill="#38bdf8"/>'
+      + '<rect x="65" y="34" width="18" height="11" rx="5" fill="#38bdf8"/>'
+      + '<line x1="55" y1="39" x2="65" y2="39"/>'
+      + '<circle cx="48" cy="56" r="4" fill="#111111" stroke="none"/>'
+      + '<circle cx="72" cy="56" r="4" fill="#111111" stroke="none"/>'
+      + '<circle cx="49.5" cy="54.5" r="1.4" fill="#ffffff" stroke="none"/>'
+      + '<circle cx="73.5" cy="54.5" r="1.4" fill="#ffffff" stroke="none"/>'
+      + '<polygon points="56,62 64,62 60,67" fill="#111111" stroke="none"/>'
+      + '<path d="M51 70 Q61 76 72 68" fill="none" stroke="#111111" stroke-width="3.2"/>'
+      + '</g></svg>'
+  },
+  robo: {
+    name: 'ロボ',
+    role: 'メカニック＆分析バディ',
+    img: '',
+    svg: '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="ロボ">'
+      + '<g stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">'
+      + '<path d="M32 42 L26 20 L48 34 Z"/><path d="M88 42 L94 20 L72 34 Z"/>'
+      + '<rect x="30" y="30" width="60" height="48" rx="18"/><rect x="36" y="76" width="48" height="30" rx="12"/>'
+      + '<path d="M90 78 L104 64 L108 68 L94 82 Z"/>'
+      + '</g>'
+      + '<g stroke="#111111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'
+      + '<line x1="60" y1="20" x2="60" y2="30"/><circle cx="60" cy="17" r="5" fill="#22d3ee"/>'
+      + '<path d="M32 42 L26 22 L47 34 Z" fill="#64748b"/>'
+      + '<path d="M88 42 L94 22 L73 34 Z" fill="#64748b"/>'
+      + '<rect x="36" y="76" width="48" height="29" rx="12" fill="#334155"/>'
+      + '<rect x="49" y="83" width="22" height="12" rx="4" fill="#22d3ee"/>'
+      + '<path d="M86 84 L102 68" stroke="#94a3b8" stroke-width="6"/>'
+      + '<circle cx="104" cy="66" r="6" fill="#cbd5e1"/>'
+      + '<rect x="30" y="30" width="60" height="48" rx="18" fill="#cbd5e1"/>'
+      + '<rect x="37" y="42" width="46" height="18" rx="8" fill="#0f172a"/>'
+      + '<rect x="43" y="47" width="12" height="6" rx="3" fill="#22d3ee" stroke="none"/>'
+      + '<rect x="65" y="47" width="12" height="6" rx="3" fill="#22d3ee" stroke="none"/>'
+      + '<path d="M50 67 Q62 73 72 65" fill="none" stroke="#111111" stroke-width="3.2"/>'
+      + '</g></svg>'
+  }
+};
+function mascotAvatar(id, size) {
+  const m = MASCOT_ASSETS[id] || MASCOT_ASSETS.wanko;
+  const px = size || 52;
+  const inner = m.img ? '<img src="' + esc(m.img) + '" alt="' + esc(m.name) + '">' : m.svg;
+  return '<span class="mascot-avatar" style="width:' + px + 'px;height:' + px + 'px">' + inner + '</span>';
+}
+
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function escBr(s) { return esc(s).replace(/\n/g, '<br>'); }
@@ -860,6 +1183,263 @@ function hideToast() {
   const el = document.getElementById('toast');
   if (el) el.classList.remove('show');
 }
+
+// === Mascot One-Point Advice, Tutorial, Chat & Drawer Modals ===
+function mascotTipCard(tab) {
+  if (state && state.settings && state.settings.mascotTipsHidden) return '';
+  const isWanko = tab === 'home' || tab === 'delivery';
+  const charId = isWanko ? 'wanko' : 'robo';
+  const m = MASCOT_ASSETS[charId];
+  let tip = '';
+  if (tab === 'home') {
+    const today = stats(todayISO(), todayISO());
+    tip = today.deliveries > 0
+      ? '今日 ' + today.deliveries + '件・' + yen(today.gross) + '！いいペースだぜ！'
+      : '今日も安全運転で行こう！まずは「配達を記録」からスタートだ！';
+  } else if (tab === 'delivery') {
+    tip = '配達件数と稼働時間を入れると、分析で「1時間あたりの配達件数」も自動計算されるぞ！';
+  } else if (tab === 'maint') {
+    const overN = hasScooter() ? state.items.filter((i) => i.enabled && dueFor(i).status === 'over').length : 0;
+    tip = overN > 0
+      ? '交換時期超過が' + overN + '件ある。「項目・目安」タブを確認してくれ。'
+      : '記録・項目目安・故障コードはすべてこの「整備」タブに集約済みだ。';
+  } else if (tab === 'stats') {
+    tip = '時間帯・曜日・天気は「一覧全部表示」と「グラフ表示」をワンタップで切替できるぞ。';
+  } else if (tab === 'books') {
+    tip = '事業割合 ' + state.settings.businessRatioVehicle + '% / 家事按分 ' + state.settings.businessRatioHousehold + '% で必要経費を自動算出中だ。';
+  } else {
+    return '';
+  }
+  return '<div class="mascot-tip-card" data-mascot-tip="' + tab + '">'
+    + mascotAvatar(charId, 46)
+    + '<div class="mascot-tip-body"><span class="mascot-tip-name">' + esc(m.name) + ' のワンポイント</span><p class="mascot-tip-text">' + esc(tip) + '</p></div>'
+    + '<div class="mascot-tip-actions"><button type="button" class="btn small" data-action="open-mascot-chat" data-char="' + charId + '">相談</button><button type="button" class="mascot-tip-x" data-action="mascot-tip-hide" aria-label="アドバイスを非表示">✕</button></div>'
+    + '</div>';
+}
+
+const TUTORIAL_STEPS = [
+  {
+    chars: ['wanko', 'robo'],
+    title: 'Delivenue Keeper へようこそ！',
+    body: 'わんこ＆ロボがサポートするぜ！下の5つのタブ「ホーム・整備・配達・分析・経費」と、左上の☰メニューで迷わず操作できるぞ。'
+  },
+  {
+    chars: ['wanko'],
+    title: '配達の記録はサクッと完了',
+    body: '「配達」タブで売上・件数・稼働時間を記録！ホームのタイマーを使えば稼働時間も自動でたまるぜ。地図は左上の☰メニューからいつでも開けるぞ。'
+  },
+  {
+    chars: ['robo'],
+    title: '整備＆分析もワンタップ',
+    body: '「整備」タブに「記録」「項目・目安」「故障」を集約した。「分析」タブではカレンダー、1時間あたりの配達件数(件/h)、棒・円グラフ切替が使える。'
+  },
+  {
+    chars: ['wanko', 'robo'],
+    title: '確定申告＆4つのプラン区分',
+    body: '☰メニューの「確定申告関連」で事業割合・家事按分％を設定できる。プランは 無料公開版(demo) / 無料会員登録版(member) / 有料登録版(premium) / 開発者専用版(developer) の4区分だ！'
+  }
+];
+
+function openTutorialModal(stepIdx) {
+  const step = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, Number(stepIdx) || 0));
+  ui.tutorialStep = step;
+  const s = TUTORIAL_STEPS[step];
+  const avatars = s.chars.map((c) => mascotAvatar(c, 72)).join('');
+  const dots = TUTORIAL_STEPS.map((_, i) => '<span class="tutorial-dot' + (i === step ? ' on' : '') + '"></span>').join('');
+  const prevBtn = step > 0 ? '<button type="button" class="btn" data-action="tutorial-prev">前へ</button>' : '<button type="button" class="btn ghost" data-action="tutorial-done">スキップ</button>';
+  const nextBtn = step < TUTORIAL_STEPS.length - 1
+    ? '<button type="button" class="btn primary" data-action="tutorial-next">次へ</button>'
+    : '<button type="button" class="btn primary" data-action="tutorial-done">はじめる</button>';
+  openModal('<div class="sheet stack tutorial-modal" id="tutorial-modal">'
+    + '<p class="kicker" style="text-align:center">初回チュートリアル (' + (step + 1) + '/' + TUTORIAL_STEPS.length + ')</p>'
+    + '<div class="tutorial-duo">' + avatars + '</div>'
+    + '<h2 style="text-align:center">' + esc(s.title) + '</h2>'
+    + '<p style="text-align:center">' + esc(s.body) + '</p>'
+    + '<div class="tutorial-dots">' + dots + '</div>'
+    + '<div class="grid-2">' + prevBtn + nextBtn + '</div>'
+    + '</div>');
+}
+
+function mascotReply(charId, q) {
+  const text = String(q || '').trim();
+  const low = text.toLowerCase();
+  const isWanko = charId === 'wanko';
+  const monthStart = todayISO().slice(0, 7) + '-01';
+  const monthEnd = toISO(new Date(parseISODate(monthStart).getFullYear(), parseISODate(monthStart).getMonth() + 1, 0));
+  const m = stats(monthStart, monthEnd);
+
+  // Fault code direct check
+  const codeMatch = text.match(/\b([cpbCPB]\d{2,4}|\d{2})\b/);
+  if (codeMatch && (low.includes('故障') || low.includes('エラー') || low.includes('コード') || /^[cpb]\d{2,4}$/i.test(codeMatch[1]))) {
+    const hit = lookupFault(codeMatch[1]);
+    if (hit) return (isWanko ? 'おっ、コード見つけたぜ！\n' : '故障コード照合結果だ。\n') + hit.code + ': ' + hit.name + (hit.check ? '\n確認: ' + hit.check : '');
+    return isWanko ? 'そのコードは「整備」＞「故障」タブでメーカーを選んで検索してみてくれ！' : '「整備」タブ内の「故障」サブタブからメーカー別コード検索を実行してくれ。';
+  }
+  if (/タブ|使い方|操作|メニュー/.test(text)) {
+    return isWanko
+      ? '下の5タブは「ホーム」「整備」「配達」「分析」「経費」だぜ！地図・お知らせ・テーマ・確定申告設定は左上の☰メニューに入ってるぞ！'
+      : '下部5タブで日常記録、左上☰メニューで確定申告・入金日・車両・地図・テーマ設定にアクセスする構成だ。';
+  }
+  if (/按分|事業割合|確定申告|経費|税/.test(text)) {
+    return (isWanko ? '現在の設定をチェックしたぜ！\n' : '現在の按分設定だ。\n')
+      + '・車両・バイク関連: ' + state.settings.businessRatioVehicle + '%\n'
+      + '・通信費・その他家事按分: ' + state.settings.businessRatioHousehold + '%\n'
+      + '☰メニューの「確定申告関連」＞「事業割合・家事按分％設定」からいつでも変更できるぞ。';
+  }
+  if (/ペース|件\/h|1時間|単価|時給|分析|グラフ/.test(text)) {
+    const dph = m.deliveriesPerHour == null ? '未計測' : m.deliveriesPerHour.toLocaleString('ja-JP', { maximumFractionDigits: 2 }) + '件/h';
+    return (isWanko ? '今月のペースだぜ！\n' : '今月の稼働データ分析だ。\n')
+      + '・今月売上: ' + yen(m.gross) + '（' + fmt(m.deliveries) + '件）\n'
+      + '・1時間あたりの配達件数: ' + dph + '\n'
+      + '・時給目安: ' + moneyOrDash(m.perHour) + '\n'
+      + '「分析」タブで棒グラフ・円グラフへの切替も試してくれ！';
+  }
+  if (/整備|オイル|ベルト|交換|目安/.test(text)) {
+    const over = state.items.filter((i) => i.enabled && dueFor(i).status === 'over');
+    const soon = state.items.filter((i) => i.enabled && dueFor(i).status === 'soon');
+    const names = over.slice(0, 3).map((i) => i.name).join('・');
+    return (isWanko ? 'バイクの調子チェックだぜ！\n' : '整備ステータス報告だ。\n')
+      + '・現在の走行距離: ' + fmt(state.vehicle.odometerKm) + ' km\n'
+      + '・いまやる: ' + over.length + '件' + (names ? '（' + names + '）' : '') + '\n'
+      + '・まもなく: ' + soon.length + '件\n'
+      + '詳しくは「整備」＞「項目・目安」を見てくれ！';
+  }
+  if (/プラン|無料|有料|開発者|区分/.test(text)) {
+    return '現在のプランは「' + currentEditionLabel() + '」だ。\n'
+      + '4区分：\n'
+      + '1. 無料公開版(demo)\n'
+      + '2. 無料会員登録版(member)\n'
+      + '3. 有料登録版(premium)\n'
+      + '4. 開発者専用版(developer)';
+  }
+  if (/地図|マップ/.test(text)) {
+    return isWanko ? '地図は左上の☰メニューの下の方にある「地図を開く」からすぐ見られるぜ！' : '左上☰メニューの「地図」からMapLibre地図画面を開ける。';
+  }
+  return isWanko
+    ? 'ナイス質問だぜ！下のクイックボタンか、「タブ」「按分」「ペース」「整備」「故障」「プラン」みたいなキーワードで聞いてくれ！'
+    : '了解した。具体的な項目（タブ操作・事業割合・件/h・整備目安・故障コード・プラン）を入力するか、クイックボタンを選んでくれ。';
+}
+
+function openMascotChat(charOverride) {
+  if (charOverride && MASCOT_ASSETS[charOverride]) ui.chatChar = charOverride;
+  const charId = ui.chatChar || 'wanko';
+  const m = MASCOT_ASSETS[charId];
+  if (!ui.chatHistory.length) {
+    ui.chatHistory.push({
+      who: 'bot',
+      charId: charId,
+      text: charId === 'wanko'
+        ? 'よっ！わんこだぜ！配達のことでもアプリの使い方でも何でも聞いてくれ！'
+        : 'ロボだ。整備目安、分析数値(件/h)、事業割合・家事按分など何でも質問してくれ。'
+    });
+  }
+  const switcher = '<div class="seg">'
+    + '<button type="button" data-action="chat-char" data-char="wanko" aria-pressed="' + (charId === 'wanko' ? 'true' : 'false') + '">🐶 わんこ</button>'
+    + '<button type="button" data-action="chat-char" data-char="robo" aria-pressed="' + (charId === 'robo' ? 'true' : 'false') + '">🤖 ロボ</button>'
+    + '</div>';
+  const msgs = ui.chatHistory.map((item) => {
+    if (item.who === 'user') return '<div class="chat-msg user"><div class="chat-bubble">' + esc(item.text) + '</div></div>';
+    return '<div class="chat-msg bot">' + mascotAvatar(item.charId || charId, 36) + '<div class="chat-bubble">' + esc(item.text) + '</div></div>';
+  }).join('');
+  const chips = ['5つのタブの使い方', '事業割合・家事按分の設定', '今の配達ペース(件/h)', '整備の交換目安', '故障コードの調べ方', 'プランの違い']
+    .map((label) => '<button type="button" class="chat-chip" data-action="chat-chip" data-q="' + esc(label) + '">' + esc(label) + '</button>').join('');
+  openModal('<div class="sheet stack" id="mascot-chat-modal">'
+    + '<div class="split"><h2>マスコットにチャット相談</h2><button type="button" class="btn small" data-action="close-modal">閉じる</button></div>'
+    + switcher
+    + '<div class="chat-log" id="chat-log">' + msgs + '</div>'
+    + '<div class="chat-chips">' + chips + '</div>'
+    + '<form id="mascot-chat-form" class="chat-input-row"><input id="mascot-chat-input" type="text" placeholder="' + esc(m.name) + 'に質問する…" autocomplete="off"><button type="submit" class="btn primary small">送信</button></form>'
+    + '</div>');
+  const log = document.getElementById('chat-log');
+  if (log) log.scrollTop = log.scrollHeight;
+}
+
+function openApportionModal() {
+  const bv = state.settings.businessRatioVehicle;
+  const bh = state.settings.businessRatioHousehold;
+  openModal('<div class="sheet stack" id="apportion-modal">'
+    + '<div class="split"><h2>事業割合・家事按分％設定</h2><button type="button" class="btn small" data-action="close-modal">閉じる</button></div>'
+    + '<form id="apportion-form" class="stack">'
+    + '<div class="ratio-row"><div class="ratio-top"><strong>事業割合（車両・燃料・整備）</strong><span class="ratio-num" id="bv-val">' + bv + '%</span></div><input class="ratio-range" type="range" min="0" max="100" step="1" name="bvRange" value="' + bv + '" oninput="document.getElementById(\'bv-val\').textContent=this.value+\'%\';this.form.bvNum.value=this.value"><label class="field">数値入力（0〜100%）<input type="number" name="bvNum" min="0" max="100" value="' + bv + '" oninput="document.getElementById(\'bv-val\').textContent=this.value+\'%\';this.form.bvRange.value=this.value"></label></div>'
+    + '<div class="ratio-row"><div class="ratio-top"><strong>家事按分（通信費・その他）</strong><span class="ratio-num" id="bh-val">' + bh + '%</span></div><input class="ratio-range" type="range" min="0" max="100" step="1" name="bhRange" value="' + bh + '" oninput="document.getElementById(\'bh-val\').textContent=this.value+\'%\';this.form.bhNum.value=this.value"><label class="field">数値入力（0〜100%）<input type="number" name="bhNum" min="0" max="100" value="' + bh + '" oninput="document.getElementById(\'bh-val\').textContent=this.value+\'%\';this.form.bhRange.value=this.value"></label></div>'
+    + '<button type="submit" class="btn primary block">按分設定を保存</button>'
+    + '</form></div>');
+}
+
+function openTaxSummaryModal() {
+  const year = ui.summaryYear || Number(todayISO().slice(0, 4));
+  const rep = yearReport(year);
+  const rawExpense = rep.lines.filter((l) => l.direction === 'expense').reduce((n, l) => n + (Number(l.gross) || 0), 0);
+  const catRows = Object.keys(rep.by).filter((k) => rep.by[k] > 0).map((k) => '<div class="split"><span>' + esc(k) + '（' + categoryPct(k) + '%）</span><strong>' + yen(rep.by[k]) + '</strong></div>').join('') || '<p class="muted">経費データはまだありません。</p>';
+  openModal('<div class="sheet stack" id="tax-summary-modal">'
+    + '<div class="split"><h2>' + year + '年 確定申告サマリー</h2><button type="button" class="btn small" data-action="close-modal">閉じる</button></div>'
+    + '<div class="kpi-grid">'
+    + '<div class="kpi-box"><span>売上合計</span><strong>' + yen(rep.sales) + '</strong></div>'
+    + '<div class="kpi-box"><span>経費総額（按分前）</span><strong>' + yen(rawExpense) + '</strong></div>'
+    + '<div class="kpi-box"><span>必要経費（按分後）</span><strong>' + yen(rep.expense) + '</strong></div>'
+    + '<div class="kpi-box"><span>青色控除後所得</span><strong>' + yen(rep.after) + '</strong></div>'
+    + '</div>'
+    + '<div class="card stack"><h3>科目別（按分後）</h3>' + catRows + '</div>'
+    + '<button type="button" class="btn primary block" data-action="open-apportion">事業割合・家事按分％を変更</button>'
+    + '<button type="button" class="btn block" data-action="export-keiri">freee・弥生向けCSVを書き出す</button>'
+    + '</div>');
+}
+
+function openPayoutSettingsModal() {
+  const p = payoutSection(ui.statsAnchor || todayISO());
+  openModal('<div class="sheet stack" id="payout-settings-modal">'
+    + '<div class="split"><h2>入金と締め日の設定</h2><button type="button" class="btn small" data-action="close-modal">閉じる</button></div>'
+    + (p.cardsHtml || '')
+    + '</div>');
+}
+
+function openAccountPlanModal() {
+  const cur = currentEditionKey();
+  const mail = authSession && authSession.user && authSession.user.email ? esc(authSession.user.email) : 'ローカル利用中';
+  const tiers = [
+    ['demo', EDITION_LABELS.demo, '基本記録（端末保存）'],
+    ['member', EDITION_LABELS.member, 'メール登録・レシート5枚まで'],
+    ['premium', EDITION_LABELS.premium, 'クラウド同期・故障コード・車種登録・店舗単価'],
+    ['developer', EDITION_LABELS.developer, '全機能＋開発者検証ツール']
+  ].map(([k, name, feat]) => '<div class="plan-tier-row' + (cur === k ? ' active' : '') + '"><div><strong>' + esc(name) + '</strong><p class="muted small">' + esc(feat) + '</p></div>' + (cur === k ? '<span class="badge">現在</span>' : '') + '</div>').join('');
+  openModal('<div class="sheet stack" id="account-plan-modal">'
+    + '<div class="split"><h2>アカウント・契約プラン</h2><button type="button" class="btn small" data-action="close-modal">閉じる</button></div>'
+    + '<div class="card stack"><p><strong>アカウント:</strong> ' + mail + '</p><p><strong>現在のプラン:</strong> ' + esc(currentEditionLabel()) + '</p>'
+    + (paidAllowed() ? '<button type="button" class="btn block" data-action="cloud-sync">今すぐ同期</button>' : '')
+    + (APP_FULL ? '<button type="button" class="btn ghost block" data-action="sign-out">ログアウト</button>' : '')
+    + '</div>'
+    + '<h3>プラン区分</h3>' + tiers
+    + '</div>');
+}
+
+function openBackupModal() {
+  openModal('<div class="sheet stack" id="backup-modal">'
+    + '<div class="split"><h2>バックアップ・入出力</h2><button type="button" class="btn small" data-action="close-modal">閉じる</button></div>'
+    + backupHtml()
+    + '</div>');
+}
+
+function openFaqModal() {
+  openModal('<div class="sheet stack" id="faq-modal">'
+    + '<div class="split"><h2>よくある質問（FAQ）</h2><button type="button" class="btn small" data-action="close-modal">閉じる</button></div>'
+    + '<div class="card stack"><h3>Q. 地図はどこにありますか？</h3><p>左上の☰メニュー内「地図」からいつでも開けます。</p></div>'
+    + '<div class="card stack"><h3>Q. 交換目安や故障コードはどこですか？</h3><p>下部「整備」タブ内の「項目・目安」「故障」サブタブに集約しました。</p></div>'
+    + '<div class="card stack"><h3>Q. 事業割合・家事按分はどこで設定しますか？</h3><p>☰メニューの「確定申告関連」または「経費」タブの「按分％設定」から0〜100%で設定できます。</p></div>'
+    + '<div class="card stack"><h3>Q. データは引き継がれますか？</h3><p>従来の保存領域（avenis-techou-v1）をそのまま維持しています。</p></div>'
+    + '</div>');
+}
+
+function openTermsModal() {
+  openModal('<div class="sheet stack" id="terms-modal">'
+    + '<div class="split"><h2>利用規約</h2><button type="button" class="btn small" data-action="close-modal">閉じる</button></div>'
+    + '<div class="card stack">'
+    + '<p>本アプリ（Delivenue Keeper）は配達業務・整備・経費管理を支援する非公式ツールです。</p>'
+    + '<p>算出される金額・税務集計・入金予定日は目安であり、確定申告等の最終確認はご自身の責任で行ってください。</p>'
+    + '<p>Uber Technologies, Inc.および関連会社とは関係ありません。</p>'
+    + '<a class="btn block" href="../privacy.html" target="_blank" rel="noopener">プライバシーポリシーを開く</a>'
+    + '</div></div>');
+}
+
 function openModal(html) {
   hideToast();
   const modal = document.getElementById('modal');
@@ -1281,6 +1861,12 @@ function normalize(data) {
   if (!KNOWN_ICONS.includes(data.settings.appIcon)) data.settings.appIcon = 'delivenue';
   if (!BIKE_LOGOS.some((item) => item[0] === data.settings.logoBike)) data.settings.logoBike = 'sport';
   if (!data.settings.categoryPct || typeof data.settings.categoryPct !== 'object') data.settings.categoryPct = {};
+  const bv = Number(data.settings.businessRatioVehicle);
+  data.settings.businessRatioVehicle = Number.isFinite(bv) ? Math.min(100, Math.max(0, Math.round(bv))) : 100;
+  const bh = Number(data.settings.businessRatioHousehold);
+  data.settings.businessRatioHousehold = Number.isFinite(bh) ? Math.min(100, Math.max(0, Math.round(bh))) : 100;
+  data.settings.tutorialDone = !!data.settings.tutorialDone;
+  data.settings.mascotTipsHidden = !!data.settings.mascotTipsHidden;
   const everyMin = Math.round(Number(data.settings.notifyEveryMin));
   data.settings.notifyEveryMin = Number.isFinite(everyMin) && everyMin >= 15 && everyMin <= 240 ? everyMin : 60;
   data.transactions.forEach(fixTx);
@@ -1388,7 +1974,7 @@ function stats(from, to) {
   const fuelCost = fuel.reduce((n, e) => n + e.costYen, 0);
   const fuelL = fuel.reduce((n, e) => n + (e.liters || 0), 0);
   const otherCost = other.reduce((n, e) => n + e.costYen, 0);
-  return { earnings, tips, gross, deliveries, km, hours, maintCost, fuelCost, fuelL, otherCost, net: gross - maintCost - fuelCost - otherCost, perHour: hours > 0 ? gross / hours : null, perKm: km > 0 ? gross / km : null, shifts: shifts.length };
+  return { earnings, tips, gross, deliveries, km, hours, maintCost, fuelCost, fuelL, otherCost, net: gross - maintCost - fuelCost - otherCost, perHour: hours > 0 ? gross / hours : null, perKm: km > 0 ? gross / km : null, deliveriesPerHour: hours > 0 ? deliveries / hours : null, shifts: shifts.length };
 }
 function hasActivity(s) { return s.gross || s.deliveries || s.km || s.hours || s.maintCost || s.fuelCost || s.otherCost; }
 function moneyOrDash(n) { return n == null ? '—' : yen(Math.round(n)); }
@@ -1583,8 +2169,6 @@ function vehiclePickHtml(selected, action) {
 }
 function allowTab(tab) {
   if (tab === 'guide') return false;
-  if (!APP_FULL && tab === 'fault') return false;
-  if ((tab === 'maint' || tab === 'fault') && !hasScooter()) return false;
   return true;
 }
 function vehiclePass(id) {
@@ -1794,27 +2378,80 @@ async function refreshAnnouncements() {
   announcements = next;
   if (changed) render();
 }
+function currentViewTitle() {
+  const titles = {
+    home: 'ホーム',
+    maint: '整備',
+    delivery: '配達',
+    stats: '分析',
+    books: '経費',
+    map: '地図',
+    settings: '設定',
+    gear: '備品'
+  };
+  return titles[ui.tab] || 'Delivenue Keeper';
+}
 function header() {
-  const id = activeVehicleId();
-  const pattern = activeIcon();
-  const bike = vehicleBadge(id);
-  const settingsOn = ui.tab === 'settings' ? ' aria-current="page"' : '';
-  return '<header class="head"><div class="brand"><img class="app-mark" alt="" src="' + pattern[2] + '">' + bike + '<div class="brand-text"><p class="kicker">' + esc(vehicleById(id).name) + '</p><h1>Delivenue Keeper</h1></div></div><div class="head-actions">' + annBell() + '<button type="button" class="btn small" data-action="theme" aria-label="表示の明るさを切り替え">' + themeLabel() + '</button><button type="button" class="btn small" data-action="tab" data-tab="settings"' + settingsOn + '>設定</button></div></header>';
+  const unreadN = unreadAnnouncements().length;
+  const dot = unreadN ? '<span class="menu-dot" aria-label="未読のお知らせあり"></span>' : '';
+  return '<header class="head"><button type="button" class="menu-btn" data-action="drawer-open" aria-label="メニューを開く">☰' + dot + '</button><h1 class="head-title">' + esc(currentViewTitle()) + '</h1></header>';
 }
 function nav() {
   const dueN = hasScooter() ? state.items.filter((item) => item.enabled && dueFor(item).status === 'over').length : 0;
-  let tabs = [['home', 'ホーム', 'home'], ['maint', '整備', 'maint'], ['delivery', '配達', 'delivery'], ['map', '地図', 'map'], ['stats', '分析', 'stats'], ['books', '経費', 'books'], ['fault', '故障', 'fault']];
-  if (!APP_FULL) tabs = tabs.filter((t) => t[0] !== 'fault');
-  if (!hasScooter()) tabs = tabs.filter((t) => t[0] !== 'maint' && t[0] !== 'fault');
-  return '<nav class="tabbar" style="grid-template-columns:repeat(' + tabs.length + ',1fr)">' + tabs.map(([id, label, ic]) => '<button type="button" data-action="tab" data-tab="' + id + '"' + (ui.tab === id ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + (id === 'fault' && !paidAllowed() ? '🔒' : '') + '</span>' + (id === 'home' && dueN ? '<span class="nav-badge">' + dueN + '</span>' : '') + '</button>').join('') + '</nav>';
+  const tabs = [['home', 'ホーム', 'home'], ['maint', '整備', 'maint'], ['delivery', '配達', 'delivery'], ['stats', '分析', 'stats'], ['books', '経費', 'books']];
+  return '<nav class="tabbar" aria-label="メインナビゲーション">' + tabs.map(([id, label, ic]) => '<button type="button" data-action="tab" data-tab="' + id + '"' + (ui.tab === id ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + '</span>' + (id === 'maint' && dueN ? '<span class="nav-badge">' + dueN + '</span>' : '') + '</button>').join('') + '</nav>';
+}
+function drawerHtml() {
+  if (!ui.drawerOpen) return '';
+  const pattern = activeIcon();
+  const unreadN = unreadAnnouncements().length;
+  const mode = state.settings.theme || 'system';
+  const themeSeg = '<div class="seg">' + [['light', 'ライト'], ['dark', 'ダーク'], ['system', '自動']].map(([id, label]) => '<button type="button" data-action="set-theme" data-theme="' + id + '" aria-pressed="' + (mode === id ? 'true' : 'false') + '">' + label + '</button>').join('') + '</div>';
+  return '<div class="drawer-backdrop" id="drawer-backdrop" data-action="drawer-backdrop"><aside class="app-drawer" id="app-drawer" role="dialog" aria-label="メニュー">'
+    + '<div class="drawer-head"><div class="drawer-brand"><img class="app-mark" alt="" src="' + pattern[2] + '"><div><p class="drawer-brand-title">Delivenue Keeper</p><span class="drawer-edition">' + esc(currentEditionLabel()) + '</span></div></div><button type="button" class="drawer-close" data-action="drawer-close" aria-label="閉じる">✕</button></div>'
+    + '<div class="drawer-body">'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">確定申告関連</div>'
+      + '<button type="button" class="drawer-item" data-action="open-apportion"><span class="drawer-item-left">📊 事業割合・家事按分％設定</span><span class="drawer-chev">›</span></button>'
+      + '<button type="button" class="drawer-item" data-action="open-tax-summary"><span class="drawer-item-left">🧾 確定申告サマリー・CSV</span><span class="drawer-chev">›</span></button>'
+      + '<button type="button" class="drawer-item" data-action="drawer-kaikei"><span class="drawer-item-left">📁 会計CSV変換</span><span class="drawer-chev">›</span></button>'
+      + '<button type="button" class="drawer-item" data-action="open-backup"><span class="drawer-item-left">💾 バックアップ・JSON入出力</span><span class="drawer-chev">›</span></button>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">入金と締め日の設定</div>'
+      + '<button type="button" class="drawer-item" data-action="open-payout-settings"><span class="drawer-item-left">🏦 入金日・締め日ルール</span><span class="drawer-chev">›</span></button>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">バイクメーカー設定・整備項目と間隔</div>'
+      + '<button type="button" class="drawer-item" data-action="drawer-settings-sec" data-sec="vehicle-identity"><span class="drawer-item-left">🛵 バイクメーカー・車種設定</span><span class="drawer-chev">›</span></button>'
+      + '<button type="button" class="drawer-item" data-action="drawer-settings-sec" data-sec="item-list"><span class="drawer-item-left">🔧 整備項目と間隔</span><span class="drawer-chev">›</span></button>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">アカウント情報・自分の契約プラン</div>'
+      + '<button type="button" class="drawer-item" data-action="open-account-plan"><span class="drawer-item-left">👤 アカウント・契約プラン (' + esc(currentEditionLabel()) + ')</span><span class="drawer-chev">›</span></button>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">マスコットにチャット相談</div>'
+      + '<button type="button" class="drawer-item" data-action="open-mascot-chat"><span class="drawer-item-left">💬 わんこ＆ロボにチャット相談</span><span class="drawer-chev">›</span></button>'
+      + '<button type="button" class="drawer-item" data-action="open-tutorial"><span class="drawer-item-left">🎓 初回チュートリアルを見る</span><span class="drawer-chev">›</span></button>'
+      + (state.settings.mascotTipsHidden ? '<button type="button" class="drawer-item" data-action="mascot-tip-show"><span class="drawer-item-left">💡 ワンポイントアドバイスを再表示</span><span class="drawer-chev">›</span></button>' : '')
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">お知らせ・表示テーマ</div>'
+      + '<button type="button" class="drawer-item" data-action="drawer-announcements"><span class="drawer-item-left">🔔 お知らせ</span>' + (unreadN ? '<span class="drawer-badge">' + unreadN + '</span>' : '<span class="drawer-chev">›</span>') + '</button>'
+      + '<div class="drawer-theme-row">' + themeSeg + '<button type="button" class="btn small block" data-action="drawer-settings-sec" data-sec="theme-settings">カラーテーマ・アイコン設定</button></div>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">地図</div>'
+      + '<button type="button" class="drawer-item" data-action="drawer-tab" data-tab="map"><span class="drawer-item-left">🗺️ 地図を開く</span><span class="drawer-chev">›</span></button>'
+    + '</div>'
+    + '<div class="drawer-sec"><div class="drawer-sec-title">よくある質問・利用規約・プライバシーポリシー</div>'
+      + '<button type="button" class="drawer-item" data-action="open-faq"><span class="drawer-item-left">❓ よくある質問（FAQ）</span><span class="drawer-chev">›</span></button>'
+      + '<button type="button" class="drawer-item" data-action="open-terms"><span class="drawer-item-left">📄 利用規約</span><span class="drawer-chev">›</span></button>'
+      + '<a class="drawer-item" href="../privacy.html" target="_blank" rel="noopener"><span class="drawer-item-left">🔒 プライバシーポリシー</span><span class="drawer-chev">›</span></a>'
+    + '</div>'
+    + '</div></aside></div>';
 }
 function backupHtml() {
   const rows = [['json', 'JSON（全データ）を保存', 'copy-json', 'コピー'], ['maint', '整備CSVを保存', 'copy-csv', 'コピー'], ['shifts', '配達CSVを保存', 'copy-csv', 'コピー'], ['expenses', '経費CSVを保存', 'copy-csv', 'コピー'], ['summary', ui.summaryYear + '年の月別CSVを保存', 'copy-csv', 'コピー']];
   const buttons = rows.map((r) => '<div class="export-row"><button type="button" class="btn" data-action="' + (r[0] === 'json' ? 'export-json' : 'export-csv') + '" data-kind="' + r[0] + '">' + r[1] + '</button><button type="button" class="btn" data-action="' + r[2] + '" data-kind="' + r[0] + '">' + r[3] + '</button></div>').join('');
-  return '<section class="card stack"><h2>バックアップ</h2><p class="muted small">' + (paidAllowed() ? '記録はこの端末に残り、ログイン中のアカウントへも同期されます。' : '記録はこの端末の中に保存されます。') + '月に一度、JSONをファイルかメモに残してください。CSVはUTF-8です。Excelで文字化けするときは、UTF-8で開いてください。</p>' + buttons + '<button type="button" class="btn block" data-action="pick-import">JSONを読み込む</button><button type="button" class="btn ghost block" data-action="paste-import">JSONを貼り付けて読み込む</button><input id="import-file" type="file" accept="application/json,.json" hidden></section>';
+  return '<section class="card stack"><h2>バックアップ</h2>' + buttons + '<button type="button" class="btn block" data-action="pick-import">JSONを読み込む</button><button type="button" class="btn ghost block" data-action="paste-import">JSONを貼り付けて読み込む</button><input id="import-file" type="file" accept="application/json,.json" hidden></section>';
 }
 function statsHtml(s) {
-  return '<div class="net"><p>差引（収入−整備−燃料−その他）</p><p class="net-num' + (s.net < 0 ? ' neg' : '') + '" id="period-net">' + yen(s.net) + '</p></div><div class="metrics"><div><span>収入</span><strong>' + yen(s.gross) + '</strong><small>売上 ' + yen(s.earnings) + ' + チップ ' + yen(s.tips) + '</small></div><div><span>件数</span><strong>' + fmt(s.deliveries) + '件</strong></div><div><span>距離</span><strong>' + fmtKm(s.km) + '</strong></div><div><span>時間</span><strong>' + hoursText(s.hours) + '</strong></div><div><span>時給</span><strong>' + moneyOrDash(s.perHour) + '</strong></div><div><span>1kmあたり</span><strong>' + moneyOrDash(s.perKm) + '</strong></div><div><span>整備・修理</span><strong>' + yen(s.maintCost) + '</strong></div><div><span>燃料</span><strong>' + yen(s.fuelCost) + '</strong><small>' + litersText(s.fuelL) + '</small></div><div><span>その他経費</span><strong>' + yen(s.otherCost) + '</strong></div></div>';
+  return '<div class="net"><p>差引（収入−整備−燃料−その他）</p><p class="net-num' + (s.net < 0 ? ' neg' : '') + '" id="period-net">' + yen(s.net) + '</p></div><div class="metrics"><div><span>収入</span><strong>' + yen(s.gross) + '</strong><small>売上 ' + yen(s.earnings) + ' + チップ ' + yen(s.tips) + '</small></div><div><span>件数</span><strong>' + fmt(s.deliveries) + '件</strong></div><div><span>距離</span><strong>' + fmtKm(s.km) + '</strong></div><div><span>時間</span><strong>' + hoursText(s.hours) + '</strong></div><div><span>時給</span><strong>' + moneyOrDash(s.perHour) + '</strong></div><div><span>1時間あたりの配達件数</span><strong>' + (s.deliveriesPerHour == null ? '—' : s.deliveriesPerHour.toLocaleString('ja-JP', { maximumFractionDigits: 2 }) + '件/h') + '</strong></div><div><span>1kmあたり</span><strong>' + moneyOrDash(s.perKm) + '</strong></div><div><span>整備・修理</span><strong>' + yen(s.maintCost) + '</strong></div><div><span>燃料</span><strong>' + yen(s.fuelCost) + '</strong><small>' + litersText(s.fuelL) + '</small></div><div><span>その他経費</span><strong>' + yen(s.otherCost) + '</strong></div></div>';
 }
 function affiliateIds() {
   return {
@@ -2362,7 +2999,7 @@ function timerExtra() {
 }
 function timerCard() {
   const s = openSession();
-  const ocr = '<button type="button" class="btn block timer-side" data-action="ocr-pick">レシートを撮る</button>' + (receiptCapApplies() ? '<p class="lock-badge">無料会員のレシート保存 ' + receiptCount() + ' / ' + FREE_RECEIPT_CAP + '枚</p>' : '') + '<p class="muted small">初回だけ、読み取り用のデータをダウンロードします。読み取りはこの端末の中で行い、写真は外に送りません。</p><input id="ocr-file" type="file" accept="image/*" hidden>' + earnPickHtml();
+  const ocr = '<button type="button" class="btn block timer-side" data-action="ocr-pick">レシートを撮る</button>' + (receiptCapApplies() ? '<p class="lock-badge">無料会員登録版(member)のレシート保存 ' + receiptCount() + ' / ' + FREE_RECEIPT_CAP + '枚</p>' : '') + '<p class="muted small">初回だけ、読み取り用のデータをダウンロードします。読み取りはこの端末の中で行い、写真は外に送りません。</p><input id="ocr-file" type="file" accept="image/*" hidden>' + earnPickHtml();
   const selected = chosenVehicles().indexOf(ui.pendingVehicle) >= 0 ? ui.pendingVehicle : activeVehicleId();
   if (!s) return '<section class="card stack" id="timer-card"><div class="timer-vehicle">' + vehicleBadge(selected, true) + '<div><p class="muted">配達手段</p><p><strong>' + esc(vehicleById(selected).name) + '</strong></p></div></div>' + vehiclePickHtml(selected, 'pick-vehicle') + '<button type="button" class="btn primary timer-go" data-action="work-start">稼働開始</button>' + timerExtra() + ocr + '<button type="button" class="btn block timer-side" data-action="offer-pick">オファーのスクショから読み込む</button>' + '</section>';
   const onBreak = !!s.breakStartedAt;
@@ -2798,8 +3435,7 @@ function payoutSection(anchor) {
     const pays = '<option value="-1"' + (Number(rule.payoutWeekday) < 0 ? ' selected' : '') + '>営業日で数える</option>' + [1, 2, 3, 4, 5, 6, 0].map((n) => '<option value="' + n + '"' + (Number(rule.payoutWeekday) === n ? ' selected' : '') + '>' + weekdayName(n) + '曜</option>').join('');
     return '<article class="card stack" data-payout="' + id + '"><div class="split"><strong>' + esc(info.name) + '</strong><button type="button" class="btn small" data-action="payout-on" data-id="' + id + '" aria-pressed="' + (rule.enabled ? 'true' : 'false') + '">' + (rule.enabled ? '表示する' : '表示しない') + '</button></div><div class="seg">' + modes + '</div><div class="grid-2"><label class="field">締めの曜日<select class="payout-field" data-id="' + id + '" data-key="closeWeekday">' + days + '</select></label><label class="field">入金<select class="payout-field" data-id="' + id + '" data-key="payoutWeekday">' + pays + '</select></label></div><div class="grid-2"><label class="field">締めから営業日<input class="payout-field" data-id="' + id + '" data-key="afterBusinessDays" inputmode="numeric" value="' + esc(rule.afterBusinessDays) + '"></label><label class="field">毎月の締め（末は末日）<input class="payout-field" data-id="' + id + '" data-key="closes" value="' + esc(rule.closes || '') + '"></label></div><div class="seg"><button type="button" data-action="payout-holiday" data-id="' + id + '" data-dir="prev" aria-pressed="' + (rule.holiday === 'prev' ? 'true' : 'false') + '">祝日は前の営業日</button><button type="button" data-action="payout-holiday" data-id="' + id + '" data-dir="next" aria-pressed="' + (rule.holiday !== 'prev' ? 'true' : 'false') + '">祝日は次の営業日</button></div><p class="muted small">' + esc(info.note) + '</p><p class="src">出典 ' + sourceLink(info.asof + ' 確認', info.source) + (info.source2 ? ' ' + sourceLink('支払日カレンダー', info.source2) : '') + '</p></article>';
   }).join('');
-  const list = events.length ? events.map((ev) => '<div class="split"><span>' + esc(fmtDate(ev.pay)) + ' ' + esc(ev.name) + '</span><strong>目安 ' + yen(payoutEstimate(ev)) + '</strong></div><p class="muted small">締め ' + esc(fmtDate(ev.close)) + '（' + esc(fmtDate(ev.from)) + '〜' + esc(fmtDate(ev.to)) + 'の記録）</p>').join('') : '<p class="muted">この月に、表示する入金日はありません。</p>';
-  return { byDay: byDay, html: '<h2>入金日</h2><p class="muted small">🏦は、下の出典に書いたルールで計算した入金の予定です。銀行への反映時刻までは書いてありません。目安は、その締め期間の記録（チップを含む）で、確定額ではありません。Uberは時刻がある記録だけ月曜4時で区切り、時刻がない記録は日付で数えます。祝日は内閣府の区分（振替休日と国民の休日）で計算し、春分・秋分は近似です。違うときはここで直してください。</p><article class="card stack">' + list + '</article>' + cards };
+  return { byDay: byDay, cardsHtml: cards, html: '' };
 }
 function hasSavedWeatherPlace() {
   const p = state.settings.weatherPlace;
@@ -3236,24 +3872,96 @@ function weatherCard() {
     : '天気と降水確率は、気象庁が市区町村ごとに出していないため、一次細分区域の予報を使います。';
   const officeNote = officePop ? '区域の数字がない日の降水確率は、府県の予報です。' : '';
   const hourBlock = hours ? '<div class="hour-rain">' + hours + '</div>' : '';
-  return '<section class="card stack" id="weather-card"><h2>天気</h2>' + ask + '<p class="muted small">' + esc(label) + (stale ? ' · 取得 ' + esc(stale) : '') + (cache && cache.officeName ? ' · ' + esc(cache.officeName) : '') + '</p><div class="wx-row">' + daily + '</div><p class="muted small">今日の降水確率は、気象庁の時間区分です。1時間ごとではありません。' + esc(tempNote) + esc(officeNote) + '</p>' + hourBlock + jmaSelects(cache) + '<div class="quick"><button type="button" class="btn" data-action="weather-refresh">天気を更新</button></div><p class="muted small">' + esc(regionNote) + '出典：<a href="https://www.jma.go.jp/">気象庁</a>（政府標準利用規約）。</p></section>';
+  return '<section class="card stack" id="weather-card"><h2>天気</h2>' + ask + '<p class="muted small">' + esc(label) + (stale ? ' · 取得 ' + esc(stale) : '') + (cache && cache.officeName ? ' · ' + esc(cache.officeName) : '') + '</p><div class="wx-row">' + daily + '</div><p class="muted small">今日の降水確率は、気象庁の時間区分です。1時間ごとではありません。' + esc(tempNote) + esc(officeNote) + '</p>' + hourBlock + jmaSelects(cache) + '<div class="quick"><button type="button" class="btn" data-action="weather-refresh">天気を更新</button></div><p class="muted small">' + esc(regionNote) + '<a href="https://www.jma.go.jp/">気象庁</a>（政府標準利用規約）。</p></section>';
 }
+const PIE_COLORS = ['#f97316', '#0ea5e9', '#10b981', '#8b5cf6', '#eab308', '#ec4899', '#14b8a6', '#6366f1'];
+
+function renderSvgBarChart(items, unitLabel) {
+  const active = items.filter((d) => d.value > 0);
+  if (!active.length) return '<div class="svg-chart-card"><p class="muted">データがありません。</p></div>';
+  const max = Math.max(1, ...active.map((d) => d.value));
+  const rowH = 26;
+  const padT = 8;
+  const h = padT + active.length * rowH + 8;
+  const bars = active.map((d, idx) => {
+    const y = padT + idx * rowH;
+    const w = Math.max(4, Math.round((d.value / max) * 180));
+    const fill = d.hi ? '#10b981' : d.lo ? '#ef4444' : PIE_COLORS[idx % PIE_COLORS.length];
+    const valStr = unitLabel === 'yen' ? yen(d.value) : String(d.value);
+    return '<text x="4" y="' + (y + 15) + '" font-size="11" font-weight="700" fill="currentColor">' + esc(d.label) + '</text>'
+      + '<rect x="58" y="' + (y + 4) + '" width="180" height="14" rx="5" fill="var(--bg-2)"/>'
+      + '<rect x="58" y="' + (y + 4) + '" width="' + w + '" height="14" rx="5" fill="' + fill + '"/>'
+      + '<text x="244" y="' + (y + 15) + '" font-size="11" font-weight="800" fill="currentColor">' + esc(valStr) + '</text>';
+  }).join('');
+  return '<div class="svg-chart-card"><svg viewBox="0 0 320 ' + h + '" width="100%" style="display:block;overflow:visible">' + bars + '</svg></div>';
+}
+
+function renderSvgPieChart(items) {
+  const active = items.filter((d) => d.value > 0);
+  const total = active.reduce((s, d) => s + d.value, 0);
+  if (!total) return '<div class="svg-chart-card"><p class="muted">データがありません。</p></div>';
+  const cx = 70, cy = 70, r = 56, ir = 30;
+  let angle = -Math.PI / 2;
+  const paths = active.map((d, idx) => {
+    const frac = d.value / total;
+    const sweep = frac * Math.PI * 2;
+    const color = PIE_COLORS[idx % PIE_COLORS.length];
+    if (active.length === 1) {
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + color + '"/>'
+        + '<circle cx="' + cx + '" cy="' + cy + '" r="' + ir + '" fill="var(--card)"/>';
+    }
+    const x1 = cx + r * Math.cos(angle), y1 = cy + r * Math.sin(angle);
+    const x2 = cx + r * Math.cos(angle + sweep), y2 = cy + r * Math.sin(angle + sweep);
+    const ix1 = cx + ir * Math.cos(angle + sweep), iy1 = cy + ir * Math.sin(angle + sweep);
+    const ix2 = cx + ir * Math.cos(angle), iy2 = cy + ir * Math.sin(angle);
+    const large = sweep > Math.PI ? 1 : 0;
+    angle += sweep;
+    return '<path d="M' + x1.toFixed(1) + ' ' + y1.toFixed(1)
+      + ' A' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1)
+      + ' L' + ix1.toFixed(1) + ' ' + iy1.toFixed(1)
+      + ' A' + ir + ' ' + ir + ' 0 ' + large + ' 0 ' + ix2.toFixed(1) + ' ' + iy2.toFixed(1)
+      + ' Z" fill="' + color + '"/>';
+  }).join('');
+  const legend = active.slice(0, 8).map((d, idx) => {
+    const pct = Math.round((d.value / total) * 100);
+    return '<div class="pie-legend-row"><span style="display:flex;align-items:center;gap:6px"><span class="pie-dot" style="background:' + PIE_COLORS[idx % PIE_COLORS.length] + '"></span>' + esc(d.label) + '</span><span>' + yen(d.value) + ' (' + pct + '%)</span></div>';
+  }).join('');
+  return '<div class="svg-chart-card"><div class="svg-pie-wrap"><svg viewBox="0 0 140 140" width="140" height="140">' + paths + '<text x="70" y="74" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor">' + yen(total) + '</text></svg><div class="pie-legend">' + legend + '</div></div></div>';
+}
+
+function breakdownToggleHtml(key, title) {
+  const mode = (ui.statsViewMode && ui.statsViewMode[key]) || 'list';
+  const ctype = (ui.statsChartType && ui.statsChartType[key]) || 'bar';
+  const sub = mode === 'chart'
+    ? '<div class="mode-toggle" style="margin-top:4px"><button type="button" data-action="stats-chart-type" data-key="' + key + '" data-ctype="bar" aria-pressed="' + (ctype === 'bar' ? 'true' : 'false') + '">棒グラフ</button><button type="button" data-action="stats-chart-type" data-key="' + key + '" data-ctype="pie" aria-pressed="' + (ctype === 'pie' ? 'true' : 'false') + '">円グラフ</button></div>'
+    : '';
+  return '<div class="section-head-row"><h2>' + esc(title) + '</h2><div class="mode-toggle"><button type="button" data-action="stats-mode" data-key="' + key + '" data-mode="list" aria-pressed="' + (mode === 'list' ? 'true' : 'false') + '">一覧全部表示</button><button type="button" data-action="stats-mode" data-key="' + key + '" data-mode="chart" aria-pressed="' + (mode === 'chart' ? 'true' : 'false') + '">グラフ表示</button></div></div>' + sub;
+}
+
 function weatherStatsHtml(range) {
   const bags = { '晴れ': { revenue: 0, count: 0, hours: {} }, '曇り': { revenue: 0, count: 0, hours: {} }, '雨': { revenue: 0, count: 0, hours: {} }, '強風': { revenue: 0, count: 0, hours: {} } };
-  let skipped = 0;
   state.shifts.filter((s) => inStatsDate(s.date, range) && vehiclePass(s.vehicle)).forEach((s) => {
     const name = weatherBucket(s.weather);
-    if (!name || !bags[name]) { skipped += 1; return; }
+    if (!name || !bags[name]) return;
     bags[name].revenue += shiftGross(s);
     bags[name].count += Number(s.deliveries) || 0;
     if (shiftHasTime(s)) bags[name].hours[new Date(s.occurredAt).getHours() + '@' + s.date] = true;
   });
-  const rows = Object.keys(bags).map((name) => {
-    const bag = bags[name];
-    const hourN = Object.keys(bag.hours).length;
-    return '<div class="split"><span>' + name + '</span><strong>' + yen(bag.revenue) + ' · ' + fmt(bag.count) + '件</strong></div><p class="muted small">一件 ' + (bag.count ? yen(Math.round(bag.revenue / bag.count)) : '—') + ' · 記録のある時間あたり ' + (hourN ? yen(Math.round(bag.revenue / hourN)) : '—') + '</p>';
-  }).join('');
-  return '<h2>天気別</h2><p class="muted small">配達を保存したときの天気です。強風は予報文の「強く」（やや強くは除く）を先に分け、それ以外は雨（雪を含む）・曇り・晴れです。前の数値予報が残っている記録は、風10m/s以上を強風にします。天気が残っていない ' + skipped + '件は入れていません。</p><article class="card stack">' + rows + '</article>';
+  const mode = (ui.statsViewMode && ui.statsViewMode.weather) || 'list';
+  const ctype = (ui.statsChartType && ui.statsChartType.weather) || 'bar';
+  const chartItems = Object.keys(bags).map((name) => ({ label: name, value: bags[name].revenue }));
+  let body = '';
+  if (mode === 'chart') {
+    body = ctype === 'pie' ? renderSvgPieChart(chartItems) : renderSvgBarChart(chartItems, 'yen');
+  } else {
+    const rows = Object.keys(bags).map((name) => {
+      const bag = bags[name];
+      const hourN = Object.keys(bag.hours).length;
+      return '<div class="split"><span>' + name + '</span><strong>' + yen(bag.revenue) + ' · ' + fmt(bag.count) + '件</strong></div><p class="muted small">一件 ' + (bag.count ? yen(Math.round(bag.revenue / bag.count)) : '—') + ' · 時間あたり ' + (hourN ? yen(Math.round(bag.revenue / hourN)) : '—') + '</p>';
+    }).join('');
+    body = '<article class="card stack">' + rows + '</article>';
+  }
+  return breakdownToggleHtml('weather', '天気別') + '<div id="weather-breakdown">' + body + '</div>';
 }
 function calendarHtml(anchor, range) {
   const d = parseISODate(anchor);
@@ -3290,17 +3998,59 @@ function statsView() {
   state.shifts.forEach((s) => { const id = s.vehicle || 'scooter'; if (seen.indexOf(id) < 0) seen.push(id); });
   (state.sessions || []).forEach((s) => { const id = s.vehicle || 'scooter'; if (seen.indexOf(id) < 0) seen.push(id); });
   const vfilter = '<div class="chips" id="vehicle-filter"><button type="button" class="chip" data-action="stats-vehicle" data-vehicle="all" aria-pressed="' + ((ui.statsVehicle || 'all') === 'all' ? 'true' : 'false') + '">すべて</button>' + seen.map((id) => '<button type="button" class="chip" data-action="stats-vehicle" data-vehicle="' + id + '" aria-pressed="' + (ui.statsVehicle === id ? 'true' : 'false') + '">' + esc(vehicleById(id).name) + '</button>').join('') + '</div>';
+
+  // Period KPI summary including 1時間あたりの配達件数
+  const periodShifts = state.shifts.filter((s) => inStatsDate(s.date, range) && vehiclePass(s.vehicle));
+  const pGross = periodShifts.reduce((n, s) => n + shiftGross(s), 0);
+  const pCount = periodShifts.reduce((n, s) => n + (Number(s.deliveries) || 0), 0);
+  const pHours = periodShifts.reduce((n, s) => n + (Number(s.hours) || 0), 0);
+  const pPerHourYen = pHours > 0 ? Math.round(pGross / pHours) : null;
+  const pPerHourCnt = pHours > 0 ? (pCount / pHours) : null;
+  const pUnit = pCount > 0 ? Math.round(pGross / pCount) : null;
+  const kpiCard = '<section class="card stack"><div class="kpi-grid">'
+    + '<div class="kpi-box"><span>売上合計</span><strong>' + yen(pGross) + '</strong></div>'
+    + '<div class="kpi-box"><span>配達件数</span><strong>' + fmt(pCount) + '件</strong></div>'
+    + '<div class="kpi-box"><span>稼働時間</span><strong>' + hoursText(pHours) + '</strong></div>'
+    + '<div class="kpi-box"><span>時給</span><strong>' + moneyOrDash(pPerHourYen) + '</strong></div>'
+    + '<div class="kpi-box"><span>1時間あたりの配達件数</span><strong id="kpi-dph">' + (pPerHourCnt == null ? '—' : pPerHourCnt.toLocaleString('ja-JP', { maximumFractionDigits: 2 }) + '件/h') + '</strong></div>'
+    + '<div class="kpi-box"><span>1件単価</span><strong>' + moneyOrDash(pUnit) + '</strong></div>'
+    + '</div></section>';
+
   const hours = hourBuckets(range);
   const days = weekdayBuckets(range);
   const areas = areaBuckets(range);
   const apps = appBuckets(range);
   const names = ['月', '火', '水', '木', '金', '土', '日'];
-  const untimed = state.shifts.filter((s) => inStatsDate(s.date, range) && !shiftHasTime(s) && vehiclePass(s.vehicle));
-  const untimedYen = untimed.reduce((n, s) => n + shiftGross(s), 0);
+
+  const hourMode = (ui.statsViewMode && ui.statsViewMode.hour) || 'list';
+  const hourCtype = (ui.statsChartType && ui.statsChartType.hour) || 'bar';
+  const hourChartData = hours.map((r) => ({ label: r.h + '時', value: r.revenue, hi: r.wageHi || r.rateHi, lo: r.wageLo || r.rateLo }));
+  const hourBody = hourMode === 'chart'
+    ? (hourCtype === 'pie' ? renderSvgPieChart(hourChartData) : renderSvgBarChart(hourChartData, 'yen'))
+    : chartRows(hours, (r) => r.h + '時');
+
+  const dowMode = (ui.statsViewMode && ui.statsViewMode.dow) || 'list';
+  const dowCtype = (ui.statsChartType && ui.statsChartType.dow) || 'bar';
+  const dowChartData = days.map((r) => ({ label: names[r.i] + '曜', value: r.revenue, hi: r.wageHi || r.rateHi, lo: r.wageLo || r.rateLo }));
+  const dowBody = dowMode === 'chart'
+    ? (dowCtype === 'pie' ? renderSvgPieChart(dowChartData) : renderSvgBarChart(dowChartData, 'yen'))
+    : chartRows(days, (r) => names[r.i]);
+
   const appHtml = apps.length ? apps.map((r) => '<div class="split"><span>' + esc(r.name) + '</span><strong>' + yen(r.revenue) + ' · ' + fmt(r.count) + '件 · 一件 ' + (r.count ? yen(Math.round(r.revenue / r.count)) : '—') + '</strong></div>').join('') : '<p class="muted">この期間の配達はまだありません。</p>';
-  const areaHtml = areas.length ? chartRows(areas, (r) => r.name) : '<p class="muted">エリアの記録はまだありません。稼働中のエリア欄か、配達1件で付けられます。</p>';
-  const payout = payoutSection(ui.statsAnchor || todayISO());
-  return '<section class="stack" id="stats-view"><h2>分析</h2>' + seg + arrows + vfilter + '<p class="muted small">手段で絞れます。時刻のない古い記録は、スクーター/バイクに数えます。時給は、チップを含む売上を、休憩を除いたオンライン時間で割った額です。オンライン中の稼働率は、そのオンライン時間のうち、配達中にした時間の割合です。待機中はオンラインに入り、配達中には入りません。棒の長さは売上です。緑は時給か稼働率がいちばん高い時間、赤はいちばん低い時間です。オンライン時間がゼロの時間は比べていません。</p><h2>時間帯</h2><div id="hour-chart">' + chartRows(hours, (r) => r.h + '時') + '</div><p class="muted small">時刻のない記録（手入力や、時刻のないUberのCSV）は、日の合計と下の暦に入ります。時間帯と曜日の売上・件数には入れていません。この期間は ' + untimed.length + '件、' + yen(untimedYen) + ' です。時刻があるCSVの行は、時間帯に入ります。</p><h2>曜日</h2>' + chartRows(days, (r) => names[r.i]) + '<h2>エリア</h2><p class="muted small">売上と件数はそのエリアの配達です。時給とオンライン中の稼働率は、同じエリア名の稼働時間で割っています。</p>' + areaHtml + '<h2>アプリ</h2><p class="muted small">アプリごとのオンライン時間は分けていません。時給は時間帯とエリアの欄です。</p><article class="card stack">' + appHtml + '</article><h2>日ごとの売上</h2><p class="muted small">' + parseISODate(ui.statsAnchor || todayISO()).getFullYear() + '年' + (parseISODate(ui.statsAnchor || todayISO()).getMonth() + 1) + '月。時刻のない記録も含みます。薄い日は、いま選んでいる期間の外です。</p>' + calendarHtml(ui.statsAnchor || todayISO(), range) + '<p class="muted small">🏦は入金の予定です。売上の棒とは別です。</p>' + payout.html + weatherStatsHtml(range) + '</section>';
+  const areaHtml = areas.length ? chartRows(areas, (r) => r.name) : '<p class="muted">エリアの記録はまだありません。</p>';
+  const calDate = parseISODate(ui.statsAnchor || todayISO());
+
+  return '<section class="stack" id="stats-view">'
+    + mascotTipCard('stats')
+    + seg + arrows + vfilter + kpiCard
+    + '<h2>カレンダー（' + calDate.getFullYear() + '年' + (calDate.getMonth() + 1) + '月）</h2>'
+    + calendarHtml(ui.statsAnchor || todayISO(), range)
+    + breakdownToggleHtml('hour', '時間帯別') + '<div id="hour-chart">' + hourBody + '</div>'
+    + breakdownToggleHtml('dow', '曜日別') + '<div id="dow-chart">' + dowBody + '</div>'
+    + weatherStatsHtml(range)
+    + '<h2>エリア別</h2>' + areaHtml
+    + '<h2>アプリ別</h2><article class="card stack">' + appHtml + '</article>'
+    + '</section>';
 }
 function moveStats(dir) {
   const n = Number(dir);
@@ -3552,40 +4302,53 @@ function prLinks(keyword, caption) {
   const cap = caption ? '<p><strong>' + esc(caption) + '</strong></p>' : '';
   return '<div class="pr-box">' + cap + '<p class="pr-label"><span>PR</span><span>広告</span></p><div class="pr-links"><a href="' + esc(amazonSearch(keyword)) + '" target="_blank" rel="sponsored noopener">Amazon</a><a href="' + esc(rakutenSearch(keyword)) + '" target="_blank" rel="sponsored noopener">楽天</a><a href="' + esc(yahooSearch(keyword)) + '" target="_blank" rel="sponsored noopener">Yahoo</a></div><p class="muted small">価格と在庫は、店舗のページで確認してください。金額はここには出していません。</p></div>';
 }
-function homeView() {
-  const v = state.vehicle;
-  const welcomePicks = offeredVehicles().map((v) => {
-    const on = chosenVehicles().indexOf(v.id) >= 0;
-    return '<button type="button" class="vehicle-pick' + (on ? ' on' : '') + '" data-action="welcome-vehicle" data-vehicle="' + v.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + vehicleBadge(v.id) + '<span>' + esc(v.name) + '</span></button>';
-  }).join('');
-  const welcome = state.settings.welcomeDismissed ? '' : '<section class="banner stack" id="welcome"><p>使う配達手段を選んでください。いくつでも選べます。スクーターと軽自動車では燃料を記録できます。' + (APP_FULL ? '整備の間隔と故障コードは、スクーター/バイクを選んだときだけ出ます。' : '整備の間隔は、スクーター/バイクを選んだときだけ出ます。') + '記録はこの端末に残り、ログイン中のアカウントにも同期されます。</p><div class="vehicle-picks" id="welcome-vehicles">' + welcomePicks + '</div><button type="button" class="btn primary block" data-action="save-vehicles">この手段ではじめる</button></section>';
-  const backup = needsBackup() ? '<section class="banner stack"><p>記録が増えています。消える前に、JSONを保存してください。</p><div class="quick"><button type="button" class="btn" data-action="tab" data-tab="settings">書き出しへ</button><button type="button" class="btn ghost" data-action="snooze-backup">あとで</button></div></section>' : '';
-  const monthStart = todayISO().slice(0, 7) + '-01';
-  const monthEnd = toISO(new Date(parseISODate(monthStart).getFullYear(), parseISODate(monthStart).getMonth() + 1, 0));
-  const month = stats(monthStart, monthEnd);
-  const monthCard = hasActivity(month) ? '<section class="card stack"><h2>今月</h2>' + statsHtml(month) + '<button type="button" class="btn" data-action="tab" data-tab="delivery">配達の画面へ</button></section>' : '';
+function maintDueListHtml() {
+  if (!hasScooter()) return '<section class="card stack"><p class="muted">スクーター/バイクを選択すると交換目安が表示されます。</p><button type="button" class="btn block" data-action="drawer-settings-sec" data-sec="vehicle-identity">車両設定を開く</button></section>';
   const groups = { over: [], soon: [], ok: [], unset: [], none: [] };
   state.items.filter((item) => item.enabled).forEach((item) => { const due = dueFor(item); groups[due.status].push({ item, due }); });
   const titles = { over: 'いまやる', soon: 'まもなく', ok: 'まだ先', unset: '間隔未設定', none: '未記録' };
   const pills = Object.keys(titles).filter((k) => groups[k].length).map((k) => '<button type="button" class="chip" data-action="jump" data-target="due-' + k + '">' + titles[k] + ' ' + groups[k].length + '</button>').join('');
   const sections = Object.keys(titles).filter((k) => groups[k].length).map((k) => {
-    const intro = k === 'none' ? '<p class="muted small">分からない項目は、空のままで大丈夫です。</p>' : '';
     const cards = groups[k].map(({ item, due }) => {
       const primary = (due.status === 'over' || due.status === 'soon') ? 'primary' : 'ghost';
       const lines = [kmLine(due), dayLine(due)].filter(Boolean).map((line) => '<p>' + esc(line) + '</p>').join('');
       const part = item.partNumber ? '<p class="partno">品番 <button type="button" class="btn small" data-action="copy-text" data-copy="' + esc(item.partNumber) + '">' + esc(item.partNumber) + '</button></p>' : '';
-      const last = due.last ? '<p class="muted small">前回 ' + esc(fmtDate(due.last.date)) + ' · ' + esc(fmtKm(due.last.odometerKm)) + '</p>' : '<p class="muted small">前回が未入力です</p>';
-      const parts = item.parts ? '<p class="muted small">' + esc(item.parts) + '</p>' : '';
+      const last = due.last ? '<p class="muted small">前回 ' + esc(fmtDate(due.last.date)) + ' · ' + esc(fmtKm(due.last.odometerKm)) + '</p>' : '<p class="muted small">前回未入力</p>';
       const shop = (due.status === 'over' || due.status === 'soon') ? prLinks(shopKeyword(item)) : '';
-      return '<article class="due due-' + due.status + '" data-status="' + due.status + '" data-item="' + esc(item.id) + '"><div class="due-top"><h3>' + esc(item.name) + '</h3><span class="badge">' + dueLabel(item, due.status) + '</span></div>' + lines + parts + part + last + shop + '<button type="button" class="btn ' + primary + ' block" data-action="log-item" data-id="' + esc(item.id) + '">記録する</button></article>';
+      return '<article class="due due-' + due.status + '" data-status="' + due.status + '" data-item="' + esc(item.id) + '"><div class="due-top"><h3>' + esc(item.name) + '</h3><span class="badge">' + dueLabel(item, due.status) + '</span></div>' + lines + part + last + shop + '<button type="button" class="btn ' + primary + ' block" data-action="log-item" data-id="' + esc(item.id) + '">記録する</button></article>';
     }).join('');
-    return '<section class="stack anchor" id="due-' + k + '"><h2>' + titles[k] + '</h2>' + intro + cards + '</section>';
+    return '<section class="stack anchor" id="due-' + k + '"><h2>' + titles[k] + '</h2>' + cards + '</section>';
   }).join('');
-  const scooterHome = hasScooter() ? '<section class="card">' + (APP_FULL ? '<p class="kicker">' + esc(v.displacement) + ' · ' + esc(v.cooling) + ' · ' + esc(fmtDateLong(todayISO())) + '</p>' : '<p class="kicker">' + esc(fmtDateLong(todayISO())) + '</p>') + '<p class="muted small">いまの走行距離</p><p class="odo-num"><span id="odo-value">' + fmt(v.odometerKm) + '</span><span class="unit">km</span></p><button type="button" class="btn block" data-action="open-odo">距離を更新</button></section><div class="quick no-print"><button type="button" class="btn primary" data-action="tab" data-tab="maint">整備を記録</button><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + monthCard + '<div class="chips">' + pills + '</div><div id="due-list" class="stack">' + sections + '</div>' : '<div class="quick no-print"><button type="button" class="btn" data-action="tab" data-tab="delivery">配達を記録</button></div>' + (hasMotor() ? '<p class="muted small">' + (APP_FULL ? '燃料は配達の画面から記録できます。整備の間隔と故障コードは、スクーター/バイクを選ぶと出ます。' : '燃料は配達の画面から記録できます。整備の間隔は、スクーター/バイクを選ぶと出ます。') + '</p>' : '<p class="muted small">自転車と徒歩では、整備と燃料の欄は出しません。</p>') + monthCard;
+  return '<div class="chips">' + pills + '</div><div id="due-list" class="stack">' + sections + '</div>';
+}
+
+function homeView() {
+  const v = state.vehicle;
+  const welcomePicks = offeredVehicles().map((vv) => {
+    const on = chosenVehicles().indexOf(vv.id) >= 0;
+    return '<button type="button" class="vehicle-pick' + (on ? ' on' : '') + '" data-action="welcome-vehicle" data-vehicle="' + vv.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + vehicleBadge(vv.id) + '<span>' + esc(vv.name) + '</span></button>';
+  }).join('');
+  const welcome = state.settings.welcomeDismissed ? '' : '<section class="banner stack" id="welcome"><div class="vehicle-picks" id="welcome-vehicles">' + welcomePicks + '</div><button type="button" class="btn primary block" data-action="save-vehicles">この手段ではじめる</button></section>';
+  const backup = needsBackup() ? '<section class="banner stack"><p>JSONバックアップを保存してください。</p><div class="quick"><button type="button" class="btn" data-action="open-backup">書き出し</button><button type="button" class="btn ghost" data-action="snooze-backup">あとで</button></div></section>' : '';
+  const monthStart = todayISO().slice(0, 7) + '-01';
+  const monthEnd = toISO(new Date(parseISODate(monthStart).getFullYear(), parseISODate(monthStart).getMonth() + 1, 0));
+  const month = stats(monthStart, monthEnd);
+  const monthCard = hasActivity(month) ? '<section class="card stack"><h2>今月</h2>' + statsHtml(month) + '<button type="button" class="btn" data-action="tab" data-tab="stats">分析を見る</button></section>' : '';
+  const overN = hasScooter() ? state.items.filter((i) => i.enabled && dueFor(i).status === 'over').length : 0;
+  const soonN = hasScooter() ? state.items.filter((i) => i.enabled && dueFor(i).status === 'soon').length : 0;
+  const dueAlert = (overN || soonN)
+    ? '<section class="card split"><div><strong>整備目安</strong><p class="muted small">いまやる ' + overN + '件 · まもなく ' + soonN + '件</p></div><button type="button" class="btn small primary" data-action="goto-maint-items">確認する</button></section>'
+    : '';
+  const scooterHome = hasScooter()
+    ? '<section class="card"><p class="kicker">' + esc(fmtDateLong(todayISO())) + '</p><p class="muted small">いまの走行距離</p><p class="odo-num"><span id="odo-value">' + fmt(v.odometerKm) + '</span><span class="unit">km</span></p><button type="button" class="btn block" data-action="open-odo">距離を更新</button></section>'
+      + '<div class="quick no-print"><button type="button" class="btn primary" data-action="tab" data-tab="delivery">配達を記録</button><button type="button" class="btn" data-action="tab" data-tab="maint">整備を記録</button></div>'
+      + dueAlert + monthCard
+    : '<div class="quick no-print"><button type="button" class="btn primary" data-action="tab" data-tab="delivery">配達を記録</button><button type="button" class="btn" data-action="tab" data-tab="stats">分析を見る</button></div>' + monthCard;
   const syncText = cloud.error || cloud.message || '';
   const syncNote = '<p data-sync-status class="' + (cloud.error ? 'full-lock-error' : 'muted small') + '"' + (syncText ? '' : ' hidden') + '>' + esc(syncText) + '</p>';
-  return annBanner() + timerCard() + weatherCard() + welcome + backup + scooterHome + syncNote + '<p class="muted small">' + (paidAllowed() ? 'データはこの端末に残り、ログイン中のアカウントへ同期されます。' : 'データはこの端末の中に保存されます。クラウド同期は' + PAID_LOCK_TEXT + 'の機能です。') + '<a href="../privacy.html">プライバシーポリシー</a></p><p class="muted small">Uber Technologies, Inc.および関連会社とは関係のない非公式アプリです。Uber、Uber Eatsは同社の商標です。</p>';
+  return mascotTipCard('home') + annBanner() + timerCard() + weatherCard() + welcome + backup + scooterHome + syncNote;
 }
+
 function maintOptions(selectedId, snapshot) {
   const seenIds = new Set(), seenNames = new Set();
   const items = state.items.filter((i) => i.enabled || i.id === selectedId).filter((i) => {
@@ -3598,13 +4361,28 @@ function maintOptions(selectedId, snapshot) {
   if (selectedId && !items.some((i) => i.id === selectedId)) html = '<option value="' + esc(selectedId) + '" selected>' + esc(snapshot || selectedId) + '</option>' + html;
   return html;
 }
+
 function maintView() {
-  const rec = editing('maint');
-  const selected = rec ? rec.itemId : ((ui.edit && ui.edit.itemId) || (state.items.find((i) => i.enabled) || {}).id || '');
-  const item = state.items.find((i) => i.id === selected);
-  const title = rec && rec.kind === 'fault' ? '故障コードの記録を修正' : rec ? '整備を修正' : '整備を記録';
-  const del = rec ? '<button type="button" class="btn danger block" data-action="delete-log" data-id="' + esc(rec.id) + '">削除する</button>' : '';
-  return '<section class="stack"><h2>' + title + '</h2><form id="maint-form" class="stack" novalidate><p id="form-error" class="form-error" hidden></p><label class="field">日付<input type="date" name="date" value="' + esc(rec ? rec.date : todayISO()) + '"></label><label class="field">走行距離（km）<input name="odo" inputmode="numeric" value="' + esc(rec ? rec.odometerKm : state.vehicle.odometerKm) + '"></label><label class="field">項目<select id="item-select" name="itemId">' + maintOptions(selected, rec && rec.itemName) + '</select></label><p id="item-hint" class="muted small">' + esc(item ? item.note : '') + '</p><label class="field">部品・油脂<input name="parts" value="' + esc(rec ? rec.parts : (item ? item.parts : '')) + '"></label><label class="field">品番<input name="partNumber" value="' + esc(rec ? rec.partNumber : (item ? item.partNumber : '')) + '"></label><label class="field">金額（円、部品代など）<input name="cost" inputmode="numeric" value="' + esc(rec ? rec.costYen : '') + '" placeholder="0"></label><label class="field">メモ<textarea name="notes">' + esc(rec ? rec.notes : '') + '</textarea></label><button type="submit" class="btn primary block">保存する</button>' + del + '<button type="button" class="btn ghost block" data-action="cancel-edit">戻る</button></form></section>';
+  const pane = ui.maintPane || 'record';
+  const subtabs = '<div class="subtabs" role="tablist">'
+    + '<button type="button" data-action="maint-pane" data-pane="record" aria-pressed="' + (pane === 'record' ? 'true' : 'false') + '">記録</button>'
+    + '<button type="button" data-action="maint-pane" data-pane="items" aria-pressed="' + (pane === 'items' ? 'true' : 'false') + '">項目・目安</button>'
+    + '<button type="button" data-action="maint-pane" data-pane="fault" aria-pressed="' + (pane === 'fault' ? 'true' : 'false') + '">故障</button>'
+    + '</div>';
+  let body = '';
+  if (pane === 'items') {
+    body = maintDueListHtml();
+  } else if (pane === 'fault') {
+    body = APP_FULL ? (paidAllowed() ? faultViewForVehicle() : lockedHtml('故障コード', '故障コードの検索は有料登録版(premium)で利用できます。')) : lockedHtml('故障コード', '故障コードの検索は有料登録版(premium)で利用できます。');
+  } else {
+    const rec = editing('maint');
+    const selected = rec ? rec.itemId : ((ui.edit && ui.edit.itemId) || (state.items.find((i) => i.enabled) || {}).id || '');
+    const item = state.items.find((i) => i.id === selected);
+    const title = rec && rec.kind === 'fault' ? '故障コードの記録を修正' : rec ? '整備を修正' : '整備を記録';
+    const del = rec ? '<button type="button" class="btn danger block" data-action="delete-log" data-id="' + esc(rec.id) + '">削除する</button>' : '';
+    body = '<form id="maint-form" class="stack card" novalidate><h2>' + title + '</h2><p id="form-error" class="form-error" hidden></p><label class="field">日付<input type="date" name="date" value="' + esc(rec ? rec.date : todayISO()) + '"></label><label class="field">走行距離（km）<input name="odo" inputmode="numeric" value="' + esc(rec ? rec.odometerKm : state.vehicle.odometerKm) + '"></label><label class="field">項目<select id="item-select" name="itemId">' + maintOptions(selected, rec && rec.itemName) + '</select></label><label class="field">部品・油脂<input name="parts" value="' + esc(rec ? rec.parts : (item ? item.parts : '')) + '"></label><label class="field">品番<input name="partNumber" value="' + esc(rec ? rec.partNumber : (item ? item.partNumber : '')) + '"></label><label class="field">金額（円）<input name="cost" inputmode="numeric" value="' + esc(rec ? rec.costYen : '') + '" placeholder="0"></label><label class="field">メモ<textarea name="notes">' + esc(rec ? rec.notes : '') + '</textarea></label><button type="submit" class="btn primary block">保存する</button>' + del + (rec ? '<button type="button" class="btn ghost block" data-action="cancel-edit">戻る</button>' : '') + '</form>' + maintHistory();
+  }
+  return '<section class="stack" id="maint-view">' + mascotTipCard('maint') + subtabs + body + '</section>';
 }
 const UBER_ALIASES = {
   date: ['datetime', 'date/time', 'date time', 'trip datetime', 'request time', 'dropoff time', 'local request timestamp', '日時', '日付/時間', '日付と時間', 'リクエスト日時', '完了日時', '受諾日時', 'date', 'trip date', '日付', '配達日', '年月日'],
@@ -3835,6 +4613,7 @@ async function loadUberFile(file) {
   render({ top: true });
 }
 function deliveryView() {
+  const tip = mascotTipCard('delivery');
   const [from, to] = periodRange();
   const s = stats(from, to);
   const panes = [['form', '配達']].concat(hasMotor() ? [['expense', '燃料']] : []).concat([['uber', 'Uber'], ['list', '一覧']]);
@@ -3842,7 +4621,7 @@ function deliveryView() {
   const seg = '<div class="seg">' + panes.map(([id, label]) => '<button type="button" data-action="delivery-pane" data-pane="' + id + '" aria-pressed="' + (ui.deliveryPane === id ? 'true' : 'false') + '">' + label + '</button>').join('') + '</div>';
   const navp = '<div class="period-nav"><button type="button" class="btn small" data-action="shift-period" data-dir="-1">前</button><strong>' + esc(periodLabel()) + '</strong><button type="button" class="btn small" data-action="shift-period" data-dir="1">次</button></div><div class="seg">' + ['day', '日', 'week', '週', 'month', '月', 'year', '年'].reduce((html, v, i, arr) => i % 2 ? html + '<button type="button" data-action="set-period" data-period="' + arr[i - 1] + '" aria-pressed="' + (ui.period === arr[i - 1] ? 'true' : 'false') + '">' + v + '</button>' : html, '') + '</div>';
   if (ui.deliveryPane === 'uber') return '<section class="stack"><h2>Uberの明細</h2>' + seg + deliveryPane() + '</section>';
-  return '<section class="stack"><h2>配達と経費</h2>' + navp + statsHtml(s) + appTotalsHtml(from, to) + seg + deliveryPane() + '</section>' + tipHistoryHtml();
+  return '<section class="stack">' + tip + '<h2>配達と経費</h2>' + navp + statsHtml(s) + appTotalsHtml(from, to) + seg + deliveryPane() + '</section>' + tipHistoryHtml();
 }
 function deliveryPane() {
   if (ui.deliveryPane === 'list') return shiftList(stats(...periodRange()).shifts ? state.shifts.filter((s) => { const [a, b] = periodRange(); return s.date >= a && s.date <= b; }) : []);
@@ -3872,9 +4651,19 @@ function shiftList(list) {
     return '<article class="day-card stack"><h3>' + esc(fmtDateLong(date)) + '</h3><p>' + yen(day.gross) + ' · ' + fmt(day.deliveries) + '件 · ' + fmtKm(day.km) + '</p><p class="muted small">時給 ' + moneyOrDash(day.perHour) + ' · 1km ' + moneyOrDash(day.perKm) + '</p>' + rows + '</article>';
   }).join('');
 }
+const VEHICLE_ACCOUNTS = ['車両費', '修繕費', '消耗品費', '損害保険料', '旅費交通費'];
 function categoryPct(account) {
-  const n = Number((state.settings.categoryPct || {})[account]);
-  return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 100;
+  if (account === '売上') return 100;
+  const custom = (state.settings.categoryPct || {})[account];
+  if (custom !== undefined && custom !== null && custom !== '' && Number.isFinite(Number(custom))) {
+    return Math.min(100, Math.max(0, Math.round(Number(custom))));
+  }
+  if (VEHICLE_ACCOUNTS.includes(account)) {
+    const bv = Number(state.settings.businessRatioVehicle);
+    return Number.isFinite(bv) ? Math.min(100, Math.max(0, Math.round(bv))) : 100;
+  }
+  const bh = Number(state.settings.businessRatioHousehold);
+  return Number.isFinite(bh) ? Math.min(100, Math.max(0, Math.round(bh))) : 100;
 }
 function suggestAccount(text) {
   const s = String(text || '');
@@ -3980,7 +4769,24 @@ function auditHint() {
   return '<article class="card stack"><h2>目安</h2><p>今年の経費率 ' + (ratio == null ? '—' : ratio + '%') + '（' + where + '）</p><p>領収書の写真がない経費 ' + missing + '件</p><p class="muted small">仮の帯は売上の40%から70%です。法令や統計の基準ではなく、点数や確率は出していません。領収書の有無を見るための表示です。</p></article>';
 }
 function booksView() {
-  return '<section class="stack" id="print-root"><h2>経費</h2>' + auditHint() + bookEntry() + '<button type="button" class="btn block" data-action="export-keiri">freee・弥生向けCSV</button><p class="muted small">列は、freeeの取引（収支区分・発生日・勘定科目・金額・備考）と、弥生で割り当てやすい借方・貸方を同じファイルに入れています。税区分は空欄です。決算書、仕訳帳、減価償却、銀行CSVの画面は出していません。保存済みのデータは消していません。</p></section>';
+  const year = ui.summaryYear || Number(todayISO().slice(0, 4));
+  const rep = yearReport(year);
+  const rawExpense = rep.lines.filter((l) => l.direction === 'expense').reduce((n, l) => n + (Number(l.gross) || 0), 0);
+  const bv = state.settings.businessRatioVehicle;
+  const bh = state.settings.businessRatioHousehold;
+  const ratioSummary = '<section class="card stack">'
+    + '<div class="split"><strong>' + year + '年 経費・確定申告サマリー</strong><button type="button" class="btn small" data-action="open-apportion">按分％設定</button></div>'
+    + '<div class="kpi-grid">'
+    + '<div class="kpi-box"><span>経費総額（按分前）</span><strong>' + yen(rawExpense) + '</strong></div>'
+    + '<div class="kpi-box"><span>必要経費（按分後）</span><strong id="apportioned-expense">' + yen(rep.expense) + '</strong></div>'
+    + '<div class="kpi-box"><span>車両・バイク事業割合</span><strong>' + bv + '%</strong></div>'
+    + '<div class="kpi-box"><span>通信・その他家事按分</span><strong>' + bh + '%</strong></div>'
+    + '</div>'
+    + '<div class="split"><span>売上合計</span><strong>' + yen(rep.sales) + '</strong></div>'
+    + '<div class="split"><span>控除前所得</span><strong>' + yen(rep.profit) + '</strong></div>'
+    + '<div class="split"><span>青色申告特別控除後</span><strong>' + yen(rep.after) + '</strong></div>'
+    + '</section>';
+  return '<section class="stack" id="print-root">' + mascotTipCard('books') + '<h2>経費</h2>' + ratioSummary + auditHint() + bookEntry() + '<button type="button" class="btn block" data-action="export-keiri">freee・弥生向けCSV</button></section>';
 }
 function idb() {
   return new Promise((resolve, reject) => {
@@ -4409,12 +5215,11 @@ function accountHtml() {
   const mail = authSession && authSession.user && authSession.user.email ? esc(authSession.user.email) : '';
   const syncText = cloud.error || cloud.message || '記録はこの端末に残り、ログイン中のアカウントへ同期されます。';
   const status = '<p data-sync-status class="' + (cloud.error ? 'full-lock-error' : 'muted small') + '">' + esc(syncText) + '</p>';
-  return '<section class="card stack" id="account-settings"><h2>アカウント</h2><p>' + (mail ? 'ログイン中: ' + mail : 'ログイン中') + '</p>' + (paidAllowed() ? status + '<button type="button" class="btn block" data-action="cloud-sync">同期</button>' : '<p class="lock-badge">🔒 クラウド同期: ' + PAID_LOCK_TEXT + '</p><p class="muted small">無料会員の記録は、この端末の中に保存されます。月に一度、下の「バックアップ」からJSONを保存してください。</p>') + '<button type="button" class="btn block" data-action="sign-out">ログアウト</button><button type="button" class="btn danger block" data-action="delete-account">アカウントを削除</button><p class="muted small">削除すると、アカウントと、アカウントに同期した記録を消します。この端末の記録、レシートの写真、走行の軌跡も消します。ほかの端末に残っているコピーは自動では消えないので、その端末でもアプリを開いて削除するか、記録を消してください。</p></section>';
+  return '<section class="card stack" id="account-settings"><h2>アカウント</h2><p>' + (mail ? 'ログイン中: ' + mail : 'ログイン中') + '</p>' + (paidAllowed() ? status + '<button type="button" class="btn block" data-action="cloud-sync">同期</button>' : '<p class="lock-badge">🔒 クラウド同期: ' + PAID_LOCK_TEXT + '</p><p class="muted small">無料会員登録版(member)の記録は、この端末の中に保存されます。月に一度、下の「バックアップ」からJSONを保存してください。</p>') + '<button type="button" class="btn block" data-action="sign-out">ログアウト</button><button type="button" class="btn danger block" data-action="delete-account">アカウントを削除</button><p class="muted small">削除すると、アカウントと、アカウントに同期した記録を消します。この端末の記録、レシートの写真、走行の軌跡も消します。ほかの端末に残っているコピーは自動では消えないので、その端末でもアプリを開いて削除するか、記録を消してください。</p></section>';
 }
 function settingsView() {
   const v = state.vehicle;
-  const plan = APP_FULL ? '' : '<p class="muted small">一部の機能は、これからの有料プランで用意する予定です。</p>';
-  return '<section class="stack"><h2>設定</h2>' + plan + devAnnHtml() + accountHtml() + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + '' + '<h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2>整備項目と間隔</h2><p class="muted small">' + (APP_FULL ? '初期値はスクーターの取扱説明書（4,000kmごとの点検、オイルは4,000kmまたは12か月、Vベルトは20,000km）を基にした目安です。空欄にすると、その軸では管理しません。' : '空欄にすると、その軸では管理しません。') + '</p><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small">オフラインの準備を確認しています。</p><p class="muted small"><a href="../privacy.html">プライバシーポリシー</a></p><p class="muted small">Uber Technologies, Inc.および関連会社とは関係のない非公式アプリです。Uber、Uber Eatsは同社の商標です。</p><p class="muted small">ホーム画面に追加すると、アプリのように開きます。iPhoneは共有ボタンから「ホーム画面に追加」。AndroidはChromeのメニューから「ホーム画面に追加」です。記録はこの端末と、ログイン中のアカウントに残ります。</p></section>';
+  return '<section class="stack"><h2>設定</h2>' + devAnnHtml() + accountHtml() + appearanceHtml() + backupHtml() + '<form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v) + '<h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div><h2 id="maint-settings">整備項目と間隔</h2><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">項目を追加</button><button type="submit" class="btn primary block">車両と間隔を保存</button></form><p id="sw-status" class="muted small"></p></section>';
 }
 function sourceLink(label, href) {
   return '<a class="src" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
@@ -4451,7 +5256,7 @@ function guideSnsBody() {
 }
 function guideView() {
   ensureSns();
-  return '<section class="stack"><p class="muted small">投稿の集計と出典つきの諸元を、一つの画面に並べています。タイムラインやSNSの埋め込みはありません。</p>' + guideSnsBody() + guideSpecBody() + '</section>';
+  return '<section class="stack"><p class="muted small"></p>' + guideSnsBody() + guideSpecBody() + '</section>';
 }
 function guideSpecBody() {
   const checked = '2026年12月4日';
@@ -4533,7 +5338,7 @@ function guideSpecBody() {
     const rows = model.facts.map((fact) => '<p><strong>' + esc(fact[0]) + '</strong> ' + esc(fact[1]) + '<br>' + sourceLink(fact[2], fact[3]) + '</p>').join('');
     return '<article class="card stack"><h2>' + esc(model.maker) + ' ' + esc(model.name) + '</h2><p>' + esc(model.why) + '</p><p class="src">理由の出典 ' + sourceLink(model.whySource[0], model.whySource[1]) + '</p>' + rows + prLinks(model.name + ' リアボックス', 'リアボックス') + prLinks(model.name + ' スマホホルダー', 'スマホホルダー') + '</article>';
   }).join('');
-  return '<section class="stack"><h2>配達でよく選ばれるスクーター（出典つき）</h2><p class="muted small">確認日は' + checked + '。番号付きの人気順位にはしていない。並びは名前順。価格はメーカー希望小売価格で、店頭価格ではない。燃費は試験条件の値で、配達の実燃費ではない。</p><button type="button" class="btn block no-print" data-action="tab" data-tab="gear">配達で使える備品</button><p class="muted small">シグナス グリファスとアクシスZはメーカー諸元がある。今回見た配達員向けの紹介記事の車種リストには入っていなかったので、ここには載せていない。</p>' + cards + '</section>';
+  return '<section class="stack"><h2>配達でよく選ばれるスクーター</h2><p class="muted small">確認日は' + checked + '。番号付きの人気順位にはしていない。並びは名前順。価格はメーカー希望小売価格で、店頭価格ではない。燃費は試験条件の値で、配達の実燃費ではない。</p><button type="button" class="btn block no-print" data-action="tab" data-tab="gear">配達で使える備品</button><p class="muted small">シグナス グリファスとアクシスZはメーカー諸元がある。今回見た配達員向けの紹介記事の車種リストには入っていなかったので、ここには載せていない。</p>' + cards + '</section>';
 }
 function haversine(a, b) {
   const r = 6371000;
@@ -5202,7 +6007,7 @@ function mapView() {
   const seg = layers.map(([id, label]) => '<button type="button" data-action="map-layer" data-layer="' + id + '" aria-pressed="' + (layer === id ? 'true' : 'false') + '">' + label + '</button>').join('');
   const filters = layer === 'stores' ? mapFilterHtml() : '';
   const centerNote = (!APP_FULL && !hasSavedWeatherPlace()) ? '<p class="muted small">地図の中心は、仮の東京です。</p>' : '';
-  return '<section class="stack" id="map-screen"><h2>地図</h2>' + centerNote + '<div class="seg">' + seg + '</div>' + filters + '<div id="map-box"></div><p class="muted small">地図 <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors。開いたときだけ読み込みます。</p><div id="map-panel" class="stack"></div></section>';
+  return '<section class="stack" id="map-screen"><div class="split"><h2>地図</h2><button type="button" class="btn small" data-action="tab" data-tab="home">ホームへ戻る</button></div>' + centerNote + '<div class="seg">' + seg + '</div>' + filters + '<div id="map-box"></div><p class="muted small">地図 <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors。開いたときだけ読み込みます。</p><div id="map-panel" class="stack"></div></section>';
 }
 async function loadShops() {
   const place = weatherPlace();
@@ -5236,7 +6041,7 @@ function view() {
   if (ui.tab === 'map') return mapView();
   if (ui.tab === 'stats') return statsView();
   if (ui.tab === 'books') return booksView();
-    if (ui.tab === 'fault') return APP_FULL ? (paidAllowed() ? faultViewForVehicle() : lockedHtml('故障コード', '故障コードの検索は、これからの有料プランで使えるようにする予定です。いまの無料会員では使えません。')) : homeView();
+  if (ui.tab === 'fault') { ui.tab = 'maint'; ui.maintPane = 'fault'; return maintView(); }
   if (ui.tab === 'guide') return guideView();
   if (ui.tab === 'gear') return gearView();
   return settingsView();
@@ -5247,6 +6052,8 @@ function render(opts) {
   applyTheme();
   detachMapHolder();
   document.getElementById('app').innerHTML = header() + '<main>' + view() + '</main>' + nav();
+  const dr = document.getElementById('drawer-root');
+  if (dr) dr.innerHTML = drawerHtml();
   window.scrollTo(0, y);
   const sw = document.getElementById('sw-status');
   if (sw) {
@@ -5262,7 +6069,9 @@ function render(opts) {
   paintTimerCap();
 }
 function setTab(tab) {
+  if (tab === 'fault') { tab = 'maint'; ui.maintPane = 'fault'; }
   if (!allowTab(tab)) tab = 'home';
+  ui.drawerOpen = false;
   ui.tab = tab;
   const url = new URL(location.href);
   url.hash = tab;
@@ -5500,6 +6309,65 @@ async function onClick(e) {
     try { await importData(JSON.parse(text)); } catch (err) { toast('JSONとして読めませんでした'); }
     return;
   }
+
+  if (action === 'drawer-open') { ui.drawerOpen = true; render({ top: false }); return; }
+  if (action === 'drawer-close') { ui.drawerOpen = false; render({ top: false }); return; }
+  if (action === 'drawer-backdrop') {
+    if (e.target && e.target.id === 'drawer-backdrop') { ui.drawerOpen = false; render({ top: false }); }
+    return;
+  }
+  if (action === 'drawer-tab') { ui.drawerOpen = false; setTab(btn.dataset.tab || 'home'); return; }
+  if (action === 'drawer-announcements') { ui.drawerOpen = false; render({ top: false }); showAnnouncements(); return; }
+  if (action === 'drawer-kaikei') {
+    ui.drawerOpen = false;
+    setTab('books');
+    requestAnimationFrame(() => { document.getElementById('kaikei-root')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    return;
+  }
+  if (action === 'drawer-settings-sec') {
+    ui.drawerOpen = false;
+    const sec = btn.dataset.sec;
+    setTab('settings');
+    requestAnimationFrame(() => { if (sec) document.getElementById(sec)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    return;
+  }
+  if (action === 'maint-pane') { ui.maintPane = btn.dataset.pane || 'record'; render({ top: false }); return; }
+  if (action === 'goto-maint-items') { ui.maintPane = 'items'; setTab('maint'); return; }
+  if (action === 'stats-mode') {
+    const k = btn.dataset.key;
+    if (k) { ui.statsViewMode[k] = btn.dataset.mode || 'list'; render({ top: false }); }
+    return;
+  }
+  if (action === 'stats-chart-type') {
+    const k = btn.dataset.key;
+    if (k) { ui.statsChartType[k] = btn.dataset.ctype || 'bar'; render({ top: false }); }
+    return;
+  }
+  if (action === 'open-apportion') { ui.drawerOpen = false; render({ top: false }); openApportionModal(); return; }
+  if (action === 'open-tax-summary') { ui.drawerOpen = false; render({ top: false }); openTaxSummaryModal(); return; }
+  if (action === 'open-payout-settings') { ui.drawerOpen = false; render({ top: false }); openPayoutSettingsModal(); return; }
+  if (action === 'open-account-plan') { ui.drawerOpen = false; render({ top: false }); openAccountPlanModal(); return; }
+  if (action === 'open-backup') { ui.drawerOpen = false; render({ top: false }); openBackupModal(); return; }
+  if (action === 'open-faq') { ui.drawerOpen = false; render({ top: false }); openFaqModal(); return; }
+  if (action === 'open-terms') { ui.drawerOpen = false; render({ top: false }); openTermsModal(); return; }
+  if (action === 'open-tutorial') { ui.drawerOpen = false; render({ top: false }); openTutorialModal(0); return; }
+  if (action === 'tutorial-next') { openTutorialModal((ui.tutorialStep || 0) + 1); return; }
+  if (action === 'tutorial-prev') { openTutorialModal((ui.tutorialStep || 0) - 1); return; }
+  if (action === 'tutorial-done') { state.settings.tutorialDone = true; save(); closeModal(); render({ top: false }); return; }
+  if (action === 'mascot-tip-hide') { state.settings.mascotTipsHidden = true; save(); render({ top: false }); return; }
+  if (action === 'mascot-tip-show') { ui.drawerOpen = false; state.settings.mascotTipsHidden = false; save(); render({ top: false }); return; }
+  if (action === 'open-mascot-chat') { ui.drawerOpen = false; render({ top: false }); openMascotChat(btn.dataset.char); return; }
+  if (action === 'chat-char') { ui.chatChar = btn.dataset.char || 'wanko'; openMascotChat(ui.chatChar); return; }
+  if (action === 'chat-chip') {
+    const q = btn.dataset.q || '';
+    if (q) {
+      ui.chatHistory.push({ who: 'user', text: q });
+      ui.chatHistory.push({ who: 'bot', charId: ui.chatChar || 'wanko', text: mascotReply(ui.chatChar || 'wanko', q) });
+      openMascotChat();
+    }
+    return;
+  }
+
   if (action === 'tab') {
     if (!(await commitSettings())) return;
     const tab = btn.dataset.tab;
@@ -5608,7 +6476,7 @@ async function onClick(e) {
   if (action === 'jump') { document.getElementById(btn.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (action === 'dismiss-welcome') { state.settings.welcomeDismissed = true; save(); render(); return; }
   if (action === 'snooze-backup') { state.settings.backupSnoozeUntil = addDays(todayISO(), 7); save(); render(); return; }
-  if (action === 'log-item') { ui.edit = { kind: 'maint', id: null, itemId: btn.dataset.id }; ui.returnTab = 'home'; setTab('maint'); return; }
+  if (action === 'log-item') { ui.edit = { kind: 'maint', id: null, itemId: btn.dataset.id }; ui.returnTab = 'maint'; ui.maintPane = 'record'; setTab('maint'); return; }
   if (action === 'cancel-edit') { ui.edit = null; ui.shiftDraft = null; setTab(ui.returnTab || 'home'); return; }
   if (action === 'edit-log') { ui.edit = { kind: 'maint', id: btn.dataset.id }; ui.returnTab = 'books'; setTab('maint'); return; }
   if (action === 'edit-shift') {
@@ -6033,6 +6901,26 @@ function saveAssetForm(form) {
 }
 async function onSubmit(e) {
   const form = e.target;
+  if (form.id === 'apportion-form') {
+    e.preventDefault();
+    const bv = Math.min(100, Math.max(0, Math.round(Number(form.bvNum.value))));
+    const bh = Math.min(100, Math.max(0, Math.round(Number(form.bhNum.value))));
+    state.settings.businessRatioVehicle = Number.isFinite(bv) ? bv : 100;
+    state.settings.businessRatioHousehold = Number.isFinite(bh) ? bh : 100;
+    if (save()) { closeModal(); toast('事業割合・家事按分を保存しました'); render({ top: false }); }
+    return;
+  }
+  if (form.id === 'mascot-chat-form') {
+    e.preventDefault();
+    const inp = document.getElementById('mascot-chat-input');
+    const q = inp ? inp.value.trim() : '';
+    if (!q) return;
+    ui.chatHistory.push({ who: 'user', text: q });
+    ui.chatHistory.push({ who: 'bot', charId: ui.chatChar || 'wanko', text: mascotReply(ui.chatChar || 'wanko', q) });
+    openMascotChat();
+    return;
+  }
+
   if (form instanceof HTMLFormElement && form.id === 'dev-ann-form') {
     e.preventDefault();
     await submitDevAnn(form);
@@ -6218,7 +7106,7 @@ function hideDevGate() {
   if (form) form.hidden = false;
 }
 const devAnn = { rows: null, loading: false, error: '', message: '', cat: 'すべて' };
-const DEV_TIERS = [['public', '公開版'], ['free', '無料会員'], ['paid', '有料会員']];
+const DEV_TIERS = [['public', '無料公開版(demo)'], ['free', '無料会員登録版(member)'], ['paid', '有料登録版(premium)'], ['dev', '開発者専用版(developer)']];
 async function loadDevAnn() {
   if (!APP_DEV || !isAdmin() || devAnn.loading) return;
   devAnn.loading = true;
@@ -6830,6 +7718,7 @@ function startApp() {
   applyTheme();
   render({ top: first });
   refreshAnnouncements();
+  if (first && !state.settings.tutorialDone) { setTimeout(() => { if (!state.settings.tutorialDone && document.getElementById('modal').hidden) openTutorialModal(0); }, 250); }
 }
 async function bootAuth() {
   const form = document.getElementById('full-auth-form');
