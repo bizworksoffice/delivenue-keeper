@@ -187,6 +187,7 @@ button { touch-action: manipulation; }
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
+.head h1, .head-title { min-width: 0; flex: 1 1 auto; }
 .head h1 { font-size: 18px; line-height: 1.15; margin: 0; font-weight: 800; }
 .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .brand-text { min-width: 0; }
@@ -496,6 +497,17 @@ input[type=date] { min-width: 0; width: 100%; }
 }
 #toast.show { opacity: 1; }
 #modal[hidden] { display: none !important; }
+html.scroll-locked, body.scroll-locked {
+  overflow: hidden;
+  overscroll-behavior: none;
+  height: 100%;
+}
+body.scroll-locked {
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: 100%;
+}
 .sheet-back {
   position: fixed;
   inset: 0;
@@ -504,17 +516,40 @@ input[type=date] { min-width: 0; width: 100%; }
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  overscroll-behavior: none;
 }
 .sheet {
   width: min(520px, 100%);
-  max-height: 92vh;
+  max-height: min(88dvh, 88vh);
   overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   border-radius: 16px 16px 0 0;
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
+.sheet-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 0 0;
+  padding: 0 0 8px;
+  background: var(--card);
+}
+.sheet-close, .subview-back {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
+}
+.subview-back { flex: 0 0 auto; }
+.ann-list, .app-drawer, .chat-log { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .partno button { min-height: 44px; }
 .checkline { min-height: 48px; display: flex; align-items: center; gap: 8px; font-weight: 700; }
 details { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--card); }
@@ -620,6 +655,7 @@ html[data-locked] #full-lock {
   position: fixed; inset: 0; z-index: 40;
   background: rgba(0, 0, 0, 0.52);
   display: flex; justify-content: flex-start;
+  overscroll-behavior: none;
 }
 .app-drawer {
   width: min(332px, 88vw); max-width: 100%; height: 100%;
@@ -627,6 +663,8 @@ html[data-locked] #full-lock {
   display: flex; flex-direction: column;
   box-shadow: 6px 0 28px rgba(0,0,0,0.28);
   overflow-y: auto; -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
 .drawer-head {
@@ -1027,7 +1065,7 @@ const ui = {
   deliveryPane: 'form', distMode: 'odo', expenseKind: 'fuel', booksPane: 'summary',
   bookMonth: '', maintItem: 'all', summaryYear: 0, guidePane: 'x', statsVehicle: 'all', pendingVehicle: '',
   mapPlatform: 'all', mapTime: 'all', mapArea: 'bounds', questAchieved: false, shiftDraft: null,
-  maintPane: 'record', drawerOpen: false,
+  maintPane: 'record', drawerOpen: false, annSheetOpen: false, saveFallback: null,
   statsViewMode: { hour: 'list', dow: 'list', weather: 'list' },
   statsChartType: { hour: 'bar', dow: 'bar', weather: 'bar' },
   chatChar: 'wanko', chatHistory: [], tutorialStep: 0
@@ -1191,6 +1229,42 @@ function hideToast() {
   clearTimeout(toast._t);
   const el = document.getElementById('toast');
   if (el) el.classList.remove('show');
+}
+let scrollLockY = 0;
+function pageScrollLocked() {
+  return document.body.classList.contains('scroll-locked');
+}
+function overlayOpen() {
+  const modal = document.getElementById('modal');
+  return !!((modal && !modal.hidden) || (ui && ui.drawerOpen));
+}
+function lockPageScroll() {
+  if (pageScrollLocked()) return;
+  scrollLockY = window.scrollY || window.pageYOffset || 0;
+  document.documentElement.classList.add('scroll-locked');
+  document.body.classList.add('scroll-locked');
+  document.body.style.top = '-' + scrollLockY + 'px';
+}
+function unlockPageScroll() {
+  if (!pageScrollLocked()) return;
+  document.documentElement.classList.remove('scroll-locked');
+  document.body.classList.remove('scroll-locked');
+  document.body.style.top = '';
+  window.scrollTo(0, scrollLockY || 0);
+}
+function syncPageScrollLock() {
+  if (overlayOpen()) lockPageScroll();
+  else unlockPageScroll();
+}
+function sheetCloseBar() {
+  return '<div class="sheet-bar"><button type="button" class="btn sheet-close" data-action="close-modal" aria-label="閉じる">閉じる</button></div>';
+}
+function appleTouchDevice() {
+  const ua = navigator.userAgent || '';
+  return /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function isSubviewTab(tab) {
+  return tab === 'settings' || tab === 'map' || tab === 'guide' || tab === 'gear';
 }
 
 // === Mascot One-Point Advice, Tutorial, Chat & Drawer Modals ===
@@ -1466,15 +1540,22 @@ function openModal(html) {
   const modal = document.getElementById('modal');
   modal.hidden = false;
   modal.innerHTML = '<div class="sheet-back">' + html + '</div>';
+  const sheet = modal.querySelector('.sheet');
+  if (sheet && !sheet.querySelector('.sheet-bar')) sheet.insertAdjacentHTML('afterbegin', sheetCloseBar());
   document.body.classList.add('modal-open');
-  const focus = modal.querySelector('[data-focus], button, input, textarea');
-  if (focus) focus.focus();
+  lockPageScroll();
+  const focus = modal.querySelector('[data-focus], .sheet-close, button, input, textarea');
+  if (focus && typeof focus.focus === 'function') {
+    try { focus.focus({ preventScroll: true }); } catch (e) { focus.focus(); }
+  }
 }
 function closeModal(value) {
   const modal = document.getElementById('modal');
   modal.hidden = true;
   modal.innerHTML = '';
   document.body.classList.remove('modal-open');
+  if (ui) ui.annSheetOpen = false;
+  syncPageScrollLock();
   if (modalResolve) { const r = modalResolve; modalResolve = null; r(value); }
 }
 function confirmSheet(message, okLabel, danger) {
@@ -2020,22 +2101,59 @@ function csvCell(value) {
 function toCsv(rows) { return '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n'); }
 function stamp() { return todayISO().replace(/-/g, ''); }
 function markExported() { state.settings.lastExportAt = todayISO(); save(); }
-async function deliverText(filename, text, mime) {
-  const file = new File([text], filename, { type: mime });
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: filename });
-      markExported();
-      return;
-    }
-  } catch (err) { if (err && err.name === 'AbortError') return; }
+function downloadBlob(filename, blob) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: mime }));
+  a.href = url;
   a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function openSaveFallbackSheet(filename, text, mime, file) {
+  ui.saveFallback = { filename: filename, text: text || '', mime: mime || 'text/plain', file: file || null };
+  const preview = text ? '<textarea readonly data-focus>' + esc(text) + '</textarea>' : '<p class="muted small">このファイルは、共有シートから保存してください。</p>';
+  openModal('<div class="sheet stack" role="dialog" aria-modal="true" aria-label="ファイルを保存"><h2>ファイルを保存</h2><p class="muted small">共有シートが出たら「ファイルに保存」を選んでください。画面はこのまま残ります。</p><button type="button" class="btn primary block" data-action="save-fallback-share">共有して保存</button>' + (text ? '<button type="button" class="btn block" data-action="save-fallback-copy">内容をコピー</button>' : '') + preview + '</div>');
+}
+async function sharePreparedFile(file) {
+  if (!(navigator.share && navigator.canShare)) return 'unavailable';
+  try {
+    if (!navigator.canShare({ files: [file] })) return 'unavailable';
+  } catch (e) { return 'unavailable'; }
+  try {
+    const pending = navigator.share({ files: [file], title: file.name });
+    await pending;
+    return 'shared';
+  } catch (err) {
+    if (err && err.name === 'AbortError') return 'aborted';
+    return 'failed';
+  }
+}
+async function deliverFile(filename, file, text, mime) {
+  const apple = appleTouchDevice();
+  const shareResult = await sharePreparedFile(file);
+  if (shareResult === 'shared') {
+    markExported();
+    toast('共有しました');
+    return;
+  }
+  if (shareResult === 'aborted') return;
+  if (apple) {
+    openSaveFallbackSheet(filename, text, mime, file);
+    return;
+  }
+  downloadBlob(filename, file);
   markExported();
   toast('ファイルを保存しました');
+}
+async function deliverText(filename, text, mime) {
+  let file;
+  try { file = new File([text], filename, { type: mime || 'text/plain' }); }
+  catch (e) { file = new Blob([text], { type: mime || 'text/plain' }); file.name = filename; }
+  await deliverFile(filename, file, text, mime);
 }
 async function copyText(text, mark) {
   try {
@@ -2368,6 +2486,7 @@ function showAnnouncements() {
     return '<article class="ann-row"><button type="button" class="ann-toggle" data-action="ann-toggle" data-id="' + esc(item.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '"><span class="ann-meta">' + annChip(item.category) + '<span class="muted small">' + esc(annDateLabel(item.date)) + '</span></span><span>' + esc(item.title) + '</span></button>' + body + '</article>';
   }).join('');
   const empty = rows ? '' : '<p class="muted">' + (cat === 'すべて' ? 'お知らせは、まだありません。' : 'このカテゴリのお知らせは、まだありません。') + '</p>';
+  ui.annSheetOpen = true;
   openModal('<div class="sheet ann-sheet" role="dialog" aria-modal="true" aria-label="お知らせ"><div class="ann-sheet-head"><h2>お知らせ</h2><button type="button" class="btn small" data-action="ann-read-all">すべて既読</button></div>' + chips + '<div class="ann-list">' + rows + empty + '</div></div>');
 }
 async function fetchRemoteAnnouncements() {
@@ -2403,7 +2522,9 @@ async function refreshAnnouncements() {
   }
   const changed = JSON.stringify(next) !== JSON.stringify(announcements);
   announcements = next;
-  if (changed) render();
+  if (!changed) return;
+  render();
+  if (ui.annSheetOpen && document.getElementById('modal') && !document.getElementById('modal').hidden) showAnnouncements();
 }
 function currentViewTitle() {
   const titles = {
@@ -2421,7 +2542,8 @@ function currentViewTitle() {
 function header() {
   const unreadN = unreadAnnouncements().length;
   const dot = unreadN ? '<span class="menu-dot" aria-label="未読のお知らせあり"></span>' : '';
-  return '<header class="head"><button type="button" class="menu-btn" data-action="drawer-open" aria-label="メニューを開く">☰' + dot + '</button><h1 class="head-title">' + esc(currentViewTitle()) + '</h1>' + annBell() + '</header>';
+  const back = isSubviewTab(ui.tab) ? '<button type="button" class="btn subview-back" data-action="subview-back" aria-label="戻る">戻る</button>' : '';
+  return '<header class="head"><button type="button" class="menu-btn" data-action="drawer-open" aria-label="メニューを開く">☰' + dot + '</button>' + back + '<h1 class="head-title">' + esc(currentViewTitle()) + '</h1>' + annBell() + '</header>';
 }
 function nav() {
   const dueN = hasScooter() ? state.items.filter((item) => item.enabled && dueFor(item).status === 'over').length : 0;
@@ -5829,17 +5951,18 @@ function accountHtml() {
 function settingsView() {
   const v = state.vehicle;
   const pane = ui.settingsPane || 'prefs';
+  const back = '<button type="button" class="btn subview-back" data-action="subview-back">戻る</button>';
   const soon = '<h2>「まもなく」の基準</h2><div class="grid-2"><label class="field">距離（km）<input name="soonKm" inputmode="numeric" value="' + esc(state.settings.soonKm) + '"></label><label class="field">日数<input name="soonDays" inputmode="numeric" value="' + esc(state.settings.soonDays) + '"></label></div>';
   const items = '<h2 id="maint-settings">整備項目と間隔</h2><div id="item-list" class="stack">' + state.items.map(itemEditor).join('') + '</div><button type="button" class="btn" data-action="add-item">整備項目を追加</button>';
   if (pane === 'account') {
-    return '<section class="stack"><h2>アカウント情報</h2>' + accountHtml() + appearanceVehiclesOnly() + '<button type="button" class="btn block" data-action="open-account-plan">契約プラン</button></section>';
+    return '<section class="stack">' + back + '<h2>アカウント情報</h2>' + accountHtml() + appearanceVehiclesOnly() + '<button type="button" class="btn block" data-action="open-account-plan">契約プラン</button></section>';
   }
   if (pane === 'bike') {
-    return '<section class="stack"><h2>バイクメーカー設定</h2><form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v, true) + items + '<button type="submit" class="btn primary block">車両と間隔を保存</button></form></section>';
+    return '<section class="stack">' + back + '<h2>バイクメーカー設定</h2><form id="settings-form" class="stack" novalidate>' + bikeIdentityFields(v, true) + items + '<button type="submit" class="btn primary block">車両と間隔を保存</button></form></section>';
   }
-  if (pane === 'backup') return '<section class="stack"><h2>バックアップ</h2>' + backupHtml() + '</section>';
+  if (pane === 'backup') return '<section class="stack">' + back + '<h2>バックアップ</h2>' + backupHtml() + '</section>';
   const dev = isAdmin() && devToolsUnlocked ? '<details class="card stack" id="dev-details"><summary>開発者の詳細設定</summary>' + devAnnHtml() + '</details>' : '';
-  return '<section class="stack"><h2>各種設定</h2>' + appearanceHtml()
+  return '<section class="stack">' + back + '<h2>各種設定</h2>' + appearanceHtml()
     + '<section class="card stack"><h2>事業割合と按分</h2><button type="button" class="btn block" data-action="open-apportion">事業割合・家事按分％を設定</button></section>'
     + '<section class="card stack"><h2>入金締め日</h2><button type="button" class="btn block" data-action="open-payout-settings">入金日・締め日</button></section>'
     + notifySettingHtml()
@@ -5888,7 +6011,7 @@ function guideSnsBody() {
 }
 function guideView() {
   ensureSns();
-  return '<section class="stack"><p class="muted small"></p>' + guideSnsBody() + guideSpecBody() + '</section>';
+  return '<section class="stack"><button type="button" class="btn subview-back" data-action="subview-back">戻る</button><p class="muted small"></p>' + guideSnsBody() + guideSpecBody() + '</section>';
 }
 function guideSpecBody() {
   const checked = '2026年12月4日';
@@ -6656,7 +6779,7 @@ function mapView() {
   const seg = layers.map(([id, label]) => '<button type="button" data-action="map-layer" data-layer="' + id + '" aria-pressed="' + (layer === id ? 'true' : 'false') + '">' + label + '</button>').join('');
   const filters = layer === 'stores' ? mapFilterHtml() : '';
   const centerNote = (!APP_FULL && !hasSavedWeatherPlace()) ? '<p class="muted small">地図の中心は、仮の東京です。</p>' : '';
-  return '<section class="stack" id="map-screen"><div class="split"><h2>地図</h2><button type="button" class="btn small" data-action="tab" data-tab="home">ホームへ戻る</button></div>' + centerNote + '<div class="seg">' + seg + '</div>' + filters + '<div id="map-box"></div><p class="muted small">地図 <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors。開いたときだけ読み込みます。</p><div id="map-panel" class="stack"></div></section>';
+  return '<section class="stack" id="map-screen"><div class="split"><h2>地図</h2><button type="button" class="btn subview-back" data-action="subview-back">戻る</button></div>' + centerNote + '<div class="seg">' + seg + '</div>' + filters + '<div id="map-box"></div><p class="muted small">地図 <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors。開いたときだけ読み込みます。</p><div id="map-panel" class="stack"></div></section>';
 }
 async function loadShops() {
   const place = weatherPlace();
@@ -6697,13 +6820,14 @@ function view() {
 }
 function render(opts) {
   const top = opts && opts.top;
-  const y = top ? 0 : window.scrollY;
+  const y = top ? 0 : (pageScrollLocked() ? scrollLockY : window.scrollY);
   applyTheme();
   detachMapHolder();
   document.getElementById('app').innerHTML = header() + '<main>' + view() + '</main>' + nav();
   const dr = document.getElementById('drawer-root');
   if (dr) dr.innerHTML = drawerHtml();
-  window.scrollTo(0, y);
+  syncPageScrollLock();
+  if (!pageScrollLocked()) window.scrollTo(0, y);
   const sw = document.getElementById('sw-status');
   if (sw) {
     if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) sw.textContent = 'この開き方では、ホーム画面アプリとしてのオフライン保存は使えません。記録自体は、このブラウザとログイン中のアカウントに残ります。';
@@ -6940,8 +7064,38 @@ async function onClick(e) {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
   const action = btn.dataset.action;
-  if (action === 'modal-cancel') { closeModal(false); return; }
+  if (action === 'modal-cancel' || action === 'close-modal') {
+    if (document.getElementById('tutorial-modal')) {
+      state.settings.tutorialDone = true;
+      save();
+      closeModal();
+      render({ top: false });
+      return;
+    }
+    closeModal(false);
+    return;
+  }
   if (action === 'modal-ok') { closeModal(true); return; }
+  if (action === 'subview-back') {
+    const back = ui.returnTab && ui.returnTab !== ui.tab && !isSubviewTab(ui.returnTab) ? ui.returnTab : 'home';
+    ui.edit = null;
+    setTab(back);
+    return;
+  }
+  if (action === 'save-fallback-share') {
+    const pack = ui.saveFallback;
+    if (!pack || !pack.file) { toast('保存するファイルがありません'); return; }
+    const result = await sharePreparedFile(pack.file);
+    if (result === 'shared') { markExported(); closeModal(false); toast('共有しました'); }
+    else if (result !== 'aborted') toast('共有できませんでした。内容をコピーしてください');
+    return;
+  }
+  if (action === 'save-fallback-copy') {
+    const pack = ui.saveFallback;
+    if (!pack || !pack.text) { toast('コピーできる内容がありません'); return; }
+    await copyText(pack.text, true);
+    return;
+  }
   if (action === 'modal-odo-save') {
     const n = parseIntStrict(document.getElementById('odo-input').value);
     if (n == null) { toast('距離を確認してください'); return; }
@@ -6961,10 +7115,10 @@ async function onClick(e) {
     return;
   }
 
-  if (action === 'drawer-open') { ui.drawerOpen = true; render({ top: false }); return; }
-  if (action === 'drawer-close') { ui.drawerOpen = false; render({ top: false }); return; }
+  if (action === 'drawer-open') { ui.drawerOpen = true; render({ top: false }); lockPageScroll(); return; }
+  if (action === 'drawer-close') { ui.drawerOpen = false; render({ top: false }); syncPageScrollLock(); return; }
   if (action === 'drawer-backdrop') {
-    if (e.target && e.target.id === 'drawer-backdrop') { ui.drawerOpen = false; render({ top: false }); }
+    if (e.target && e.target.id === 'drawer-backdrop') { ui.drawerOpen = false; render({ top: false }); syncPageScrollLock(); }
     return;
   }
   if (action === 'drawer-tab') { ui.drawerOpen = false; setTab(btn.dataset.tab || 'home'); return; }
@@ -6978,6 +7132,7 @@ async function onClick(e) {
   if (action === 'drawer-settings-pane') {
     ui.drawerOpen = false;
     ui.settingsPane = btn.dataset.pane || 'prefs';
+    if (!isSubviewTab(ui.tab)) ui.returnTab = ui.tab;
     setTab('settings');
     return;
   }
@@ -6995,6 +7150,7 @@ async function onClick(e) {
     ui.drawerOpen = false;
     const sec = btn.dataset.sec;
     ui.settingsPane = (sec === 'vehicle-identity' || sec === 'item-list' || sec === 'maint-settings') ? 'bike' : 'prefs';
+    if (!isSubviewTab(ui.tab)) ui.returnTab = ui.tab;
     setTab('settings');
     requestAnimationFrame(() => { if (sec) document.getElementById(sec)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     return;
@@ -7227,7 +7383,9 @@ async function onClick(e) {
     row.remove(); return;
   }
   if (action === 'export-json' || action === 'copy-json' || action === 'export-csv' || action === 'copy-csv') {
-    if (!(await commitSettings())) return;
+    if (ui.tab === 'settings' && document.getElementById('settings-form')) {
+      if (!(await commitSettings())) return;
+    }
     if (action === 'export-json') { await deliverText('delivenue-keeper-' + stamp() + '.json', jsonText(), 'application/json'); return; }
     if (action === 'copy-json') { await copyText(jsonText(), true); return; }
     const file = csvByKind(btn.dataset.kind);
@@ -8441,6 +8599,7 @@ function startApp() {
   }
   syncTrackWatch();
   applyTheme();
+  ui.annSheetOpen = false;
   render({ top: first });
   refreshAnnouncements();
   if (first && !state.settings.tutorialDone) { setTimeout(() => { if (!state.settings.tutorialDone && document.getElementById('modal').hidden) openTutorialModal(0); }, 250); }
@@ -8497,8 +8656,24 @@ function init() {
   const devOut = document.getElementById('dev-gate-signout');
   if (devOut) devOut.addEventListener('click', () => { signOutApp().catch(() => {}); });
   document.addEventListener('input', onInput);
-  document.getElementById('modal').addEventListener('click', (e) => { if (e.target.classList.contains('sheet-back')) closeModal(false); });
+  document.getElementById('modal').addEventListener('click', (e) => {
+    if (!e.target.classList.contains('sheet-back')) return;
+    if (document.getElementById('tutorial-modal')) {
+      state.settings.tutorialDone = true;
+      save();
+      closeModal();
+      render({ top: false });
+      return;
+    }
+    closeModal(false);
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('modal').hidden) closeModal(false); });
+  document.addEventListener('touchmove', (e) => {
+    if (!pageScrollLocked()) return;
+    const allow = e.target && e.target.closest && e.target.closest('.sheet, .app-drawer, .chat-log, textarea, input, select');
+    if (allow) return;
+    e.preventDefault();
+  }, { passive: false });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
   window.addEventListener('focus', () => { if (appBooted) refreshAnnouncements(); });
   document.addEventListener('visibilitychange', () => {
@@ -9040,23 +9215,10 @@ function kaikeiHtml() {
 async function kaikeiSave(filename, text, encoding) {
   if (encoding === 'shift_jis') {
     const bytes = kaikeiEncodeSjis(text);
-    const file = new File([bytes], filename, { type: 'text/csv' });
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: filename });
-        if (typeof markExported === 'function') markExported();
-        return;
-      }
-    } catch (err) { if (err && err.name === 'AbortError') return; }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([bytes], { type: 'text/csv' }));
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    if (typeof markExported === 'function') markExported();
-    if (typeof toast === 'function') toast('ファイルを保存しました');
+    let file;
+    try { file = new File([bytes], filename, { type: 'text/csv' }); }
+    catch (e) { file = new Blob([bytes], { type: 'text/csv' }); }
+    if (typeof deliverFile === 'function') { await deliverFile(filename, file, '', 'text/csv'); return; }
     return;
   }
   if (typeof deliverText === 'function') { await deliverText(filename, text, 'text/csv'); return; }
