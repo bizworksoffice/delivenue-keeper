@@ -1,0 +1,133 @@
+name: Uptime check
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/uptime-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime-check
+  cancel-in-progress: false
+
+jobs:
+  check-pages:
+    name: Check live GitHub Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check public endpoints
+        shell: bash
+        env:
+          MAX_ATTEMPTS: "3"
+          TIMEOUT_SECONDS: "20"
+          RETRY_SLEEP_SECONDS: "3"
+        run: |
+          set -u
+          MAX_ATTEMPTS="${MAX_ATTEMPTS:-3}"
+          TIMEOUT_SECONDS="${TIMEOUT_SECONDS:-20}"
+          RETRY_SLEEP_SECONDS="${RETRY_SLEEP_SECONDS:-3}"
+          urls=(
+            "https://bizworksoffice.github.io/delivenue-keeper/"
+            "https://bizworksoffice.github.io/delivenue-keeper/full/"
+            "https://bizworksoffice.github.io/delivenue-keeper/dev/"
+          )
+          summary="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+          failed=0
+          passed=0
+
+          {
+            echo "## Delivenue Keeper uptime check"
+            echo
+            echo "| URL | Status | Time | Size | Result |"
+            echo "| --- | ---: | ---: | ---: | --- |"
+          } >> "$summary"
+
+          check_once() {
+            local url="$1"
+            local body="$2"
+            local metrics http_code time_total size_download
+            : > "$body"
+            if ! metrics="$(curl -sS -L --max-time "$TIMEOUT_SECONDS" \
+              --connect-timeout 10 \
+              -A "delivenue-keeper-uptime-check" \
+              -o "$body" \
+              -w "%{http_code} %{time_total} %{size_download}" \
+              "$url")"; then
+              echo "curl failed" >&2
+              printf '000 0 0 curl-failed\n'
+              return 1
+            fi
+            read -r http_code time_total size_download <<< "$metrics"
+            echo "status=${http_code} time=${time_total}s size=${size_download}B" >&2
+            if [[ "$http_code" != "200" ]]; then
+              echo "expected HTTP 200" >&2
+              printf '%s %s %s http-%s\n' "$http_code" "$time_total" "$size_download" "$http_code"
+              return 1
+            fi
+            if [[ ! -s "$body" ]]; then
+              echo "empty body" >&2
+              printf '%s %s %s empty-body\n' "$http_code" "$time_total" "$size_download"
+              return 1
+            fi
+            if ! grep -qiE '<!DOCTYPE html|<html[[:space:]>]' "$body"; then
+              echo "response is not HTML" >&2
+              printf '%s %s %s not-html\n' "$http_code" "$time_total" "$size_download"
+              return 1
+            fi
+            if ! grep -qi 'Delivenue' "$body"; then
+              echo "HTML does not contain Delivenue" >&2
+              printf '%s %s %s missing-delivenue\n' "$http_code" "$time_total" "$size_download"
+              return 1
+            fi
+            printf '%s %s %s ok\n' "$http_code" "$time_total" "$size_download"
+            return 0
+          }
+
+          for url in "${urls[@]}"; do
+            echo "Checking ${url}"
+            body="$(mktemp)"
+            ok=0
+            last_status="-"
+            last_time="-"
+            last_size="-"
+            last_reason="unknown-error"
+            for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+              echo "Attempt ${attempt}/${MAX_ATTEMPTS}"
+              if result="$(check_once "$url" "$body")"; then
+                read -r last_status last_time last_size last_reason <<< "$result"
+                ok=1
+                break
+              fi
+              read -r last_status last_time last_size last_reason <<< "$result"
+              if [[ "$attempt" -lt "$MAX_ATTEMPTS" ]]; then
+                sleep "$RETRY_SLEEP_SECONDS"
+              fi
+            done
+            rm -f "$body"
+            if [[ "$ok" -eq 1 ]]; then
+              passed=$((passed + 1))
+              echo "| ${url} | ${last_status} | ${last_time}s | ${last_size} B | pass |" >> "$summary"
+              echo "PASS ${url} status=${last_status} time=${last_time}s size=${last_size}B"
+            else
+              failed=$((failed + 1))
+              echo "| ${url} | ${last_status} | ${last_time}s | ${last_size} B | fail: ${last_reason} |" >> "$summary"
+              echo "FAIL ${url}: ${last_reason}"
+            fi
+          done
+
+          {
+            echo
+            echo "Passed: ${passed}/3"
+          } >> "$summary"
+
+          if [[ "$failed" -ne 0 ]]; then
+            echo "One or more endpoints failed after retries."
+            exit 1
+          fi
+          echo "All 3 endpoints passed."
