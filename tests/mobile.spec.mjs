@@ -124,6 +124,39 @@ async function closeOpenModal(page) {
   await expect.poll(() => modalIsOpen(page)).toBe(false);
 }
 
+async function assertJsonExportKeepsApp(page) {
+  const fallback = page.locator('#modal [data-action="save-fallback-share"], #modal [data-action="save-fallback-copy"]').first();
+  let download = null;
+  const onDownload = (event) => { download = event; };
+  page.on('download', onDownload);
+  try {
+    await page.locator('[data-action="export-json"]').click();
+    const deadline = Date.now() + 10_000;
+    let outcome = null;
+    while (Date.now() < deadline) {
+      if (download) {
+        outcome = { kind: 'download', download };
+        break;
+      }
+      if (await fallback.isVisible().catch(() => false)) {
+        outcome = { kind: 'fallback' };
+        break;
+      }
+      await page.waitForTimeout(100);
+    }
+    expect(outcome, 'JSON export should download a file or open the save fallback sheet').toBeTruthy();
+    if (outcome.kind === 'download') {
+      expect(outcome.download.suggestedFilename()).toMatch(/\.json$/);
+    } else {
+      await expect(page.locator('#modal [data-action="save-fallback-share"]')).toBeVisible();
+    }
+    await assertAppStillAlive(page);
+    if (outcome.kind === 'fallback') await closeOpenModal(page);
+  } finally {
+    page.off('download', onDownload);
+  }
+}
+
 async function assertAppStillAlive(page) {
   expect(page.url()).not.toMatch(/^blob:/);
   expect(page.url()).toMatch(/^http:\/\/127\.0\.0\.1:\d+\//);
@@ -236,11 +269,7 @@ test.describe('developer UI after test unlock', () => {
 
     await menu.click();
     await page.locator('[data-action="open-backup"]').click();
-    const downloadPromise = page.waitForEvent('download');
-    await page.locator('[data-action="export-json"]').click();
-    const download = await downloadPromise;
-    expect(download.suggestedFilename()).toMatch(/\.json$/);
-    await assertAppStillAlive(page);
+    await assertJsonExportKeepsApp(page);
     await saveShot(page, 'dev-after-json-export');
     await assertNoErrors(errors);
   });
