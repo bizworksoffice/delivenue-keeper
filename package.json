@@ -1,0 +1,13 @@
+{
+  "name": "delivenue-keeper",
+  "private": true,
+  "description": "Delivenue Keeper mobile CI tests",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:mobile": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}
