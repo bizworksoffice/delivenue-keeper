@@ -366,7 +366,9 @@ input[type=date] { min-width: 0; width: 100%; }
 .ann-sheet-head h2 { margin: 0; }
 .ann-list { display: flex; flex-direction: column; gap: 8px; }
 .ann-row { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 12px; }
+.ann-row.is-unread { border-color: var(--accent); }
 .ann-toggle { width: 100%; min-height: 44px; border: 0; background: transparent; color: inherit; text-align: left; padding: 0; font: inherit; font-weight: 800; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
+.ann-new { margin-right: 4px; }
 .ann-body { margin: 8px 0 0; white-space: pre-wrap; }
 .banner p { margin: 0; }
 .form-error { color: var(--over); font-weight: 700; margin: 0; }
@@ -2451,9 +2453,24 @@ function normalizeAnnouncements(data) {
       title: String(item.title || ''),
       body: String(item.body || ''),
       important: item.important === true,
-      until: item.until ? String(item.until).slice(0, 10) : ''
+      until: item.until ? String(item.until).slice(0, 10) : '',
+      drawerChanged: item.drawer_changed === true || item.drawerChanged === true
     };
   }).filter((item) => item.id && item.title).sort((a, b) => (a.sortAt < b.sortAt ? 1 : a.sortAt > b.sortAt ? -1 : (a.id < b.id ? 1 : -1)));
+}
+function annDrawerChanged(item) {
+  if (!item) return false;
+  if (item.drawerChanged === true || item.drawer_changed === true) return true;
+  if (item.category === '設定') return true;
+  const text = String(item.title || '') + '\n' + String(item.body || '');
+  return /三本線|☰|ドロワー/.test(text) || (/メニュー/.test(text) && /変更|並び|追加|移動|整理|項目/.test(text));
+}
+function annIsUnread(item) {
+  return !annIdSet(ANN_READ_KEY).has(item.id);
+}
+function annTitleLabel(item) {
+  const mark = annIsUnread(item) && annDrawerChanged(item) ? '<span class="ann-new" aria-label="メニュー変更の新着">🆕</span>' : '';
+  return mark + esc(item.title);
 }
 function announcementsUrl() { return (APP_FULL ? '../' : './') + 'announcements.json'; }
 function unreadAnnouncements() {
@@ -2468,7 +2485,7 @@ function annShowsBanner(item) {
 }
 function annChip(category) { return '<span class="ann-chip" data-cat="' + esc(category) + '">' + esc(category) + '</span>'; }
 function annBanner() {
-  return announcements.filter(annShowsBanner).map((item) => '<section class="banner ann-banner"><div class="ann-meta">' + annChip(item.category) + '<span class="muted small">' + esc(annDateLabel(item.date)) + '</span></div><p><strong>' + esc(item.title) + '</strong></p><p class="ann-body">' + esc(item.body) + '</p><button type="button" class="btn small" data-action="ann-dismiss" data-id="' + esc(item.id) + '">閉じる</button></section>').join('');
+  return announcements.filter(annShowsBanner).map((item) => '<section class="banner ann-banner"><div class="ann-meta">' + annChip(item.category) + '<span class="muted small">' + esc(annDateLabel(item.date)) + '</span></div><p><strong>' + annTitleLabel(item) + '</strong></p><p class="ann-body">' + esc(item.body) + '</p><button type="button" class="btn small" data-action="ann-dismiss" data-id="' + esc(item.id) + '">閉じる</button></section>').join('');
 }
 function annBell() {
   const n = unreadAnnouncements().length;
@@ -2477,17 +2494,15 @@ function annBell() {
 }
 function showAnnouncements() {
   const openId = ui.annOpenId || '';
-  const cat = ui.annCat || 'すべて';
-  const chips = '<div class="chips ann-cats" role="group" aria-label="カテゴリ">' + ['すべて'].concat(ANN_CATEGORIES).map((c) => '<button type="button" class="chip" data-action="ann-cat" data-cat="' + esc(c) + '" aria-pressed="' + (c === cat ? 'true' : 'false') + '">' + esc(c) + '</button>').join('') + '</div>';
-  const shown = cat === 'すべて' ? announcements : announcements.filter((item) => item.category === cat);
-  const rows = shown.map((item) => {
+  const rows = announcements.map((item) => {
     const open = item.id === openId;
+    const unread = annIsUnread(item);
     const body = open ? '<p class="ann-body">' + esc(item.body) + '</p>' : '';
-    return '<article class="ann-row"><button type="button" class="ann-toggle" data-action="ann-toggle" data-id="' + esc(item.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '"><span class="ann-meta">' + annChip(item.category) + '<span class="muted small">' + esc(annDateLabel(item.date)) + '</span></span><span>' + esc(item.title) + '</span></button>' + body + '</article>';
+    return '<article class="ann-row' + (unread ? ' is-unread' : '') + '"><button type="button" class="ann-toggle" data-action="ann-toggle" data-id="' + esc(item.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '"><span class="ann-meta">' + annChip(item.category) + '<span class="muted small">' + esc(annDateLabel(item.date)) + (unread ? ' · 未読' : '') + '</span></span><span>' + annTitleLabel(item) + '</span></button>' + body + '</article>';
   }).join('');
-  const empty = rows ? '' : '<p class="muted">' + (cat === 'すべて' ? 'お知らせは、まだありません。' : 'このカテゴリのお知らせは、まだありません。') + '</p>';
+  const empty = rows ? '' : '<p class="muted">お知らせは、まだありません。</p>';
   ui.annSheetOpen = true;
-  openModal('<div class="sheet ann-sheet" role="dialog" aria-modal="true" aria-label="お知らせ"><div class="ann-sheet-head"><h2>お知らせ</h2><button type="button" class="btn small" data-action="ann-read-all">すべて既読</button></div>' + chips + '<div class="ann-list">' + rows + empty + '</div></div>');
+  openModal('<div class="sheet ann-sheet" role="dialog" aria-modal="true" aria-label="お知らせ"><div class="ann-sheet-head"><h2>お知らせ</h2><button type="button" class="btn small" data-action="ann-read-all">すべて既読</button></div><div class="ann-list">' + rows + empty + '</div></div>');
 }
 async function fetchRemoteAnnouncements() {
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -2583,7 +2598,7 @@ function drawerHtml() {
       + (state.settings.mascotTipsHidden ? '<button type="button" class="drawer-item" data-action="mascot-tip-show"><span class="drawer-item-left">💡 ワンポイントアドバイスを再表示</span><span class="drawer-chev">›</span></button>' : '')
     + '</div>'
     + '<div class="drawer-sec"><div class="drawer-sec-title">お知らせ</div>'
-      + '<button type="button" class="drawer-item" data-action="drawer-announcements"><span class="drawer-item-left">🔔 お知らせ</span>' + (unreadN ? '<span class="drawer-badge">' + unreadN + '</span>' : '<span class="drawer-chev">›</span>') + '</button>'
+      + '<button type="button" class="drawer-item" data-action="drawer-announcements"><span class="drawer-item-left">🔔 お知らせ' + (unreadAnnouncements().some(annDrawerChanged) ? ' 🆕' : '') + '</span>' + (unreadN ? '<span class="drawer-badge">' + unreadN + '</span>' : '<span class="drawer-chev">›</span>') + '</button>'
     + '</div>'
     + '<div class="drawer-sec"><div class="drawer-sec-title">よくある質問・利用規約・プライバシーポリシー</div>'
       + '<button type="button" class="drawer-item" data-action="open-faq"><span class="drawer-item-left">❓ よくある質問（FAQ）</span><span class="drawer-chev">›</span></button>'
@@ -7211,7 +7226,6 @@ async function onClick(e) {
   if (action === 'dev-ann-delete') { await devAnnDelete(btn.dataset.id); return; }
   if (action === 'cloud-sync') { await syncNow(); return; }
   if (action === 'announcements') { showAnnouncements(); return; }
-  if (action === 'ann-cat') { ui.annCat = btn.dataset.cat || 'すべて'; showAnnouncements(); return; }
   if (action === 'ann-toggle') {
     const id = btn.dataset.id || '';
     ui.annOpenId = ui.annOpenId === id ? '' : id;
@@ -8014,12 +8028,12 @@ function devAnnHtml() {
     const tiers = (Array.isArray(r.target_tiers) ? r.target_tiers : []).map(devTierLabel).join('・') || '全員';
     const when = r.published && r.published_at ? '公開 ' + esc(annDateLabel(annDateFromRow({ published_at: r.published_at }))) : '下書き';
     const del = r.published ? '' : '<button type="button" class="btn danger small" data-action="dev-ann-delete" data-id="' + esc(r.id) + '">下書きを削除</button>';
-    return '<article class="day-card dev-ann-row"><label class="dev-ann-check"><input type="checkbox" data-dev-ann-pub="' + esc(r.id) + '"' + (r.published ? ' checked' : '') + '><span>☑️ 利用者に知らせる</span></label><div class="dev-ann-meta">' + annChip(r.category) + '<span class="muted small">' + when + ' · ' + esc(tiers) + (r.important ? ' · 重要' : '') + '</span></div><strong>' + esc(r.title) + '</strong><p class="dev-ann-body muted small">' + esc(r.body) + '</p>' + del + '</article>';
+    return '<article class="day-card dev-ann-row"><label class="dev-ann-check"><input type="checkbox" data-dev-ann-pub="' + esc(r.id) + '"' + (r.published ? ' checked' : '') + '><span>☑️ 利用者に知らせる</span></label><div class="dev-ann-meta">' + annChip(r.category) + '<span class="muted small">' + when + ' · ' + esc(tiers) + (r.important ? ' · 重要' : '') + (annDrawerChanged(r) ? ' · メニュー変更' : '') + '</span></div><strong>' + (annDrawerChanged(r) ? '🆕 ' : '') + esc(r.title) + '</strong><p class="dev-ann-body muted small">' + esc(r.body) + '</p>' + del + '</article>';
   }).join('') : '<p class="muted small">このカテゴリのお知らせはありません。</p>');
   const status = devAnn.error ? '<p class="full-lock-error">' + esc(devAnn.error) + '</p>' : (devAnn.message ? '<p class="muted small">' + esc(devAnn.message) + '</p>' : '');
   const catOpts = ANN_CATEGORIES.map((c) => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
   const tierBoxes = DEV_TIERS.map(([id, label]) => '<label><input type="checkbox" name="tier" value="' + id + '"' + (id !== 'public' ? ' checked' : ' checked') + '> ' + label + '</label>').join('');
-  const form = '<form id="dev-ann-form" class="stack" novalidate><h3>新しいお知らせ</h3><label class="field">カテゴリ<select name="category">' + catOpts + '</select></label><label class="field">見出し<input name="title" maxlength="120"></label><label class="field">本文<textarea name="body" rows="4" maxlength="4000"></textarea></label><p class="muted small">表示する版</p><div class="dev-tiers">' + tierBoxes + '</div><label class="dev-ann-check"><input type="checkbox" name="important"> 重要（ホーム上部に帯を出す）</label><label class="dev-ann-check"><input type="checkbox" name="published"> ☑️ すぐ利用者に知らせる</label><p id="dev-ann-error" class="full-lock-error" hidden></p><button type="submit" class="btn primary block">追加する</button></form>';
+  const form = '<form id="dev-ann-form" class="stack" novalidate><h3>新しいお知らせ</h3><label class="field">カテゴリ<select name="category">' + catOpts + '</select></label><label class="field">見出し<input name="title" maxlength="120"></label><label class="field">本文<textarea name="body" rows="4" maxlength="4000"></textarea></label><p class="muted small">表示する版</p><div class="dev-tiers">' + tierBoxes + '</div><label class="dev-ann-check"><input type="checkbox" name="important"> 重要（ホーム上部に帯を出す）</label><label class="dev-ann-check"><input type="checkbox" name="drawerChanged"> 三本線メニューの変更を含む（先頭に🆕表示）</label><label class="dev-ann-check"><input type="checkbox" name="published"> ☑️ すぐ利用者に知らせる</label><p id="dev-ann-error" class="full-lock-error" hidden></p><button type="submit" class="btn primary block">追加する</button></form>';
   return '<section class="card stack" id="dev-ann"><h2>お知らせ管理</h2><p class="muted small">☑️を入れたお知らせだけが、利用者のお知らせ一覧に出ます。チェックしていない内容は利用者には出ません（必要な説明はプライバシーポリシーや利用規約に書きます）。</p>' + chips + status + '<button type="button" class="btn small" data-action="dev-ann-reload">再読み込み</button><div class="stack">' + list + '</div>' + form + '</section>';
 }
 async function devAnnToggle(id, on) {
@@ -8047,7 +8061,8 @@ async function submitDevAnn(form) {
   const tiers = Array.from(form.querySelectorAll('input[name=tier]:checked')).map((i) => i.value);
   if (!tiers.length) return fail('表示する版を1つ以上選んでください。');
   const published = !!form.published.checked;
-  const row = { category: form.category.value, title, body, target_tiers: tiers, important: !!form.important.checked, published, published_at: published ? new Date().toISOString() : null };
+  const drawerChanged = !!(form.drawerChanged && form.drawerChanged.checked) || form.category.value === '設定' || annDrawerChanged({ category: form.category.value, title: title, body: body });
+  const row = { category: form.category.value, title, body, target_tiers: tiers, important: !!form.important.checked, published, published_at: published ? new Date().toISOString() : null, drawer_changed: drawerChanged };
   try {
     const { data, error } = await supabaseClient().from('announcements').insert(row).select().single();
     if (error) throw error;
